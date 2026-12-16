@@ -1,0 +1,46 @@
+import pytest
+
+from portal_transparencia_mcp import server
+
+from .conftest import rodar
+
+
+def _texto(nome, **args):
+    res = rodar(server.mcp.get_prompt(nome, args))
+    return res.messages[0].content.text
+
+
+def test_roteiros_aparecem_no_menu():
+    prompts = {p.name: p for p in rodar(server.mcp.list_prompts())}
+    assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio"}
+    assert prompts["investigar_fornecedor"].title == "Investigar fornecedor"
+    obrigatorios = {a.name for a in prompts["investigar_fornecedor"].arguments if a.required}
+    assert obrigatorios == {"cnpj"}
+
+
+def test_investigar_fornecedor_limpa_cnpj():
+    texto = _texto("investigar_fornecedor", cnpj="12.345.678/0001-90", ano="2025")
+    assert 'cnpj="12345678000190"' in texto and "ano=2025" in texto
+    assert "dossie_fornecedor" in texto and "verificar_sancoes" in texto
+
+
+def test_gastos_de_um_orgao_usa_ano_e_busca_codigo():
+    texto = _texto("gastos_de_um_orgao", orgao="Ministério da Saúde", ano="2026")
+    assert "buscar_orgao" in texto and "despesas_por_orgao" in texto
+    assert 'dataInicial="01/01/2026"' in texto and 'mes_extrato_fim="12/2026"' in texto
+
+
+def test_dinheiro_federal_no_municipio_converte_mes():
+    texto = _texto("dinheiro_federal_no_municipio", codigo_ibge="3205309", mes_ano="10/2026")
+    assert 'mes_ano="202610"' in texto and 'codigo_ibge="3205309"' in texto
+    assert "sem listar beneficiários" in texto
+
+
+@pytest.mark.parametrize("nome,args", [
+    ("investigar_fornecedor", {"cnpj": "123"}),
+    ("gastos_de_um_orgao", {"orgao": "saúde", "ano": "26"}),
+    ("dinheiro_federal_no_municipio", {"codigo_ibge": "32053", "mes_ano": "2026-10"}),
+])
+def test_roteiros_recusam_dados_invalidos(nome, args):
+    with pytest.raises(Exception):
+        _texto(nome, **args)

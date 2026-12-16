@@ -1,0 +1,96 @@
+"""Roteiros prontos: prompts MCP que encadeiam as ferramentas para perguntas comuns.
+
+Cada roteiro aparece no menu do cliente MCP (por exemplo, como comando no Claude Desktop) e devolve
+a instrução que o modelo segue, com as ferramentas na ordem certa.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from zoneinfo import ZoneInfo
+
+from mcp.server.mcpserver import MCPServer
+
+from . import formatos as fmt
+
+FUSO = ZoneInfo("America/Sao_Paulo")
+
+AVISO_FINAL = (
+    "Cite os números como vieram das ferramentas, diga quando uma consulta falhou ou veio vazia e "
+    "não tire conclusões sobre irregularidades: aponte só o que os dados mostram."
+)
+
+
+def _ano_ou_atual(ano: str | None) -> int:
+    texto = (ano or "").strip()
+    if not texto:
+        return dt.datetime.now(FUSO).year
+    if not texto.isdigit() or not 2000 <= int(texto) <= 2100:
+        raise ValueError("Informe o ano com quatro dígitos, como 2026.")
+    return int(texto)
+
+
+def roteiro_investigar_fornecedor(cnpj: str, ano: str | None = None) -> str:
+    doc = fmt.so_digitos(cnpj) or ""
+    if len(doc) != 14:
+        raise ValueError("Informe um CNPJ com 14 dígitos.")
+    a = _ano_ou_atual(ano)
+    return f"""Investigue o fornecedor de CNPJ {doc} no Portal da Transparência, com foco no ano {a}.
+
+1. Chame dossie_fornecedor com cnpj="{doc}" e ano={a}. Ele traz cadastro, sanções, contratos e recursos recebidos.
+2. Se o dossiê mostrar sanções, chame verificar_sancoes com cpf_cnpj="{doc}" para ver o detalhe de cada cadastro.
+3. Se houver muitos contratos, chame resumir_consulta com endpoint="/contratos/cpf-cnpj", parametros={{"cpfCnpj": "{doc}"}} e agrupar_por="unidadeGestora.orgaoVinculado.nome" para ver com quais órgãos a empresa mais contrata.
+4. Responda com: quem é a empresa, se há sanção vigente, os contratos mais relevantes (valor, órgão, vigência), o total recebido em {a} e os alertas do dossiê.
+
+{AVISO_FINAL}"""
+
+
+def roteiro_gastos_de_um_orgao(orgao: str, ano: str | None = None) -> str:
+    nome = (orgao or "").strip()
+    if not nome:
+        raise ValueError("Informe o nome ou o código SIAFI do órgão.")
+    a = _ano_ou_atual(ano)
+    return f"""Mostre como o órgão federal "{nome}" gastou dinheiro em {a}, segundo o Portal da Transparência.
+
+1. Se "{nome}" não for um código numérico, chame buscar_orgao com nome="{nome}" e sistema="siafi". Se vierem vários órgãos, pergunte qual é antes de seguir.
+2. Chame despesas_por_orgao com ano={a} e o código no parâmetro orgao_superior (ou orgao, se for uma entidade vinculada) para ver empenhado, liquidado e pago.
+3. Chame resumir_consulta com endpoint="/contratos", parametros com codigoOrgao, dataInicial="01/01/{a}" e dataFinal="31/12/{a}", e agrupar_por="fornecedor.nome" para ver os maiores fornecedores.
+4. Chame gastos_cartao_pagamento com codigo_orgao, mes_extrato_inicio="01/{a}" e mes_extrato_fim="12/{a}".
+5. Responda com: o total empenhado, liquidado e pago, os cinco maiores fornecedores com valores e o total no cartão de pagamento.
+
+{AVISO_FINAL}"""
+
+
+def roteiro_dinheiro_federal_no_municipio(codigo_ibge: str, mes_ano: str) -> str:
+    cod = fmt.so_digitos(codigo_ibge) or ""
+    if len(cod) != 7:
+        raise ValueError("Informe o código IBGE do município com 7 dígitos (ex.: Vitória-ES 3205309).")
+    mes = fmt.mes_ano_int(mes_ano, "mes_ano")
+    if mes is None:
+        raise ValueError("Informe o mês no formato AAAAMM, AAAA-MM ou MM/AAAA.")
+    return f"""Mostre o dinheiro federal que chegou ao município de código IBGE {cod} no mês {mes} (AAAAMM).
+
+1. Chame transferencias com mes_ano="{mes}" e codigo_ibge="{cod}" para ver as transferências da União ao município.
+2. Chame beneficios_por_municipio com mes_ano="{mes}" e codigo_ibge="{cod}" para os programas novo-bolsa-familia, bpc e pe-de-meia (uma chamada por programa).
+3. Chame recursos_recebidos com mes_inicio="{mes}", mes_fim="{mes}" e codigo_ibge="{cod}" para ver os maiores favorecidos no município.
+4. Responda com: o nome do município (como aparece nos dados), o total transferido, o valor e a quantidade de beneficiários de cada programa e os cinco maiores favorecidos.
+
+Os benefícios trazem dados de pessoas: mostre só totais, sem listar beneficiários. {AVISO_FINAL}"""
+
+
+def registrar(mcp: MCPServer) -> None:
+    mcp.prompt(
+        name="investigar_fornecedor",
+        title="Investigar fornecedor",
+        description="Cadastro, sanções, contratos federais e recursos recebidos de uma empresa pelo CNPJ.",
+    )(roteiro_investigar_fornecedor)
+    mcp.prompt(
+        name="gastos_de_um_orgao",
+        title="Gastos de um órgão",
+        description="Despesas, maiores fornecedores e cartão de pagamento de um órgão federal num ano.",
+    )(roteiro_gastos_de_um_orgao)
+    mcp.prompt(
+        name="dinheiro_federal_no_municipio",
+        title="Dinheiro federal no município",
+        description="Transferências da União, benefícios sociais e maiores favorecidos de um município num mês.",
+    )(roteiro_dinheiro_federal_no_municipio)

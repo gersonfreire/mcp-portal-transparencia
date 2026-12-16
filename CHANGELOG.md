@@ -7,6 +7,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Roteiros prontos no menu do cliente MCP (prompts do protocolo): "Investigar fornecedor", "Gastos de
+  um órgão" e "Dinheiro federal no município". Cada um pede os dados necessários e encadeia as
+  ferramentas certas.
+- Roadmap detalhado, com o que já existe e quando cada melhoria fica pronta.
+
 ## [0.4.1] - 2026-12-16
 
 ### Corrigido
