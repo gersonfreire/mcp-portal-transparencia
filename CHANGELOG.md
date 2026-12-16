@@ -11,7 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - Documentação de projeto: `CHANGELOG.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   modelos de issue e de pull request.
-- Regras de contribuição somente por pull request, \`CODEOWNERS\` e testes automáticos no GitHub
+- Regras de contribuição somente por pull request, `CODEOWNERS` e testes automáticos no GitHub
   Actions (Python 3.10 e 3.12).
 - README: avisos de projeto não oficial e de versão inicial, seção "Uso responsável e LGPD" e seção
   "Projetos relacionados".
