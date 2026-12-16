@@ -6,3 +6,8 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+
+# mcp-publisher (registro MCP)
+mcp-publisher
+mcp-publisher.exe
+mcp-publisher.tar.gz

@@ -7,6 +7,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Guia `docs/publicar-no-registro-mcp.md` para publicar no registro oficial de servidores MCP.
+
 ## [0.2.0] - 2026-12-16
 
 ### Adicionado
