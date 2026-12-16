@@ -66,4 +66,8 @@ O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/). S�
 publicam versões: movem a seção "Não lançado" do `CHANGELOG.md` para o número da nova versão,
 atualizam `pyproject.toml` e `__init__.py` e criam a tag `vX.Y.Z`.
 
+A release `vX.Y.Z` no GitHub publica o pacote no PyPI automaticamente. Depois disso, o
+registro oficial de servidores MCP é atualizado como explica
+[docs/publicar-no-registro-mcp.md](docs/publicar-no-registro-mcp.md).
+
 Ao contribuir, você concorda que sua contribuição seja distribuída sob a [licença MIT](LICENSE).
