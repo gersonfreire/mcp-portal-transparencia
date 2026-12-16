@@ -54,6 +54,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 | `buscar_orgao` | Acha o código de um órgão pelo nome ("saúde", "polícia federal"), com e sem acento |
 | `resumir_consulta` | Junta várias páginas de uma consulta e soma por um campo, como "quanto cada fornecedor recebeu" |
 | `notas_fiscais` | Notas fiscais emitidas contra órgãos federais |
+| `configurar_chave` / `esquecer_chave` | Guarda ou apaga a chave de API de quem está na conversa, por um link seguro (só no modo HTTP, com `MCP_CHAVE_POR_USUARIO=1`; veja [Usar a sua própria chave](#usar-a-sua-própria-chave-de-api)) |
 
 Formatos aceitos nas ferramentas dedicadas: datas `DD/MM/AAAA` ou `AAAA-MM-DD`; mês `AAAAMM`,
 `AAAA-MM` ou `MM/AAAA` (o servidor converte para o que cada consulta exige); CPF e CNPJ com ou sem
@@ -258,6 +259,22 @@ já é o caminho mais seguro.
    `https://mcp.seudominio.com.br/mcp/<MCP_SEGREDO_URL>`.
 4. Deixe a autenticação em branco (o servidor não usa OAuth) e salve. Não compartilhe essa URL.
 5. Numa conversa, ative o conector e pergunte, por exemplo: "Esse CNPJ tem sanções no CEIS ou CNEP?".
+
+### Usar a sua própria chave de API
+
+Se o servidor tiver a chave por usuário ligada (veja [Chave de cada usuário](#chave-de-cada-usuário-opcional)),
+cada pessoa pode consultar com a própria chave, sem colá-la na conversa:
+
+1. Peça na conversa, por exemplo: "Quero usar a minha chave do Portal da Transparência". O assistente
+   chama a ferramenta `configurar_chave` e mostra um link (alguns clientes abrem o link sozinhos).
+2. Abra o link no navegador em até 10 minutos. Confira se o endereço é o do servidor que você
+   configurou no conector.
+3. Cole a chave na página e clique em salvar. A página diz se a chave foi aceita pela API.
+4. Volte à conversa e faça as consultas. Elas passam a usar a sua chave até o fim do prazo
+   configurado no servidor (8 horas por padrão) ou até a sessão acabar.
+5. Para apagar a chave antes disso, peça "Esqueça a minha chave" (ferramenta `esquecer_chave`).
+
+Nunca cole a chave na conversa: o link é o único lugar para ela. Se o link vencer, peça um novo.
 
 ## Variáveis de ambiente
 
