@@ -7,6 +7,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+
+- `buscar_orgao` não achava órgãos na API real: o filtro de descrição da API não encontra parte do
+  nome (como "saúde"). Agora a ferramenta tenta também em maiúsculas e, se nada aparecer, procura na
+  lista completa de órgãos do sistema, que fica guardada em memória por um dia.
+
+### Alterado
+
+- Rotinas do GitHub Actions nas versões das ações que rodam em Node.js 24 (`checkout@v5`,
+  `setup-python@v6`, `upload-artifact@v6`, `download-artifact@v7`).
+
 ## [0.4.0] - 2026-12-16
 
 ### Adicionado

@@ -44,8 +44,10 @@ def cliente(gravador):
     c = PortalCliente(cfg, transporte=httpx.MockTransport(gravador),
                       limitador=LimitadorRequisicoes(fator=1.0, dormir=_sem_espera), dormir=_sem_espera)
     server.definir_cliente(c)
+    server._listas_de_orgaos.clear()
     yield c
     server.definir_cliente(None)
+    server._listas_de_orgaos.clear()
 
 
 def rodar(coro):

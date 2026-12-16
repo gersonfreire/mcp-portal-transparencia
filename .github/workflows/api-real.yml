@@ -22,9 +22,9 @@ jobs:
         run: |
           if [ -n "$PORTAL_TRANSPARENCIA_API_KEY" ]; then echo "tem=sim" >> "$GITHUB_OUTPUT"
           else echo "Segredo PORTAL_TRANSPARENCIA_API_KEY não configurado; nada a fazer." >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: steps.chave.outputs.tem == 'sim'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: steps.chave.outputs.tem == 'sim'
         with:
           python-version: "3.12"
