@@ -6,21 +6,24 @@ import argparse
 import asyncio
 import datetime as dt
 import functools
+import inspect
 import json
 import os
+import secrets
+from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
 from typing import Annotated, Any, Literal
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse
 
-from . import __version__, catalogo, valores
+from . import __version__, catalogo, chave_usuario, valores
 from . import formatos as fmt
-from .cliente import ErroPortal, PortalCliente
+from .cliente import ChaveAusente, ChaveRecusada, ErroPortal, PortalCliente, chave_da_sessao
 from .config import ENV_CHAVE, Config
 
 INSTRUCOES = """\
@@ -110,16 +113,51 @@ def _pos_processar(res: dict[str, Any]) -> dict[str, Any]:
     return res
 
 
+# Preenchido por ativar_chave_por_usuario() quando MCP_CHAVE_POR_USUARIO=1 (só no modo HTTP).
+_cofre: chave_usuario.Cofre | None = None
+
+
+def _sessao(ctx: Context | None) -> str | None:
+    if ctx is None:
+        return None
+    try:
+        return chave_usuario.sessao_da_requisicao(ctx.headers)
+    except Exception:  # fora de uma requisição (chamadas diretas nos testes)
+        return None
+
+
 def ferramenta(func):
-    """Registra a ferramenta como somente leitura e traduz erros para mensagens claras."""
+    """Registra a ferramenta como somente leitura e traduz erros para mensagens claras.
+
+    Também recebe o contexto da requisição para usar a chave que o usuário informou na sessão, quando
+    houver; o parâmetro ``ctx`` não aparece no esquema da ferramenta.
+    """
 
     @functools.wraps(func)
-    async def envolvida(*args, **kwargs):
+    async def envolvida(*args, ctx: Context | None = None, **kwargs):
+        marca = chave_da_sessao.set(_cofre.chave(_sessao(ctx)) if _cofre else None)
         try:
             return _limitar(_pos_processar(await func(*args, **kwargs)))
+        except ChaveAusente as exc:
+            dica = (" Ou use a ferramenta configurar_chave para informar a sua chave sem colá-la na conversa."
+                    if _cofre else "")
+            raise ToolError(str(exc) + dica) from None
         except ErroPortal as exc:
             raise ToolError(str(exc)) from None
+        finally:
+            chave_da_sessao.reset(marca)
 
+    assinatura = inspect.signature(func, eval_str=True)
+    envolvida.__signature__ = assinatura.replace(parameters=[
+        *assinatura.parameters.values(),
+        inspect.Parameter("ctx", inspect.Parameter.KEYWORD_ONLY, default=None, annotation=Context),
+    ])
+    envolvida.__annotations__ = {
+        **{nome: p.annotation for nome, p in assinatura.parameters.items()
+           if p.annotation is not inspect.Parameter.empty},
+        "ctx": Context,
+        "return": assinatura.return_annotation,
+    }
     return mcp.tool(annotations=LEITURA)(envolvida)
 
 
@@ -787,12 +825,136 @@ async def notas_fiscais(
     }, pagina, paginas)
 
 
+# ---------------------------------------------------------------- chave do próprio usuário
+
+CAMINHO_TESTE_CHAVE = "/api-de-dados/orgaos-siafi"
+
+
+async def configurar_chave(ctx: Context) -> dict[str, Any]:
+    """Gera um link para você informar a sua chave da API do Portal num navegador, fora da conversa.
+
+    Nunca cole a chave na conversa nem a passe para esta ferramenta: abra o link devolvido, cole a
+    chave na página e volte. A chave fica só na memória do servidor, ligada a esta sessão, e as
+    próximas consultas desta sessão passam a usá-la. O link vale uma vez e expira em 10 minutos.
+    """
+    if _cofre is None:
+        raise ToolError("Este servidor não aceita chave por usuário. O administrador precisa definir "
+                        f"{chave_usuario.ENV_ATIVAR}=1 no modo HTTP.")
+    sessao = _sessao(ctx)
+    if not sessao:
+        raise ToolError("Não há sessão MCP nesta conexão, então não dá para ligar a chave a você. "
+                        "Use um cliente que mantenha a sessão (cabeçalho mcp-session-id).")
+    token = _cofre.criar_link(sessao)
+    link = f"{_url_publica}{chave_usuario.CAMINHO_PAGINA}/{token}"
+    abriu = False
+    capacidades = ctx.client_capabilities
+    if capacidades and capacidades.elicitation and capacidades.elicitation.url is not None:
+        try:
+            resposta = await asyncio.wait_for(ctx.elicit_url(
+                message="Abra esta página para informar a sua chave da API do Portal da Transparência.",
+                url=link, elicitation_id=secrets.token_urlsafe(16)), timeout=120)
+            abriu = resposta.action == "accept"
+        except Exception:
+            abriu = False
+    return {
+        "link": link,
+        "validade_minutos": int(chave_usuario.VALIDADE_LINK // 60),
+        "instrucoes": ("Abra o link no navegador, cole a sua chave da API e clique em Salvar. "
+                       "Não cole a chave aqui na conversa. Depois disso, as consultas desta conversa "
+                       "usam a sua chave."),
+        "aberto_pelo_cliente": abriu,
+    }
+
+
+async def esquecer_chave(ctx: Context) -> dict[str, Any]:
+    """Apaga da memória do servidor a chave que você informou nesta sessão."""
+    if _cofre is None:
+        raise ToolError("Este servidor não aceita chave por usuário.")
+    apagou = _cofre.esquecer(_sessao(ctx))
+    return {"apagada": apagou,
+            "mensagem": "Chave apagada; as consultas voltam a usar a chave do servidor, se houver."
+            if apagou else "Não havia chave sua guardada nesta sessão."}
+
+
+def _resposta(conteudo: str, status: int = 200) -> HTMLResponse:
+    return HTMLResponse(conteudo, status_code=status, headers=chave_usuario.CABECALHOS_SEGUROS)
+
+
+async def _pagina_chave(request: Request) -> HTMLResponse:
+    token = request.path_params.get("token", "")
+    if _cofre is None or not _cofre.link_valido(token):
+        return _resposta(chave_usuario.pagina(
+            "Link inválido ou expirado",
+            "<p>Peça um link novo com a ferramenta configurar_chave.</p>"), 404)
+    if request.method == "GET":
+        return _resposta(chave_usuario.formulario(token))
+    if not chave_usuario.origem_aceita(request.headers, _url_publica):
+        return _resposta(chave_usuario.pagina("Envio recusado", "<p>Origem não permitida.</p>"), 403)
+    sessao = _cofre.registrar_tentativa(token)
+    if sessao is None:
+        return _resposta(chave_usuario.pagina(
+            "Link inválido ou expirado",
+            "<p>Tentativas esgotadas. Peça um link novo com a ferramenta configurar_chave.</p>"), 404)
+    corpo = await request.body()
+    if len(corpo) > 1024:
+        return _resposta(chave_usuario.formulario(token, "Envio grande demais."), 400)
+    chave = (parse_qs(corpo.decode("utf-8", "replace")).get("chave") or [""])[0].strip()
+    if not chave_usuario.chave_plausivel(chave):
+        return _resposta(chave_usuario.formulario(token, "Isso não parece uma chave da API. Confira e cole de novo."), 400)
+    marca = chave_da_sessao.set(chave)
+    try:
+        await cliente().get(CAMINHO_TESTE_CHAVE, {"pagina": 1})
+    except ChaveRecusada:
+        return _resposta(chave_usuario.formulario(token, "A API do Portal recusou esta chave. Confira e cole de novo."), 400)
+    except ErroPortal:
+        return _resposta(chave_usuario.formulario(
+            token, "Não consegui conferir a chave agora porque a API do Portal não respondeu. Tente de novo em instantes."), 503)
+    finally:
+        chave_da_sessao.reset(marca)
+    if not _cofre.concluir(token, chave):
+        return _resposta(chave_usuario.pagina("Link expirado", "<p>Peça um link novo com a ferramenta configurar_chave.</p>"), 404)
+    return _resposta(chave_usuario.pagina(
+        "Chave salva",
+        '<p class="ok">Pronto. Pode fechar esta página e voltar à conversa.</p>'))
+
+
+_url_publica = ""
+
+
+def ativar_chave_por_usuario(url_publica: str, cofre: chave_usuario.Cofre) -> None:
+    """Liga as ferramentas configurar_chave e esquecer_chave e a página de entrada da chave."""
+    global _cofre, _url_publica
+    _cofre, _url_publica = cofre, url_publica.rstrip("/")
+    nomes = {f.name for f in mcp._tool_manager.list_tools()}
+    if "configurar_chave" not in nomes:
+        mcp.add_tool(configurar_chave, annotations=ToolAnnotations(
+            read_only_hint=False, open_world_hint=False, idempotent_hint=False, destructive_hint=False))
+        mcp.add_tool(esquecer_chave, annotations=ToolAnnotations(
+            read_only_hint=False, open_world_hint=False, idempotent_hint=True, destructive_hint=True))
+        mcp.custom_route(chave_usuario.CAMINHO_PAGINA + "/{token}", methods=["GET", "POST"],
+                         include_in_schema=False)(_pagina_chave)
+
+
+def desativar_chave_por_usuario() -> None:
+    """Usado nos testes para voltar ao estado padrão."""
+    global _cofre, _url_publica
+    _cofre, _url_publica = None, ""
+    for nome in ("configurar_chave", "esquecer_chave"):
+        try:
+            mcp.remove_tool(nome)
+        except Exception:
+            pass
+    mcp._custom_starlette_routes[:] = [
+        r for r in mcp._custom_starlette_routes if getattr(r, "endpoint", None) is not _pagina_chave]
+
+
 # ---------------------------------------------------------------- HTTP e execução
 
 
 @mcp.custom_route("/health", methods=["GET"])
 async def saude(request: Request) -> JSONResponse:
-    return JSONResponse({"status": "ok", "versao": __version__, "chave_configurada": bool(Config.do_ambiente().chave)})
+    return JSONResponse({"status": "ok", "versao": __version__, "chave_configurada": bool(Config.do_ambiente().chave),
+                         "chave_por_usuario": _cofre is not None})
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -815,10 +977,14 @@ def main(argv: list[str] | None = None) -> None:
 
     from . import servidor_http
 
+    por_usuario = chave_usuario.ativado()
     try:
         protecao = servidor_http.Protecao.do_ambiente()
         servidor_http.verificar_exposicao(a.host, protecao)
-    except servidor_http.ConfiguracaoInvalida as exc:
+        if por_usuario:
+            ativar_chave_por_usuario(chave_usuario.url_publica_do_ambiente(),
+                                     chave_usuario.Cofre(horas=chave_usuario.horas_do_ambiente()))
+    except (servidor_http.ConfiguracaoInvalida, chave_usuario.ConfiguracaoChaveInvalida) as exc:
         raise SystemExit(f"Erro de configuração: {exc}") from None
 
     seguranca = None
@@ -827,7 +993,7 @@ def main(argv: list[str] | None = None) -> None:
         seguranca = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
                                               allowed_origins=[f"https://{h}" for h in hosts] + ["https://claude.ai"])
     app, caminho = servidor_http.criar_app(mcp, host=a.host, caminho_base=a.path, protecao=protecao,
-                                           transport_security=seguranca)
+                                           transport_security=seguranca, com_sessao=por_usuario)
     import sys
 
     import uvicorn
@@ -835,8 +1001,17 @@ def main(argv: list[str] | None = None) -> None:
     exibido = caminho.replace(protecao.segredo, "<MCP_SEGREDO_URL>") if protecao.segredo else caminho
     print(f"MCP em http://{a.host}:{a.port}{exibido}"
           + (" (exige Authorization: Bearer)" if protecao.token else ""), file=sys.stderr)
-    # Sem log de acesso quando há caminho secreto, para o segredo não aparecer nos logs.
-    uvicorn.run(app, host=a.host, port=a.port, access_log=not protecao.segredo, log_level="info")
+    if por_usuario:
+        import logging
+
+        # O SDK registra o identificador de cada sessão no nível INFO; com chave por usuário, esse
+        # identificador dá acesso à chave guardada, então ele não pode ir para os logs.
+        logging.getLogger("mcp.server.streamable_http_manager").setLevel(logging.WARNING)
+        logging.getLogger("mcp.server.streamable_http").setLevel(logging.WARNING)
+        print("Chave por usuário ligada: ferramentas configurar_chave e esquecer_chave.", file=sys.stderr)
+    # Sem log de acesso quando há caminho secreto ou links de chave, para segredos não irem aos logs.
+    uvicorn.run(app, host=a.host, port=a.port, access_log=not (protecao.segredo or por_usuario),
+                log_level="info")
 
 
 if __name__ == "__main__":

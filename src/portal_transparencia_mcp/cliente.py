@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
+import hashlib
 import json
 from typing import Any
 from urllib.parse import quote
@@ -18,9 +20,18 @@ from .ratelimit import LimitadorRequisicoes
 
 USER_AGENT = "mcp-portal-transparencia/0.1"
 
+# Chave informada pelo próprio usuário para a requisição em andamento (veja chave_usuario.py).
+# Quando vazia, vale a chave da variável de ambiente.
+chave_da_sessao: contextvars.ContextVar[str | None] = contextvars.ContextVar("chave_da_sessao", default=None)
+MAX_LIMITADORES = 1000
+
 
 class ErroPortal(Exception):
     """Erro com mensagem pronta para mostrar ao usuário."""
+
+
+class ChaveRecusada(ErroPortal):
+    """A API respondeu 401 ou 403 para a chave usada."""
 
 
 class ChaveAusente(ErroPortal):
@@ -54,6 +65,20 @@ class PortalCliente:
         self._transporte = transporte
         self._cliente: Any | None = None
         self._dormir = dormir
+        # Cada chave de usuário tem o próprio limite na API, então cada uma tem o próprio limitador.
+        self._limitadores: dict[str, LimitadorRequisicoes] = {}
+
+    def _limitador(self, chave: str) -> LimitadorRequisicoes:
+        if chave == self.config.chave:
+            return self.limitador
+        marca = hashlib.sha256(chave.encode()).hexdigest()
+        limitador = self._limitadores.get(marca)
+        if limitador is None:
+            if len(self._limitadores) >= MAX_LIMITADORES:
+                self._limitadores.pop(next(iter(self._limitadores)))
+            limitador = LimitadorRequisicoes(fator=self.config.fator_limite, dormir=self.limitador._dormir)
+            self._limitadores[marca] = limitador
+        return limitador
 
     def _http(self) -> Any:
         if self._cliente is None:
@@ -115,12 +140,15 @@ class PortalCliente:
     async def get(self, caminho: str, parametros: dict[str, Any] | None = None) -> Any:
         """Faz uma chamada GET validada, respeitando os limites e tentando de novo em falhas passageiras."""
         ep, url, query = self.preparar(caminho, parametros)
-        if not self.config.chave:
+        chave_usuario = chave_da_sessao.get()
+        chave = chave_usuario or self.config.chave
+        if not chave:
             raise ChaveAusente()
-        headers = {"chave-api-dados": self.config.chave}
+        headers = {"chave-api-dados": chave}
+        limitador = self._limitador(chave)
         tentativas = 3
         for tentativa in range(1, tentativas + 1):
-            await self.limitador.aguardar(ep.caminho)
+            await limitador.aguardar(ep.caminho)
             try:
                 resp = await self._http().get(url, params=query, headers=headers)
             except (httpx.TimeoutException, httpx.TransportError) as exc:
@@ -139,9 +167,11 @@ class PortalCliente:
             if st == 204:
                 return []
             if st in (401, 403):
-                raise ErroPortal(
+                onde = ("a chave informada com configurar_chave" if chave_usuario
+                        else "a variável PORTAL_TRANSPARENCIA_API_KEY")
+                raise ChaveRecusada(
                     f"A API recusou a chave (HTTP {st}): {_mensagem_api(resp)}. "
-                    "Confira se a variável PORTAL_TRANSPARENCIA_API_KEY tem a chave recebida por e-mail, "
+                    f"Confira se {onde} tem a chave recebida por e-mail, "
                     "sem espaços, e se ela não foi suspensa por excesso de requisições."
                 )
             if st == 429:

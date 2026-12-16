@@ -18,7 +18,9 @@ versão e o relato é creditado a quem o enviou, se essa pessoa quiser.
 
 ## Chave da API
 
-- A chave do Portal da Transparência é pessoal e fica só na variável `PORTAL_TRANSPARENCIA_API_KEY`.
+- A chave do Portal da Transparência é pessoal e fica só na variável `PORTAL_TRANSPARENCIA_API_KEY`
+  ou, com `MCP_CHAVE_POR_USUARIO=1`, na memória do servidor, informada pela página de link único.
+  Nunca cole a chave na conversa com o assistente.
 - Nunca inclua a chave em código, issues, pull requests ou logs.
 - Se a sua chave vazar, cadastre-se de novo no Portal da Transparência para obter outra e apague a
   antiga de onde ela apareceu.

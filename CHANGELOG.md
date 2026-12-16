@@ -7,11 +7,23 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-16
+
 ### Adicionado
 
+- Chave de API de cada usuário no modo HTTP (`MCP_CHAVE_POR_USUARIO=1`): as ferramentas
+  `configurar_chave` e `esquecer_chave` e a página de entrada da chave, com link de uso único. A
+  chave não passa pela conversa, fica só na memória ligada à sessão MCP e é conferida na API antes de
+  ser aceita.
+- Limite de requisições separado para cada chave de usuário.
+- `/health` informa se a chave por usuário está ligada.
 - `ROADMAP.md` com as próximas melhorias propostas e o que já foi feito.
-- Ideia no `ROADMAP.md`: chave de API fornecida pelo próprio usuário, sem passar pela conversa.
 - `glama.json` com o mantenedor do projeto, para confirmar a autoria do conector no diretório Glama.
+
+### Alterado
+
+- Com a chave por usuário ligada, o modo HTTP mantém sessões e responde por SSE; sem ela, continua
+  *stateless* com respostas JSON.
 
 ## [0.3.0] - 2026-12-16
 
@@ -68,7 +80,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.3.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.2.0
 [0.1.0]: https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.1.0
