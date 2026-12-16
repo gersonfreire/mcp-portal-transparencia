@@ -553,7 +553,7 @@ async def beneficios_por_municipio(
         Field(description="Programa social. bolsa-familia é o programa antigo; o atual é novo-bolsa-familia."),
     ],
     mes_ano: Annotated[str, Field(description="Mês de referência (AAAAMM, AAAA-MM ou MM/AAAA).")],
-    codigo_ibge: Annotated[str, Field(description="Código IBGE do município, 7 dígitos (ex.: Vila Velha-ES 3205200).")],
+    codigo_ibge: Annotated[str, Field(description="Código IBGE do município, 7 dígitos (ex.: Brasília-DF 5300108).")],
     pagina: Pagina = 1,
 ) -> dict[str, Any]:
     """Totais de um programa social num município e mês (valor e quantidade de beneficiários)."""

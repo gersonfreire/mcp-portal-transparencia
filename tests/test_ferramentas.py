@@ -36,10 +36,10 @@ def test_verificar_sancoes_cnpj(cliente, gravador):
 
 
 def test_beneficios_por_municipio(cliente, gravador):
-    chamar("beneficios_por_municipio", programa="novo-bolsa-familia", mes_ano="2026-10", codigo_ibge="3205200")
+    chamar("beneficios_por_municipio", programa="novo-bolsa-familia", mes_ano="2026-10", codigo_ibge="5300108")
     req = gravador.chamadas[0]
     assert req.url.path == "/api-de-dados/novo-bolsa-familia-por-municipio"
-    assert req.url.params["mesAno"] == "202610" and req.url.params["codigoIbge"] == "3205200"
+    assert req.url.params["mesAno"] == "202610" and req.url.params["codigoIbge"] == "5300108"
 
 
 def test_consultar_endpoint_generico(cliente, gravador):
