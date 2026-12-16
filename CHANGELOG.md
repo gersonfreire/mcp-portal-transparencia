@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - `ROADMAP.md` com as próximas melhorias propostas e o que já foi feito.
 - Ideia no `ROADMAP.md`: chave de API fornecida pelo próprio usuário, sem passar pela conversa.
+- `glama.json` com o mantenedor do projeto, para confirmar a autoria do conector no diretório Glama.
 
 ## [0.3.0] - 2026-12-16
 
