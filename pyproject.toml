@@ -15,6 +15,20 @@ dependencies = [
     "tzdata; sys_platform == 'win32'",
 ]
 
+authors = [{ name = "Gerson Freire" }]
+keywords = ["mcp", "portal-da-transparencia", "cgu", "dados-abertos", "transparencia"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Portuguese (Brazilian)",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Homepage = "https://github.com/gersonfreire/mcp-portal-transparencia"
+Issues = "https://github.com/gersonfreire/mcp-portal-transparencia/issues"
+Changelog = "https://github.com/gersonfreire/mcp-portal-transparencia/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 

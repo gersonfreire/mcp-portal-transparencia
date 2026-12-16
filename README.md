@@ -235,6 +235,11 @@ Proteção de Dados (Lei nº 13.709/2018, art. 7º, §§ 3º e 4º):
 O autor deste código não controla nem guarda os dados consultados; cada instalação usa a própria
 chave da API.
 
+## Contribuindo
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Falhas de
+segurança: [SECURITY.md](SECURITY.md). Histórico de versões: [CHANGELOG.md](CHANGELOG.md).
+
 ## Licença
 
-MIT, sem garantias (veja `LICENSE`).
+MIT, sem garantias (veja [LICENSE](LICENSE)).
