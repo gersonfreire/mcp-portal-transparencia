@@ -52,12 +52,12 @@ def rodar(coro):
     return asyncio.run(coro)
 
 
-def chamar(nome, **args):
+def chamar(_ferramenta, /, **args):
     """Chama uma ferramenta pelo servidor MCP e devolve o resultado estruturado (ou o texto do erro)."""
     from mcp.server.mcpserver.exceptions import ToolError
 
     try:
-        res = rodar(server.mcp.call_tool(nome, args))
+        res = rodar(server.mcp.call_tool(_ferramenta, args))
     except ToolError as exc:  # o servidor transforma isto em resultado com is_error=True
         return {"_erro": str(exc)}
     if res.is_error:

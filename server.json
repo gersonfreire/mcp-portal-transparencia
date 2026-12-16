@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gersonfreire/mcp-portal-transparencia",
+  "title": "Portal da Transparência",
+  "description": "Consultas à API de Dados do Portal da Transparência do Governo Federal (CGU).",
+  "repository": {
+    "url": "https://github.com/gersonfreire/mcp-portal-transparencia",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "mcp-portal-transparencia",
+      "version": "0.2.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "PORTAL_TRANSPARENCIA_API_KEY",
+          "description": "Chave gratuita da API de Dados do Portal da Transparência",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

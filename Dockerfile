@@ -5,5 +5,6 @@ COPY src ./src
 RUN pip install --no-cache-dir .
 ENV MCP_TRANSPORT=http MCP_HOST=0.0.0.0 PORT=8000
 EXPOSE 8000
-# A chave entra como variável de ambiente no deploy: PORTAL_TRANSPARENCIA_API_KEY
+# No deploy, defina PORTAL_TRANSPARENCIA_API_KEY e MCP_SEGREDO_URL ou MCP_TOKEN.
+# Sem um dos dois, o servidor não inicia, porque escuta em 0.0.0.0.
 CMD ["mcp-portal-transparencia"]

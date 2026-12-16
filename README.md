@@ -1,9 +1,11 @@
 # MCP do Portal da Transparência
 
+<!-- mcp-name: io.github.gersonfreire/mcp-portal-transparencia -->
+
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão inicial (0.1).** Os testes usam a API simulada; o servidor ainda não foi validado em uso
+> **Versão inicial (0.2).** Os testes usam a API simulada; o servidor ainda não foi validado em uso
 > contínuo com a API real. Relate problemas nas issues.
 
 Servidor MCP (Model Context Protocol) em Python para a
@@ -12,10 +14,12 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 25 ferramentas somente leitura, sendo 22 dedicadas e 3 genéricas que cobrem as 121 consultas GET do catálogo.
+- 27 ferramentas somente leitura, sendo 24 dedicadas e 3 genéricas que cobrem as 121 consultas GET do catálogo.
+- Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
 - Transportes `stdio` (Claude Desktop, Claude Code) e HTTP `streamable-http` (conector personalizado).
 - Respeita os limites de requisição do Portal, junta páginas e devolve erros em português claro.
 - A chave da API vem só de variável de ambiente. Nada é gravado em disco.
+- No modo HTTP, exige senha (token) ou caminho secreto antes de aceitar conexões de fora.
 
 ## Ferramentas
 
@@ -43,6 +47,8 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 | `gastos_cartao_pagamento` | Gastos com CPGF, CPCC e CPDC |
 | `beneficios_por_municipio` | Novo Bolsa Família, BPC, Pé-de-Meia, Gás do Povo e outros por município e mês |
 | `listar_orgaos` | Códigos SIAFI e SIAPE para usar nos filtros |
+| `buscar_orgao` | Acha o código de um órgão pelo nome ("saúde", "polícia federal"), com e sem acento |
+| `resumir_consulta` | Junta várias páginas de uma consulta e soma por um campo, como "quanto cada fornecedor recebeu" |
 | `notas_fiscais` | Notas fiscais emitidas contra órgãos federais |
 
 Formatos aceitos nas ferramentas dedicadas: datas `DD/MM/AAAA` ou `AAAA-MM-DD`; mês `AAAAMM`,
@@ -51,6 +57,11 @@ pontuação. Na ferramenta genérica os parâmetros vão com os nomes e formatos
 
 Listas: cada página da API traz um bloco de registros. O parâmetro `paginas` (até 20) junta várias
 páginas seguidas. Quando `proxima_pagina` vem preenchida, pode haver mais resultados.
+
+Valores: campos de dinheiro (`valor`, `empenhado`, `pago`, `remuneracao...` etc.) que a API manda como
+texto no formato brasileiro são convertidos para número. Cada lista traz `totais` com a soma desses
+campos nos itens devolvidos (não no total da consulta, quando há mais páginas). Para receber o texto
+original, defina `PORTAL_TRANSPARENCIA_VALORES_NUMERICOS=0`.
 
 ## 1. Obter a chave da API (gratuita)
 
@@ -75,6 +86,19 @@ de novo.
 ## 2. Instalar e rodar localmente
 
 Requer Python 3.10 ou mais novo.
+
+### Pelo PyPI (mais simples)
+
+Com o [uv](https://docs.astral.sh/uv/) instalado, não é preciso clonar nada:
+
+```bash
+uvx mcp-portal-transparencia                 # stdio
+uvx mcp-portal-transparencia --transport http
+```
+
+Ou com pip: `pip install mcp-portal-transparencia` (de preferência num ambiente virtual, ou com `pipx`).
+
+### A partir do código-fonte
 
 ```powershell
 # Windows (PowerShell)
@@ -106,7 +130,21 @@ pytest
 
 ### Claude Desktop (stdio)
 
-No `claude_desktop_config.json`:
+No `claude_desktop_config.json`, com o uv:
+
+```json
+{
+  "mcpServers": {
+    "portal-transparencia": {
+      "command": "uvx",
+      "args": ["mcp-portal-transparencia"],
+      "env": { "PORTAL_TRANSPARENCIA_API_KEY": "sua-chave" }
+    }
+  }
+}
+```
+
+Ou apontando para o ambiente virtual do código-fonte:
 
 ```json
 {
@@ -122,7 +160,7 @@ No `claude_desktop_config.json`:
 ### Claude Code (stdio)
 
 ```bash
-claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave -- mcp-portal-transparencia
+claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave -- uvx mcp-portal-transparencia
 ```
 
 ## 3. Deploy (HTTP)
@@ -134,10 +172,30 @@ como Render, Railway, Fly.io, Cloud Run ou uma VPS com Docker.
 docker build -t mcp-portal-transparencia .
 docker run -d -p 8000:8000 \
   -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave \
-  -e MCP_HTTP_PATH=/mcp \
+  -e MCP_SEGREDO_URL=um-valor-longo-e-aleatorio \
   -e MCP_ALLOWED_HOSTS=mcp.seudominio.com.br \
   mcp-portal-transparencia
 ```
+
+Gere valores aleatórios com `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+
+### Proteção do endpoint
+
+Quem souber a URL do servidor usa a sua chave da API e consome o seu limite. Por isso, quando o
+servidor escuta fora da própria máquina (`MCP_HOST` diferente de `127.0.0.1`), ele **se recusa a
+iniciar** sem uma destas proteções:
+
+- `MCP_SEGREDO_URL`: o endpoint passa a ser `/mcp/<segredo>`. É o que funciona no conector
+  personalizado do Claude, que não envia cabeçalhos de autenticação próprios. Trate a URL completa
+  como uma senha.
+- `MCP_TOKEN`: exige o cabeçalho `Authorization: Bearer <token>`. Serve para clientes que permitem
+  configurar cabeçalhos (Claude Code, scripts, outros clientes MCP).
+
+As duas podem ser usadas juntas. Cada valor precisa ter pelo menos 16 caracteres. Com
+`MCP_SEGREDO_URL` definido, o log de acesso fica desligado para o segredo não ir parar nos logs.
+Se você já protege o servidor de outro jeito (OAuth num proxy, rede privada), defina
+`MCP_PERMITIR_SEM_AUTENTICACAO=1` para dispensar a verificação. A rota `/health` continua aberta e
+nunca mostra a chave.
 
 Variáveis do modo HTTP:
 
@@ -148,21 +206,22 @@ Variáveis do modo HTTP:
 | `PORT` ou `MCP_PORT` | `8000` | Porta |
 | `MCP_HTTP_PATH` | `/mcp` | Caminho do endpoint MCP |
 | `MCP_ALLOWED_HOSTS` | vazio | Domínios aceitos no cabeçalho Host (proteção contra DNS rebinding) |
+| `MCP_SEGREDO_URL` | vazio | Segredo no caminho: o endpoint vira `/mcp/<segredo>` |
+| `MCP_TOKEN` | vazio | Exige `Authorization: Bearer <token>` |
+| `MCP_PERMITIR_SEM_AUTENTICACAO` | vazio | `1` para aceitar expor o servidor sem as duas acima |
 
 Coloque HTTPS na frente (o provedor costuma fazer isso, ou um Nginx/Caddy).
 
-**Atenção à chave:** este servidor não tem login próprio. Quem souber a URL pública usa a sua chave e
-consome o seu limite. Para reduzir isso, use um caminho difícil de adivinhar em `MCP_HTTP_PATH`
-(por exemplo `/mcp-7f3c9a2e`) e não divulgue a URL. Se for abrir para outras pessoas, coloque
-autenticação (OAuth) num proxy na frente.
+Se for abrir o servidor para outras pessoas, prefira autenticação OAuth num proxy na frente: o
+segredo na URL e o token são compartilhados por todos que os conhecem.
 
 ## 4. Adicionar como conector personalizado no Claude
 
 1. Com o servidor publicado em HTTPS, abra **Configurações > Conectores** no Claude.
 2. Clique em **Adicionar conector personalizado**.
-3. Dê um nome (por exemplo "Portal da Transparência") e cole a URL completa, como
-   `https://mcp.seudominio.com.br/mcp`.
-4. Deixe a autenticação em branco (o servidor não usa OAuth) e salve.
+3. Dê um nome (por exemplo "Portal da Transparência") e cole a URL completa, com o segredo, como
+   `https://mcp.seudominio.com.br/mcp/<MCP_SEGREDO_URL>`.
+4. Deixe a autenticação em branco (o servidor não usa OAuth) e salve. Não compartilhe essa URL.
 5. Numa conversa, ative o conector e pergunte, por exemplo: "Esse CNPJ tem sanções no CEIS ou CNEP?".
 
 ## Variáveis de ambiente
@@ -174,6 +233,7 @@ autenticação (OAuth) num proxy na frente.
 | `PORTAL_TRANSPARENCIA_TIMEOUT` | `60` | Tempo máximo por requisição, em segundos |
 | `PORTAL_TRANSPARENCIA_MAX_CARACTERES` | `60000` | Tamanho máximo da resposta de uma ferramenta; acima disso a lista é cortada com aviso |
 | `PORTAL_TRANSPARENCIA_MAX_PAGINAS` | `20` | Teto do parâmetro `paginas` |
+| `PORTAL_TRANSPARENCIA_VALORES_NUMERICOS` | `1` | `0` mantém os valores em reais como texto, como a API envia |
 
 Veja `.env.example`.
 
@@ -194,6 +254,8 @@ src/portal_transparencia_mcp/
   ratelimit.py   limites por minuto (diurno, noturno, APIs restritas)
   catalogo.py    leitura e busca no catálogo
   formatos.py    conversão de datas, meses e documentos
+  valores.py     valores em reais para número, totais e agrupamentos
+  servidor_http.py  app HTTP com token e caminho secreto
   config.py      variáveis de ambiente
   catalog.json   catálogo das consultas
 tests/           testes com a API simulada
