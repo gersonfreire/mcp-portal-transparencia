@@ -42,6 +42,8 @@ class Config:
     fator_limite: float = 0.9
     max_caracteres: int = 60_000
     max_paginas: int = 20
+    # Converte valores em reais escritos como texto ("1.234,56") para número.
+    valores_numericos: bool = True
 
     @classmethod
     def do_ambiente(cls) -> "Config":
@@ -53,4 +55,6 @@ class Config:
             fator_limite=min(max(_float("PORTAL_TRANSPARENCIA_FATOR_LIMITE", 0.9), 0.1), 1.0),
             max_caracteres=max(_int("PORTAL_TRANSPARENCIA_MAX_CARACTERES", 60_000), 5_000),
             max_paginas=max(_int("PORTAL_TRANSPARENCIA_MAX_PAGINAS", 20), 1),
+            valores_numericos=os.environ.get("PORTAL_TRANSPARENCIA_VALORES_NUMERICOS", "1").strip().lower()
+            not in ("0", "false", "nao", "não", "no"),
         )

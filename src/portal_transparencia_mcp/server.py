@@ -16,7 +16,7 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import __version__, catalogo
+from . import __version__, catalogo, valores
 from . import formatos as fmt
 from .cliente import ErroPortal, PortalCliente
 from .config import ENV_CHAVE, Config
@@ -33,6 +33,10 @@ Como usar:
   Códigos de órgão são do SIAFI (use listar_orgaos). Município é o código IBGE de 7 dígitos.
 - Listas vêm em páginas. Quando proxima_pagina vier preenchida pode haver mais resultados; peça a
   próxima página ou use o parâmetro paginas (até 20) para juntar várias.
+- Valores em reais que a API manda como texto ("1.234,56") voltam como número. Listas trazem
+  "totais" com a soma dos campos de valor dos itens retornados (não do total da consulta). Para
+  somas por fornecedor, órgão etc., use resumir_consulta.
+- Para achar o código de um órgão pelo nome, use buscar_orgao.
 - Os dados são públicos, mas incluem dados pessoais (servidores, beneficiários). Use só para a
   finalidade pedida pelo usuário.
 """
@@ -87,13 +91,30 @@ def _limitar(res: dict[str, Any]) -> dict[str, Any]:
     return res
 
 
+def _pos_processar(res: dict[str, Any]) -> dict[str, Any]:
+    """Converte valores em reais para número e acrescenta os totais das listas."""
+    if not cliente().config.valores_numericos:
+        return res
+    res = valores.converter(res)
+    itens = res.get("itens")
+    if isinstance(itens, list) and itens and "totais" not in res:
+        soma = valores.totais(itens)
+        if soma:
+            res["totais"] = soma
+            res["totais_observacao"] = (
+                f"Soma dos {len(itens)} itens desta resposta, não do total da consulta."
+                if res.get("proxima_pagina") else f"Soma dos {len(itens)} itens retornados."
+            )
+    return res
+
+
 def ferramenta(func):
     """Registra a ferramenta como somente leitura e traduz erros para mensagens claras."""
 
     @functools.wraps(func)
     async def envolvida(*args, **kwargs):
         try:
-            return _limitar(await func(*args, **kwargs))
+            return _limitar(_pos_processar(await func(*args, **kwargs)))
         except ErroPortal as exc:
             raise ToolError(str(exc)) from None
 
@@ -574,6 +595,80 @@ async def listar_orgaos(
 
 
 @ferramenta
+async def buscar_orgao(
+    nome: Annotated[str, Field(min_length=2, description="Nome ou parte do nome do órgão, por exemplo 'saúde' ou 'polícia federal'.")],
+    sistema: Annotated[Literal["ambos", "siafi", "siape"], Field(description="siafi (despesas, contratos, licitações), siape (servidores) ou ambos.")] = "ambos",
+) -> dict[str, Any]:
+    """Acha o código de um órgão pelo nome, no SIAFI e/ou no SIAPE, que usam códigos diferentes."""
+    sistemas = ["siafi", "siape"] if sistema == "ambos" else [sistema]
+    termos = [nome.strip()]
+    if valores.sem_acentos(termos[0]) != termos[0]:
+        termos.append(valores.sem_acentos(termos[0]))
+    encontrados: list[dict[str, Any]] = []
+    vistos: set[tuple[str, str]] = set()
+    for sis in sistemas:
+        for termo in termos:
+            res = await cliente().get_paginas(f"/api-de-dados/orgaos-{sis}", {"descricao": termo, "pagina": 1}, 3)
+            itens = res.get("itens") or []
+            if itens:
+                for it in itens:
+                    if not isinstance(it, dict):
+                        continue
+                    chave = (sis, str(it.get("codigo") or it.get("descricao")))
+                    if chave not in vistos:
+                        vistos.add(chave)
+                        encontrados.append({"sistema": sis, **it})
+                break
+    uso = {"siafi": "use em codigo_orgao de contratos, licitações, despesas e viagens",
+           "siape": "use em orgao_lotacao/orgao_exercicio de servidores"}
+    return {
+        "nome_procurado": nome,
+        "quantidade": len(encontrados),
+        "como_usar": {s: uso[s] for s in sistemas},
+        "orgaos": encontrados,
+    }
+
+
+@ferramenta
+async def resumir_consulta(
+    endpoint: Annotated[str, Field(description="Caminho da consulta, como /contratos ou /despesas/por-orgao (veja listar_endpoints).")],
+    agrupar_por: Annotated[str, Field(description="Campo do registro para agrupar, com pontos para campos aninhados, como 'fornecedor.nome' ou 'unidadeGestora.orgaoVinculado.nome'.")],
+    parametros: Annotated[dict[str, Any] | None, Field(description="Parâmetros da API, com os nomes e formatos dela.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas buscar antes de somar (1 a 20).")] = 5,
+    limite: Annotated[int, Field(ge=1, le=200, description="Máximo de grupos na resposta.")] = 30,
+) -> dict[str, Any]:
+    """Busca várias páginas de uma consulta e devolve somas e contagens agrupadas por um campo.
+
+    Útil para perguntas como "quanto cada fornecedor recebeu" ou "quais órgãos mais gastaram".
+    Os valores somados são os campos de dinheiro de cada registro.
+    """
+    params = dict(parametros or {})
+    params.setdefault("pagina", 1)
+    res = await cliente().get_paginas(endpoint, params, paginas)
+    itens = res.get("itens")
+    if not isinstance(itens, list):
+        raise ErroPortal("Essa consulta não devolve uma lista de registros para agrupar.")
+    itens = valores.converter(itens)
+    resumo = valores.agrupar(itens, agrupar_por, limite)
+    if itens and resumo["grupos"] == 1 and resumo["linhas"][0][agrupar_por] == "(sem valor)":
+        exemplo = itens[0] if isinstance(itens[0], dict) else {}
+        raise ErroPortal(
+            f"O campo '{agrupar_por}' não existe nesses registros. Campos do primeiro registro: "
+            + ", ".join(sorted(exemplo.keys()))
+        )
+    return {
+        "endpoint": res.get("endpoint"),
+        "registros_lidos": len(itens),
+        "paginas_lidas": res.get("paginas_lidas"),
+        "proxima_pagina": res.get("proxima_pagina"),
+        "observacao": ("Há mais páginas: as somas cobrem só os registros lidos."
+                       if res.get("proxima_pagina") else "Todas as páginas da consulta foram lidas."),
+        "totais_gerais": valores.totais(itens),
+        **resumo,
+    }
+
+
+@ferramenta
 async def notas_fiscais(
     cnpj_emitente: Annotated[str | None, Field(description="CNPJ do emitente.")] = None,
     codigo_orgao: OrgaoSiafi = None,
@@ -613,13 +708,30 @@ def main(argv: list[str] | None = None) -> None:
 
     from mcp.server.transport_security import TransportSecuritySettings
 
+    from . import servidor_http
+
+    try:
+        protecao = servidor_http.Protecao.do_ambiente()
+        servidor_http.verificar_exposicao(a.host, protecao)
+    except servidor_http.ConfiguracaoInvalida as exc:
+        raise SystemExit(f"Erro de configuração: {exc}") from None
+
     seguranca = None
     hosts = [h.strip() for h in os.environ.get("MCP_ALLOWED_HOSTS", "").split(",") if h.strip()]
     if hosts:
         seguranca = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
                                               allowed_origins=[f"https://{h}" for h in hosts] + ["https://claude.ai"])
-    mcp.run("streamable-http", host=a.host, port=a.port, streamable_http_path=a.path,
-            stateless_http=True, json_response=True, transport_security=seguranca)
+    app, caminho = servidor_http.criar_app(mcp, host=a.host, caminho_base=a.path, protecao=protecao,
+                                           transport_security=seguranca)
+    import sys
+
+    import uvicorn
+
+    exibido = caminho.replace(protecao.segredo, "<MCP_SEGREDO_URL>") if protecao.segredo else caminho
+    print(f"MCP em http://{a.host}:{a.port}{exibido}"
+          + (" (exige Authorization: Bearer)" if protecao.token else ""), file=sys.stderr)
+    # Sem log de acesso quando há caminho secreto, para o segredo não aparecer nos logs.
+    uvicorn.run(app, host=a.host, port=a.port, access_log=not protecao.segredo, log_level="info")
 
 
 if __name__ == "__main__":

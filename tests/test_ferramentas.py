@@ -82,3 +82,54 @@ def test_descrever_e_listar(cliente):
     assert {"dataIdaDe", "codigoOrgao", "pagina"} <= obrig
     lst = chamar("listar_endpoints", termo="leniencia")
     assert lst["quantidade"] >= 1
+
+
+def test_valores_viram_numero_com_totais(cliente, gravador):
+    gravador.respostas["/api-de-dados/despesas/por-orgao"] = lambda r: httpx.Response(
+        200, json=[{"orgao": "X", "empenhado": "1.000,50", "pago": "500,00"},
+                   {"orgao": "Y", "empenhado": "2.000,00", "pago": "0,00"}])
+    res = chamar("despesas_por_orgao", ano=2026, orgao="26000")
+    assert res["itens"][0]["empenhado"] == 1000.5
+    assert res["totais"] == {"empenhado": 3000.5, "pago": 500.0}
+    assert "totais_observacao" in res
+
+
+def test_buscar_orgao_nos_dois_sistemas(cliente, gravador):
+    def siafi(r):
+        termo = r.url.params["descricao"]
+        achou = termo == "saude" and r.url.params["pagina"] == "1"
+        return httpx.Response(200, json=[{"codigo": "36000", "descricao": "Ministério da Saúde"}] if achou else [])
+    gravador.respostas["/api-de-dados/orgaos-siafi"] = siafi
+    # o SIAPE repete o mesmo órgão em todas as páginas: a ferramenta não deve duplicar
+    gravador.respostas["/api-de-dados/orgaos-siape"] = lambda r: httpx.Response(
+        200, json=[{"codigo": "36000", "descricao": "MINISTERIO DA SAUDE"}])
+    res = chamar("buscar_orgao", nome="saúde")
+    assert res["quantidade"] == 2
+    assert {o["sistema"] for o in res["orgaos"]} == {"siafi", "siape"}
+    # tentou com acento, depois sem acento no SIAFI
+    termos = [c.url.params["descricao"] for c in gravador.chamadas if c.url.path.endswith("orgaos-siafi")]
+    assert list(dict.fromkeys(termos)) == ["saúde", "saude"]
+
+
+def test_resumir_consulta_agrupa(cliente, gravador):
+    def contratos(r):
+        if r.url.params["pagina"] != "1":
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=[
+            {"fornecedor": {"nome": "A"}, "valorFinalCompra": "1.000,00"},
+            {"fornecedor": {"nome": "B"}, "valorFinalCompra": "3.000,00"},
+            {"fornecedor": {"nome": "A"}, "valorFinalCompra": "500,00"},
+        ])
+    gravador.respostas["/api-de-dados/contratos"] = contratos
+    res = chamar("resumir_consulta", endpoint="/contratos", agrupar_por="fornecedor.nome",
+                 parametros={"codigoOrgao": "26000", "dataInicial": "01/01/2026", "dataFinal": "31/01/2026"})
+    assert res["registros_lidos"] == 3
+    assert res["linhas"][0] == {"fornecedor.nome": "B", "quantidade": 1, "valorFinalCompra": 3000.0}
+    assert res["totais_gerais"] == {"valorFinalCompra": 4500.0}
+
+
+def test_resumir_consulta_campo_inexistente(cliente, gravador):
+    gravador.respostas["/api-de-dados/contratos"] = lambda r: httpx.Response(200, json=[{"id": 1}])
+    res = chamar("resumir_consulta", endpoint="/contratos", agrupar_por="naoExiste", paginas=1,
+                 parametros={"codigoOrgao": "26000", "dataInicial": "01/01/2026", "dataFinal": "31/01/2026"})
+    assert "não existe" in res["_erro"] and "id" in res["_erro"]
