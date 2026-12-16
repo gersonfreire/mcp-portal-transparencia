@@ -7,6 +7,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- `ROADMAP.md` com as próximas melhorias propostas e o que já foi feito.
+
 ## [0.3.0] - 2026-12-16
 
 ### Adicionado
