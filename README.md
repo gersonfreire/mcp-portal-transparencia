@@ -19,7 +19,9 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 - Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
 - Transportes `stdio` (Claude Desktop, Claude Code) e HTTP `streamable-http` (conector personalizado).
 - Respeita os limites de requisição do Portal, junta páginas e devolve erros em português claro.
-- A chave da API vem só de variável de ambiente. Nada é gravado em disco.
+- A chave da API vem de variável de ambiente. Nada é gravado em disco.
+- Opcional no modo HTTP: cada usuário informa a própria chave numa página do servidor, fora da
+  conversa (`configurar_chave`).
 - No modo HTTP, exige senha (token) ou caminho secreto antes de aceitar conexões de fora.
 
 ## Ferramentas
@@ -52,6 +54,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 | `buscar_orgao` | Acha o código de um órgão pelo nome ("saúde", "polícia federal"), com e sem acento |
 | `resumir_consulta` | Junta várias páginas de uma consulta e soma por um campo, como "quanto cada fornecedor recebeu" |
 | `notas_fiscais` | Notas fiscais emitidas contra órgãos federais |
+| `configurar_chave` / `esquecer_chave` | Guarda ou apaga a chave de API de quem está na conversa, por um link seguro (só no modo HTTP, com `MCP_CHAVE_POR_USUARIO=1`; veja [Usar a sua própria chave](#usar-a-sua-própria-chave-de-api)) |
 
 Formatos aceitos nas ferramentas dedicadas: datas `DD/MM/AAAA` ou `AAAA-MM-DD`; mês `AAAAMM`,
 `AAAA-MM` ou `MM/AAAA` (o servidor converte para o que cada consulta exige); CPF e CNPJ com ou sem
@@ -167,8 +170,9 @@ claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave --
 
 ## 3. Deploy (HTTP)
 
-O servidor HTTP é *stateless* e responde JSON, o que funciona bem atrás de proxy e em plataformas
-como Render, Railway, Fly.io, Cloud Run ou uma VPS com Docker.
+Por padrão o servidor HTTP é *stateless* e responde JSON, o que funciona bem atrás de proxy e em
+plataformas como Render, Railway, Fly.io, Cloud Run ou uma VPS com Docker. Com a chave por usuário
+ligada (veja abaixo), ele passa a manter sessões.
 
 ```bash
 docker build -t mcp-portal-transparencia .
@@ -217,6 +221,36 @@ Coloque HTTPS na frente (o provedor costuma fazer isso, ou um Nginx/Caddy).
 Se for abrir o servidor para outras pessoas, prefira autenticação OAuth num proxy na frente: o
 segredo na URL e o token são compartilhados por todos que os conhecem.
 
+### Chave de cada usuário (opcional)
+
+Por padrão, todos que usam o servidor dividem a chave de `PORTAL_TRANSPARENCIA_API_KEY` e o limite de
+requisições dela. Com `MCP_CHAVE_POR_USUARIO=1`, cada pessoa pode usar a própria chave, sem que ela
+passe pela conversa:
+
+1. Na conversa, o usuário pede para configurar a chave. A ferramenta `configurar_chave` devolve um
+   link de uso único, que vale por 10 minutos e fica ligado à sessão MCP de quem pediu. Clientes
+   com elicitação por URL abrem o link direto.
+2. O usuário abre o link no navegador, cola a chave numa página do próprio servidor e salva.
+3. O servidor confere a chave com uma consulta leve à API e a guarda **só na memória**, ligada à
+   sessão. As consultas dessa sessão passam a usá-la, com limite de requisições próprio.
+4. `esquecer_chave` apaga a chave na hora. Ela também some quando o prazo acaba
+   (`MCP_CHAVE_HORAS`, padrão 8 horas) ou quando o servidor reinicia.
+
+Cuidados que o servidor toma: a chave nunca entra em argumento ou resposta de ferramenta, nem em
+disco, logs ou mensagens de erro; a página não guarda cache, não pode ser embutida em outro site e
+recusa envios de outra origem; cada link aceita 3 tentativas; o log de acesso e o identificador das
+sessões ficam fora dos logs. Sem chave do usuário, vale a chave do ambiente, se houver.
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `MCP_CHAVE_POR_USUARIO` | vazio | `1` liga `configurar_chave`, `esquecer_chave` e a página `/chave/<link>` |
+| `MCP_URL_PUBLICA` | — | Obrigatória com a opção acima: endereço público em HTTPS, como `https://mcp.seudominio.com.br` |
+| `MCP_CHAVE_HORAS` | `8` | Por quanto tempo a chave de um usuário fica guardada (0,25 a 72) |
+
+A chave por usuário não muda quem pode usar o servidor: o token ou o caminho secreto continuam
+sendo a proteção de acesso. Ela só existe no modo HTTP; no uso local (stdio), a variável de ambiente
+já é o caminho mais seguro.
+
 ## 4. Adicionar como conector personalizado no Claude
 
 1. Com o servidor publicado em HTTPS, abra **Configurações > Conectores** no Claude.
@@ -225,6 +259,22 @@ segredo na URL e o token são compartilhados por todos que os conhecem.
    `https://mcp.seudominio.com.br/mcp/<MCP_SEGREDO_URL>`.
 4. Deixe a autenticação em branco (o servidor não usa OAuth) e salve. Não compartilhe essa URL.
 5. Numa conversa, ative o conector e pergunte, por exemplo: "Esse CNPJ tem sanções no CEIS ou CNEP?".
+
+### Usar a sua própria chave de API
+
+Se o servidor tiver a chave por usuário ligada (veja [Chave de cada usuário](#chave-de-cada-usuário-opcional)),
+cada pessoa pode consultar com a própria chave, sem colá-la na conversa:
+
+1. Peça na conversa, por exemplo: "Quero usar a minha chave do Portal da Transparência". O assistente
+   chama a ferramenta `configurar_chave` e mostra um link (alguns clientes abrem o link sozinhos).
+2. Abra o link no navegador em até 10 minutos. Confira se o endereço é o do servidor que você
+   configurou no conector.
+3. Cole a chave na página e clique em salvar. A página diz se a chave foi aceita pela API.
+4. Volte à conversa e faça as consultas. Elas passam a usar a sua chave até o fim do prazo
+   configurado no servidor (8 horas por padrão) ou até a sessão acabar.
+5. Para apagar a chave antes disso, peça "Esqueça a minha chave" (ferramenta `esquecer_chave`).
+
+Nunca cole a chave na conversa: o link é o único lugar para ela. Se o link vencer, peça um novo.
 
 ## Variáveis de ambiente
 
@@ -281,6 +331,7 @@ src/portal_transparencia_mcp/
   formatos.py    conversão de datas, meses e documentos
   valores.py     valores em reais para número, totais e agrupamentos
   servidor_http.py  app HTTP com token e caminho secreto
+  chave_usuario.py  chave de cada usuário: link de uso único, página e guarda na memória
   config.py      variáveis de ambiente
   catalog.json   catálogo das consultas
 scripts/
