@@ -10,6 +10,7 @@ import inspect
 import json
 import os
 import secrets
+import time
 from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
 from typing import Annotated, Any, Literal
@@ -637,6 +638,35 @@ async def listar_orgaos(
     return await _listar(f"/api-de-dados/orgaos-{sistema}", {"codigo": codigo, "descricao": descricao}, pagina, paginas)
 
 
+MAX_PAGINAS_LISTA_ORGAOS = 100
+VALIDADE_LISTA_ORGAOS = 24 * 3600
+_listas_de_orgaos: dict[str, tuple[float, list[dict[str, Any]]]] = {}
+
+
+def _normalizar(texto: str) -> str:
+    return " ".join(valores.sem_acentos(texto).lower().split())
+
+
+async def _lista_de_orgaos(sistema: str) -> list[dict[str, Any]]:
+    """Lista completa de órgãos de um sistema, guardada em memória por um dia."""
+    guardada = _listas_de_orgaos.get(sistema)
+    if guardada and time.monotonic() - guardada[0] < VALIDADE_LISTA_ORGAOS:
+        return guardada[1]
+    lista: list[dict[str, Any]] = []
+    tamanho = None
+    for pagina in range(1, MAX_PAGINAS_LISTA_ORGAOS + 1):
+        dados = await cliente().get(f"/api-de-dados/orgaos-{sistema}", {"pagina": pagina})
+        if not isinstance(dados, list) or not dados:
+            break
+        lista.extend(d for d in dados if isinstance(d, dict))
+        tamanho = tamanho or len(dados)
+        if len(dados) < tamanho:
+            break
+    _listas_de_orgaos[sistema] = (time.monotonic(), lista)
+    return lista
+
+
+
 @ferramenta
 async def buscar_orgao(
     nome: Annotated[str, Field(min_length=2, description="Nome ou parte do nome do órgão, por exemplo 'saúde' ou 'polícia federal'.")],
@@ -644,24 +674,37 @@ async def buscar_orgao(
 ) -> dict[str, Any]:
     """Acha o código de um órgão pelo nome, no SIAFI e/ou no SIAPE, que usam códigos diferentes."""
     sistemas = ["siafi", "siape"] if sistema == "ambos" else [sistema]
-    termos = [nome.strip()]
-    if valores.sem_acentos(termos[0]) != termos[0]:
-        termos.append(valores.sem_acentos(termos[0]))
+    base = nome.strip()
+    termos = list(dict.fromkeys([base, valores.sem_acentos(base), base.upper(), valores.sem_acentos(base).upper()]))
     encontrados: list[dict[str, Any]] = []
     vistos: set[tuple[str, str]] = set()
+    lista_completa: list[str] = []
+
+    def guardar(sis: str, itens: list[Any]) -> int:
+        novos = 0
+        for it in itens:
+            if not isinstance(it, dict):
+                continue
+            chave = (sis, str(it.get("codigo") or it.get("descricao")))
+            if chave not in vistos:
+                vistos.add(chave)
+                encontrados.append({"sistema": sis, **it})
+                novos += 1
+        return novos
+
     for sis in sistemas:
+        achou = 0
         for termo in termos:
             res = await cliente().get_paginas(f"/api-de-dados/orgaos-{sis}", {"descricao": termo, "pagina": 1}, 3)
-            itens = res.get("itens") or []
-            if itens:
-                for it in itens:
-                    if not isinstance(it, dict):
-                        continue
-                    chave = (sis, str(it.get("codigo") or it.get("descricao")))
-                    if chave not in vistos:
-                        vistos.add(chave)
-                        encontrados.append({"sistema": sis, **it})
+            achou = guardar(sis, res.get("itens") or [])
+            if achou:
                 break
+        if not achou:
+            # O filtro da API pode não achar parte do nome; procura na lista completa, guardada por um dia.
+            lista = await _lista_de_orgaos(sis)
+            procurado = _normalizar(base).split()
+            guardar(sis, [o for o in lista if all(p in _normalizar(str(o.get("descricao", ""))) for p in procurado)])
+            lista_completa.append(sis)
     uso = {"siafi": "use em codigo_orgao de contratos, licitações, despesas e viagens",
            "siape": "use em orgao_lotacao/orgao_exercicio de servidores"}
     return {
@@ -669,6 +712,7 @@ async def buscar_orgao(
         "quantidade": len(encontrados),
         "como_usar": {s: uso[s] for s in sistemas},
         "orgaos": encontrados,
+        **({"procurado_na_lista_completa": lista_completa} if lista_completa else {}),
     }
 
 
