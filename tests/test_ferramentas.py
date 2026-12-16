@@ -111,6 +111,42 @@ def test_buscar_orgao_nos_dois_sistemas(cliente, gravador):
     assert list(dict.fromkeys(termos)) == ["saúde", "saude"]
 
 
+
+def test_buscar_orgao_tenta_maiusculas(cliente, gravador):
+    def siafi(r):
+        achou = r.url.params.get("descricao") == "SAUDE"
+        return httpx.Response(200, json=[{"codigo": "36000", "descricao": "MINISTERIO DA SAUDE"}] if achou else [])
+    gravador.respostas["/api-de-dados/orgaos-siafi"] = siafi
+    res = chamar("buscar_orgao", nome="saúde", sistema="siafi")
+    assert res["quantidade"] == 1
+    assert "procurado_na_lista_completa" not in res
+    termos = [c.url.params["descricao"] for c in gravador.chamadas]
+    assert list(dict.fromkeys(termos)) == ["saúde", "saude", "SAÚDE", "SAUDE"]
+
+
+def test_buscar_orgao_procura_na_lista_completa(cliente, gravador):
+    paginas = {
+        "1": [{"codigo": "36000", "descricao": "MINISTERIO DA SAUDE"},
+              {"codigo": "30000", "descricao": "MINISTERIO DA JUSTICA E SEGURANCA PUBLICA"}],
+        "2": [{"codigo": "30108", "descricao": "DEPARTAMENTO DE POLICIA FEDERAL"},
+              {"codigo": "36201", "descricao": "FUNDACAO OSWALDO CRUZ"}],
+        "3": [{"codigo": "26000", "descricao": "MINISTERIO DA EDUCACAO"}],
+    }
+
+    def siafi(r):
+        if "descricao" in r.url.params:  # o filtro da API não acha nada
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=paginas.get(r.url.params["pagina"], []))
+    gravador.respostas["/api-de-dados/orgaos-siafi"] = siafi
+    res = chamar("buscar_orgao", nome="Polícia Federal", sistema="siafi")
+    assert [o["codigo"] for o in res["orgaos"]] == ["30108"]
+    assert res["procurado_na_lista_completa"] == ["siafi"]
+    # a lista completa fica guardada: a segunda busca não lê as páginas de novo
+    sem_filtro = sum(1 for c in gravador.chamadas if "descricao" not in c.url.params)
+    res = chamar("buscar_orgao", nome="saude", sistema="siafi")
+    assert [o["codigo"] for o in res["orgaos"]] == ["36000"]
+    assert sum(1 for c in gravador.chamadas if "descricao" not in c.url.params) == sem_filtro == 3
+
 def test_resumir_consulta_agrupa(cliente, gravador):
     def contratos(r):
         if r.url.params["pagina"] != "1":
