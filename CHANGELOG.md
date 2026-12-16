@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-12-16
+
 ### Adicionado
 
 - Guia `docs/publicar-no-registro-mcp.md` para publicar no registro oficial de servidores MCP.
@@ -60,6 +62,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.2.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.2.0
 [0.1.0]: https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.1.0
