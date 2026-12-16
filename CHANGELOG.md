@@ -7,8 +7,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-16
+
 ### Adicionado
 
+- Valores em reais que a API manda como texto (`"1.234,56"`) passam a vir como número, e cada
+  lista traz `totais` com a soma dos campos de dinheiro. `PORTAL_TRANSPARENCIA_VALORES_NUMERICOS=0`
+  volta ao comportamento anterior.
+- Ferramenta `buscar_orgao`: acha o código SIAFI ou SIAPE de um órgão pelo nome, com e sem acento.
+- Ferramenta `resumir_consulta`: junta várias páginas de uma consulta e soma por um campo.
+- Proteção do modo HTTP: `MCP_SEGREDO_URL` (endpoint em `/mcp/<segredo>`) e `MCP_TOKEN`
+  (`Authorization: Bearer`). Fora de `127.0.0.1` o servidor não inicia sem uma delas, a menos que
+  `MCP_PERMITIR_SEM_AUTENTICACAO=1`.
+- Publicação no PyPI pelo GitHub Actions (trusted publishing) e `server.json` para o registro
+  oficial de servidores MCP. Instalação com `uvx mcp-portal-transparencia`.
 - Documentação de projeto: `CHANGELOG.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   modelos de issue e de pull request.
 - Regras de contribuição somente por pull request, `CODEOWNERS` e testes automáticos no GitHub
@@ -18,6 +30,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 
+- Deploys HTTP já existentes fora de `127.0.0.1` precisam definir `MCP_SEGREDO_URL` ou `MCP_TOKEN`.
 - Exemplo de código IBGE na ferramenta `beneficios_por_municipio` passa a ser Brasília-DF (5300108).
 
 ## [0.1.0] - 2026-12-16
@@ -37,5 +50,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.2.0
 [0.1.0]: https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.1.0
