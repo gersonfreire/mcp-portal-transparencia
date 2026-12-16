@@ -1,0 +1,47 @@
+name: Conferir catálogo com a API oficial
+
+# Toda segunda-feira, baixa a especificação oficial da API de Dados e compara com catalog.json.
+# Se houver diferença, abre (ou atualiza) uma issue com o relatório.
+on:
+  schedule:
+    - cron: "0 12 * * 1"   # segunda, 09:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Baixar a especificação oficial
+        run: |
+          curl -fsSL --retry 3 --max-time 60 \
+            https://api.portaldatransparencia.gov.br/v3/api-docs -o espec.json
+      - name: Comparar
+        id: comparar
+        run: |
+          set +e
+          python scripts/conferir_catalogo.py espec.json --saida relatorio.md
+          codigo=$?
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          cat relatorio.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          if [ "$codigo" -eq 2 ]; then exit 1; fi
+          exit 0
+      - name: Abrir ou atualizar issue
+        if: steps.comparar.outputs.codigo == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITULO: "Catálogo diferente da API oficial"
+        run: |
+          numero=$(gh issue list --state open --search "\"$TITULO\" in:title" --json number --jq '.[0].number')
+          if [ -n "$numero" ]; then
+            gh issue comment "$numero" --body-file relatorio.md
+          else
+            gh issue create --title "$TITULO" --body-file relatorio.md
+          fi

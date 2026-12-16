@@ -133,3 +133,42 @@ def test_resumir_consulta_campo_inexistente(cliente, gravador):
     res = chamar("resumir_consulta", endpoint="/contratos", agrupar_por="naoExiste", paginas=1,
                  parametros={"codigoOrgao": "26000", "dataInicial": "01/01/2026", "dataFinal": "31/01/2026"})
     assert "não existe" in res["_erro"] and "id" in res["_erro"]
+
+
+def test_dossie_fornecedor(cliente, gravador):
+    cnpj = "12345678000199"
+    gravador.respostas["/api-de-dados/pessoa-juridica"] = lambda r: httpx.Response(
+        200, json={"cnpj": cnpj, "razaoSocial": "EMPRESA X"})
+
+    def ceis(r):
+        return httpx.Response(200, json=[{"id": 1}] if r.url.params["pagina"] == "1" else [])
+    gravador.respostas["/api-de-dados/ceis"] = ceis
+
+    def contratos(r):
+        if r.url.params["pagina"] != "1":
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=[
+            {"id": 10, "dataAssinatura": "2025-01-10", "dataFimVigencia": "2099-12-31", "valorFinalCompra": "1.000,00",
+             "unidadeGestora": {"orgaoMaximo": {"nome": "MINISTERIO A"}}},
+            {"id": 11, "dataAssinatura": "2024-03-01", "dataFimVigencia": "2024-12-31", "valorFinalCompra": 500.0,
+             "unidadeGestora": {"orgaoMaximo": {"nome": "MINISTERIO B"}}},
+        ])
+    gravador.respostas["/api-de-dados/contratos/cpf-cnpj"] = contratos
+    gravador.respostas["/api-de-dados/despesas/recursos-recebidos"] = lambda r: httpx.Response(500, text="falhou")
+
+    res = chamar("dossie_fornecedor", cnpj="12.345.678/0001-99", ano=2025, paginas_contratos=2)
+    assert res["cadastro"]["dados"]["razaoSocial"] == "EMPRESA X"
+    assert res["sancoes"]["encontrado_em"] == ["ceis"]
+    assert res["contratos"]["lidos"] == 2 and res["contratos"]["vigentes"] == 1
+    assert res["contratos"]["totais"] == {"valorFinalCompra": 1500.0}
+    assert res["contratos"]["por_orgao"][0]["unidadeGestora.orgaoMaximo.nome"] == "MINISTERIO A"
+    assert res["contratos"]["mais_recentes"][0]["id"] == 10
+    assert "erro" in res["recursos_recebidos"]  # uma parte falha, as outras vêm
+    assert any("CEIS" in a for a in res["alertas"])
+    assert any("recursos_recebidos" in a for a in res["alertas"])
+    params = [c.url.params for c in gravador.chamadas if c.url.path.endswith("recursos-recebidos")][0]
+    assert params["mesAnoInicio"] == "01/2025" and params["mesAnoFim"] == "12/2025" and params["codigoFavorecido"] == cnpj
+
+
+def test_dossie_cnpj_invalido(cliente):
+    assert "14 dígitos" in chamar("dossie_fornecedor", cnpj="123")["_erro"]

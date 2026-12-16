@@ -1,0 +1,36 @@
+name: Teste contra a API real
+
+# Roda os testes marcados com api_real usando a chave guardada no segredo do repositório
+# PORTAL_TRANSPARENCIA_API_KEY. Sem o segredo, o job é pulado. Não roda em pull requests,
+# porque segredos não devem ficar disponíveis para código de terceiros.
+on:
+  schedule:
+    - cron: "0 13 * * 1"   # segunda, 10:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-real:
+    runs-on: ubuntu-latest
+    env:
+      PORTAL_TRANSPARENCIA_API_KEY: ${{ secrets.PORTAL_TRANSPARENCIA_API_KEY }}
+    steps:
+      - name: Verificar se a chave existe
+        id: chave
+        run: |
+          if [ -n "$PORTAL_TRANSPARENCIA_API_KEY" ]; then echo "tem=sim" >> "$GITHUB_OUTPUT"
+          else echo "Segredo PORTAL_TRANSPARENCIA_API_KEY não configurado; nada a fazer." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/checkout@v4
+        if: steps.chave.outputs.tem == 'sim'
+      - uses: actions/setup-python@v5
+        if: steps.chave.outputs.tem == 'sim'
+        with:
+          python-version: "3.12"
+      - name: Instalar
+        if: steps.chave.outputs.tem == 'sim'
+        run: pip install -e ".[dev]"
+      - name: Testar contra a API real
+        if: steps.chave.outputs.tem == 'sim'
+        run: pytest -m api_real -v

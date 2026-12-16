@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime as dt
 import functools
 import json
 import os
+from zoneinfo import ZoneInfo
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
@@ -254,7 +256,10 @@ async def verificar_sancoes(
     cpf_cnpj: Annotated[str, Field(description="CPF ou CNPJ a verificar.")],
 ) -> dict[str, Any]:
     """Verifica de uma vez se um CPF ou CNPJ aparece nos cadastros de sanções (CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência)."""
-    doc = fmt.documento(cpf_cnpj, "cpf_cnpj")
+    return await _consultar_sancoes(fmt.documento(cpf_cnpj, "cpf_cnpj"))
+
+
+async def _consultar_sancoes(doc: str) -> dict[str, Any]:
     eh_cnpj = len(doc) == 14
     consultas = ["ceis", "cnep"] + (["cepim", "acordos-leniencia"] if eh_cnpj else ["ceaf"])
     resultados: dict[str, Any] = {}
@@ -665,6 +670,106 @@ async def resumir_consulta(
                        if res.get("proxima_pagina") else "Todas as páginas da consulta foram lidas."),
         "totais_gerais": valores.totais(itens),
         **resumo,
+    }
+
+
+FUSO = ZoneInfo("America/Sao_Paulo")
+
+
+def _data_iso(texto: Any) -> dt.date | None:
+    """Lê datas AAAA-MM-DD ou DD/MM/AAAA vindas da API."""
+    if not isinstance(texto, str):
+        return None
+    for formato in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return dt.datetime.strptime(texto[:10], formato).date()
+        except ValueError:
+            continue
+    return None
+
+
+async def _secao(coro) -> dict[str, Any]:
+    """Roda uma parte do dossiê sem deixar o erro de uma derrubar as outras."""
+    try:
+        return await coro
+    except ErroPortal as exc:
+        return {"erro": str(exc)}
+
+
+@ferramenta
+async def dossie_fornecedor(
+    cnpj: Annotated[str, Field(description="CNPJ da empresa, com ou sem pontuação.")],
+    ano: Annotated[int | None, Field(ge=2010, le=2100, description="Ano dos recursos recebidos. Padrão: ano atual.")] = None,
+    paginas_contratos: Annotated[int, Field(ge=1, le=20, description="Quantas páginas de contratos ler (1 a 20).")] = 5,
+) -> dict[str, Any]:
+    """Junta numa resposta o que o Portal tem sobre uma empresa: cadastro, sanções, contratos federais e recursos recebidos no ano.
+
+    Útil para due diligence de fornecedores. Cada parte é consultada separadamente; se uma falhar, as outras vêm mesmo assim.
+    """
+    doc = fmt.so_digitos(cnpj)
+    if not doc or len(doc) != 14:
+        raise ErroPortal("Informe um CNPJ com 14 dígitos.")
+    hoje = dt.datetime.now(FUSO).date()
+    ano = ano or hoje.year
+    c = cliente()
+
+    async def cadastro() -> dict[str, Any]:
+        return {"dados": valores.converter(await c.get("/api-de-dados/pessoa-juridica", {"cnpj": doc}))}
+
+    async def contratos() -> dict[str, Any]:
+        r = await c.get_paginas("/api-de-dados/contratos/cpf-cnpj", {"cpfCnpj": doc, "pagina": 1}, paginas_contratos)
+        itens = valores.converter(r.get("itens") or [])
+        vigentes = [i for i in itens if isinstance(i, dict)
+                    and (fim := _data_iso(i.get("dataFimVigencia"))) and fim >= hoje]
+        por_orgao = valores.agrupar(itens, "unidadeGestora.orgaoMaximo.nome", limite=10)
+        recentes = sorted((i for i in itens if isinstance(i, dict)),
+                          key=lambda i: _data_iso(i.get("dataAssinatura")) or dt.date.min, reverse=True)[:5]
+        return {
+            "lidos": len(itens),
+            "pode_haver_mais": r.get("proxima_pagina") is not None,
+            "vigentes": len(vigentes),
+            "totais": valores.totais(itens),
+            "por_orgao": por_orgao["linhas"],
+            "mais_recentes": [{k: i.get(k) for k in ("id", "numero", "objeto", "dataAssinatura",
+                                                      "dataFimVigencia", "valorFinalCompra")} for i in recentes],
+        }
+
+    async def recursos() -> dict[str, Any]:
+        r = await c.get_paginas("/api-de-dados/despesas/recursos-recebidos", {
+            "codigoFavorecido": doc, "mesAnoInicio": f"01/{ano}", "mesAnoFim": f"12/{ano}", "pagina": 1}, 5)
+        itens = valores.converter(r.get("itens") or [])
+        return {
+            "ano": ano,
+            "registros": len(itens),
+            "pode_haver_mais": r.get("proxima_pagina") is not None,
+            "total": valores.totais(itens).get("valor", 0.0),
+            "por_orgao_superior": valores.agrupar(itens, "nomeOrgaoSuperior", limite=10)["linhas"],
+        }
+
+    cad, sanc, contr, rec = await asyncio.gather(
+        _secao(cadastro()), _secao(_consultar_sancoes(doc)), _secao(contratos()), _secao(recursos()))
+
+    alertas: list[str] = []
+    if sanc.get("encontrado_em"):
+        alertas.append("Aparece em cadastro de sanções: " + ", ".join(sanc["encontrado_em"]).upper()
+                       + ". Confira se a sanção ainda está em vigor.")
+    if contr.get("pode_haver_mais"):
+        alertas.append(f"Foram lidos {contr['lidos']} contratos; pode haver mais (aumente paginas_contratos).")
+    if rec.get("pode_haver_mais"):
+        alertas.append("Os recursos recebidos têm mais registros do que os somados aqui.")
+    for nome, parte in (("cadastro", cad), ("sancoes", sanc), ("contratos", contr), ("recursos_recebidos", rec)):
+        if "erro" in parte:
+            alertas.append(f"Não foi possível consultar {nome}: {parte['erro']}")
+
+    return {
+        "cnpj": doc,
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "cadastro": cad,
+        "sancoes": {k: sanc.get(k) for k in ("encontrado_em", "cadastros_consultados", "resultado", "erro") if k in sanc},
+        "contratos": contr,
+        "recursos_recebidos": rec,
+        "observacao": "Dados públicos do Portal da Transparência. Valores de contratos são os registrados no contrato, não o que foi pago.",
     }
 
 
