@@ -10,6 +10,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Adicionado
 
 - `ROADMAP.md` com as próximas melhorias propostas e o que já foi feito.
+- Ideia no `ROADMAP.md`: chave de API fornecida pelo próprio usuário, sem passar pela conversa.
 
 ## [0.3.0] - 2026-12-16
 
