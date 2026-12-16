@@ -56,6 +56,18 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 | `notas_fiscais` | Notas fiscais emitidas contra órgãos federais |
 | `configurar_chave` / `esquecer_chave` | Guarda ou apaga a chave de API de quem está na conversa, por um link seguro (só no modo HTTP, com `MCP_CHAVE_POR_USUARIO=1`; veja [Usar a sua própria chave](#usar-a-sua-própria-chave-de-api)) |
 
+### Roteiros prontos
+
+Além das ferramentas, o conector oferece roteiros que aparecem no menu de comandos do cliente MCP,
+como o Claude Desktop. Quem usa escolhe o roteiro, informa os dados pedidos e o roteiro já encadeia
+as ferramentas certas.
+
+| Roteiro | Pede | O que faz |
+|---|---|---|
+| Investigar fornecedor | CNPJ e, se quiser, o ano | Dossiê da empresa, detalhe das sanções e órgãos com que mais contrata |
+| Gastos de um órgão | Nome ou código do órgão e, se quiser, o ano | Despesa empenhada, liquidada e paga, maiores fornecedores e cartão de pagamento |
+| Dinheiro federal no município | Código IBGE (7 dígitos) e mês | Transferências da União, totais de benefícios sociais e maiores favorecidos |
+
 Formatos aceitos nas ferramentas dedicadas: datas `DD/MM/AAAA` ou `AAAA-MM-DD`; mês `AAAAMM`,
 `AAAA-MM` ou `MM/AAAA` (o servidor converte para o que cada consulta exige); CPF e CNPJ com ou sem
 pontuação. Na ferramenta genérica os parâmetros vão com os nomes e formatos da própria API.
@@ -325,6 +337,7 @@ exposta a código de terceiros.
 ```
 src/portal_transparencia_mcp/
   server.py      ferramentas MCP e inicialização (stdio/HTTP)
+  roteiros.py    roteiros prontos (prompts MCP) que encadeiam as ferramentas
   cliente.py     cliente HTTP: validação, chave, novas tentativas e paginação
   ratelimit.py   limites por minuto (diurno, noturno, APIs restritas)
   catalogo.py    leitura e busca no catálogo

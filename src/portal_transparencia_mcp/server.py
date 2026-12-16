@@ -22,7 +22,7 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 
-from . import __version__, catalogo, chave_usuario, valores
+from . import __version__, catalogo, chave_usuario, roteiros, valores
 from . import formatos as fmt
 from .cliente import ChaveAusente, ChaveRecusada, ErroPortal, PortalCliente, chave_da_sessao
 from .config import ENV_CHAVE, Config
@@ -56,6 +56,8 @@ mcp = MCPServer(
     version=__version__,
     website_url="https://portaldatransparencia.gov.br/api-de-dados",
 )
+
+roteiros.registrar(mcp)
 
 _cliente: PortalCliente | None = None
 
