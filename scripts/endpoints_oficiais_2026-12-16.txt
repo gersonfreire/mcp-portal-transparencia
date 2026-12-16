@@ -1,0 +1,102 @@
+/api-de-dados/viagens | dataIdaDe*, dataIdaAte*, dataRetornoDe*, dataRetornoAte*, codigoOrgao*, pagina*, codPCDP, numPCDP
+/api-de-dados/viagens/{id} | id*
+/api-de-dados/viagens-por-cpf | cpf*, pagina*
+/api-de-dados/situacao-imovel |
+/api-de-dados/servidores | tipoServidor, situacaoServidor, cpf, nome, codigoFuncaoCargo, orgaoServidorExercicio, orgaoServidorLotacao, pagina*
+/api-de-dados/servidores/{id} | id*
+/api-de-dados/servidores/remuneracao | id, cpf, mesAno*, pagina*
+/api-de-dados/servidores/por-orgao | orgaoLotacao, orgaoExercicio, tipoServidor, tipoVinculo, licenca, pagina*
+/api-de-dados/servidores/funcoes-e-cargos | pagina*
+/api-de-dados/seguro-defeso-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/seguro-defeso-codigo | codigo*, pagina*
+/api-de-dados/seguro-defeso-beneficiario-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/safra-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/safra-codigo-por-cpf-ou-nis | codigo*, pagina*
+/api-de-dados/safra-beneficiario-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/renuncias-valor | nomeSiglaUF, codigoIbge, cnpj, pagina*
+/api-de-dados/renuncias-fiscais-empresas-imunes-isentas | nomeSiglaUF, codigoIbge, cnpj, beneficiarioNomeFantasia, pagina*
+/api-de-dados/renuncias-fiscais-empresas-habilitadas-beneficios-fiscais | nomeSiglaUF, codigoIbge, cnpj, beneficiarioNomeFantasia, pagina*
+/api-de-dados/receitas | anoInicio*, anoFim*, orgaoOrcamentario, orgao, unidadeGestora, categoriaEconomica, origem, especie, detalhamento, pagina*
+/api-de-dados/peti-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/peti-por-cpf-ou-nis | codigo*, pagina*
+/api-de-dados/peti-beneficiario-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/pessoa-juridica | cnpj*
+/api-de-dados/pessoa-fisica | cpf, nis
+/api-de-dados/permissionarios | codigoOrgaoResponsavelGestaoSiafi, descricaoOrgaoOcupante, cpfOcupante, dataInicioOcupacao, dataFimOcupacao, pagina*
+/api-de-dados/peps | cpf, nome, descricaoFuncao, orgaoServidorLotacao, dataInicioExercicioDe, datInicioExercicioAte, dataFimExercicioDe, datFimExercicioAte, pagina*
+/api-de-dados/pe-de-meia-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/pe-de-meia-por-cpf-ou-nis | codigo*, anoMesReferencia, pagina*
+/api-de-dados/pe-de-meia-beneficiario-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/orgaos-siape | codigo, descricao, pagina*
+/api-de-dados/orgaos-siafi | codigo, descricao, pagina*
+/api-de-dados/orcamento-receita | ano, codOrgaoMax, codOrgaoSIAFI, codUG, codCategoriaEconomica, codOrigemReceita, codEspecieReceita, codDetalhamento, pagina*
+/api-de-dados/orcamento-despesa | ano, codOrgaoMax, codOrgaoSIAFI, codUnidadeOrcamentaria, codFuncao, codSubFuncao, codPrograma, codAcao, codCatEconomicaDespesa, codGrupoDespesa, codElementoDespesa, pagina*
+/api-de-dados/novo-bolsa-familia-sacado-por-nis | nis*, anoMesReferencia, anoMesCompetencia, pagina*
+/api-de-dados/novo-bolsa-familia-sacado-por-cpf-ou-nis | codigo*, anoMesReferencia, anoMesCompetencia, pagina*
+/api-de-dados/novo-bolsa-familia-sacado-beneficiario-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/novo-bolsa-familia-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/novo-bolsa-familia-disponibilizado-por-cpf-ou-nis | codigo*, anoMesReferencia, anoMesCompetencia, pagina*
+/api-de-dados/novo-bolsa-familia-disponibilizado-beneficiario-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/notas-fiscais | cnpjEmitente, codigoOrgao, nomeProduto, tipoProduto, pagina*
+/api-de-dados/notas-fiscais-por-chave | chaveUnicaNotaFiscal*
+/api-de-dados/licitacoes | dataInicial, dataFinal, dataResultadoCompra, codigoOrgao*, pagina*
+/api-de-dados/licitacoes/{id} | id*
+/api-de-dados/licitacoes/ugs | pagina*
+/api-de-dados/licitacoes/por-ug-modalidade-numero | codigoUG*, numero*, codigoModalidade*
+/api-de-dados/licitacoes/por-processo | processo*
+/api-de-dados/licitacoes/participantes | codigoUG*, numero*, codigoModalidade*, pagina*
+/api-de-dados/licitacoes/modalidades |
+/api-de-dados/licitacoes/itens-licitados | id*, pagina*
+/api-de-dados/licitacoes/empenhos | codigoUG*, numero*, codigoModalidade*, pagina*
+/api-de-dados/licitacoes/contratos-relacionados-licitacao | codigoUG*, numero*, codigoModalidade*
+/api-de-dados/imoveis | codigoOrgaoSiafiResponsavelGestao, situacao, regiao, cep, endereco, pagina*
+/api-de-dados/gas-do-povo-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/gas-do-povo-por-cpf | codigo*, anoMesReferencia, pagina*
+/api-de-dados/gas-do-povo-beneficiario-por-municipio | mesAno*, codigoIbge*, pagina*
+/api-de-dados/emendas | codigoEmenda, numeroEmenda, nomeAutor, tipoEmenda, ano, codigoFuncao, codigoSubfuncao, pagina*
+/api-de-dados/emendas/documentos/{codigo} | codigo*, pagina*
+/api-de-dados/despesas/transferencias | mesAno*, codigoOrgao, tipoTransferencia, uf, codigoIbge, pagina*
+/api-de-dados/despesas/tipo-transferencia |
+/api-de-dados/despesas/recursos-recebidos | mesAnoInicio*, mesAnoFim*, nomeFavorecido, codigoFavorecido, tipoFavorecido, uf, codigoIBGE, orgaoSuperior, orgao, unidadeGestora, pagina*
+/api-de-dados/despesas/por-orgao | ano*, orgaoSuperior, orgao, pagina*
+/api-de-dados/despesas/por-funcional-programatica | ano*, funcao, subfuncao, programa, acao, pagina*
+/api-de-dados/despesas/por-funcional-programatica/movimentacao-liquida | ano*, funcao, subfuncao, programa, acao, grupoDespesa, elementoDespesa, modalidadeAplicacao, idPlanoOrcamentario, pagina*
+/api-de-dados/despesas/plano-orcamentario | codPlanoOrcamentario, descPlanoOrcamentario, codPOIdentfAcompanhamento, ano*, pagina*
+/api-de-dados/despesas/itens-de-empenho | codigoDocumento*, pagina*
+/api-de-dados/despesas/itens-de-empenho/historico | codigoDocumento*, sequencial*, pagina*
+/api-de-dados/despesas/funcional-programatica/subfuncoes | anoInicio*, codigo, pagina*
+/api-de-dados/despesas/funcional-programatica/programas | anoInicio*, codigo, pagina*
+/api-de-dados/despesas/funcional-programatica/listar | ano*, pagina*
+/api-de-dados/despesas/funcional-programatica/funcoes | anoInicio*, codigo, pagina*
+/api-de-dados/despesas/funcional-programatica/acoes | anoInicio*, codigo, pagina*
+/api-de-dados/despesas/favorecidos-finais-por-documento | codigoDocumento*, pagina*
+/api-de-dados/despesas/empenhos-impactados | codigoDocumento*, fase*, pagina*
+/api-de-dados/despesas/documentos | unidadeGestora, gestao, dataEmissao*, fase*, pagina*
+/api-de-dados/despesas/documentos/{codigo} | codigo*
+/api-de-dados/despesas/documentos-relacionados | codigoDocumento*, fase*
+/api-de-dados/despesas/documentos-por-favorecido | codigoPessoa*, fase*, ano*, ug, gestao, ordenacaoResultado, pagina*
+/api-de-dados/coronavirus/transferencias | mesAno*, codigoOrgao, tipoTransferencia, uf, codigoIbge, pagina*
+/api-de-dados/coronavirus/movimento-liquido-despesa | mesAnoLancamento*, funcao, subfuncao, programa, acao, grupoDespesa, elementoDespesa, modalidadeAplicacao, idPlanoOrcamentario, pagina*
+/api-de-dados/convenios | dataInicial, dataFinal, dataUltimaLiberacaoInicial, dataUltimaLiberacaoFinal, dataVigenciaInicial, dataVigenciaFinal, convenente, tipoConvenente, numero, numeroOriginal, codigoOrgao, uf, codigoIBGE, situacao, tipoInstrumento, funcao, subfuncao, valorLiberadoDe, valorLiberadoAte, valorTotalDe, valorTotalAte, pagina*
+/api-de-dados/convenios/tipo-instrumento |
+/api-de-dados/convenios/numero | numero*
+/api-de-dados/convenios/numero-processo | numeroProcesso*, pagina*
+/api-de-dados/convenios/numero-original | numeroOriginal*, pagina*
+/api-de-dados/convenios/id | id*
+/api-de-dados/contratos | dataInicial, dataFinal, codigoOrgao, codUG, pagina*
+/api-de-dados/contratos/termo-aditivo | id*
+/api-de-dados/contratos/processo | processo*, pagina*
+/api-de-dados/contratos/numero | numero*, pagina*
+/api-de-dados/contratos/itens-contratados | id*, pagina*
+/api-de-dados/contratos/id | id*
+/api-de-dados/contratos/documentos-relacionados | id*
+/api-de-dados/contratos/cpf-cnpj | cpfCnpj*, pagina*
+/api-de-dados/contratos/apostilamento | id*
+/api-de-dados/cnep | codigoSancionado, nomeSancionado, orgaoSancionador, dataInicialSancao, dataFinalSancao, pagina*
+/api-de-dados/cnep/{id} | id*
+/api-de-dados/cepim | cnpjSancionado, nomeSancionado, ufSancionado, orgaoEntidade, pagina*
+/api-de-dados/cepim/{id} | id*
+/api-de-dados/ceis | codigoSancionado, nomeSancionado, orgaoSancionador, dataInicialSancao, dataFinalSancao, pagina*
+/api-de-dados/ceis/{id} | id*
+/api-de-dados/ceaf | cpfSancionado, nomeSancionado, orgaoLotacao, dataPublicacaoInicio, dataPublicacaoFim, pagina*
+/api-de-dados/ceaf/{id} | id*
