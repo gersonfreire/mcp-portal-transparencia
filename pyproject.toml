@@ -46,3 +46,6 @@ packages = ["src/portal_transparencia_mcp"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# Os testes contra a API real ficam fora da rodada normal. Rode com: pytest -m api_real
+addopts = "-m 'not api_real'"
+markers = ["api_real: consulta a API real do Portal da Transparência (precisa de PORTAL_TRANSPARENCIA_API_KEY)"]

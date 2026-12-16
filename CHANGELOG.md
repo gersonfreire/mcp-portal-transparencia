@@ -10,6 +10,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Adicionado
 
 - Guia `docs/publicar-no-registro-mcp.md` para publicar no registro oficial de servidores MCP.
+- Ferramenta `dossie_fornecedor`: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa
+  só resposta, com alertas (sanção encontrada, mais páginas, parte que falhou).
+- `scripts/conferir_catalogo.py` e a rotina semanal `Conferir catálogo com a API oficial`, que abre
+  uma issue quando o Swagger oficial muda.
+- Testes contra a API real (`pytest -m api_real`) e a rotina semanal `Teste contra a API real`, que
+  usa o segredo `PORTAL_TRANSPARENCIA_API_KEY` do repositório e não faz nada sem ele.
 
 ## [0.2.0] - 2026-12-16
 

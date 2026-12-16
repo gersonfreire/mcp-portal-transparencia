@@ -23,7 +23,7 @@ pytest
 ```
 
 Os testes usam a API simulada e não precisam de chave. Para testar contra a API real, use a sua
-própria chave na variável `PORTAL_TRANSPARENCIA_API_KEY` (veja o README). Nunca coloque chaves em
+própria chave na variável `PORTAL_TRANSPARENCIA_API_KEY` e rode `pytest -m api_real` (veja o README). Nunca coloque chaves em
 código, testes, issues ou commits: o arquivo `.env` já está no `.gitignore`.
 
 ## Padrões do projeto
@@ -32,6 +32,7 @@ código, testes, issues ou commits: o arquivo `.env` já está no `.gitignore`.
 - Toda ferramenta nova precisa de teste em `tests/` usando o transporte simulado (`conftest.py`).
 - Ferramentas são somente leitura: a API do Portal só tem consultas GET.
 - Se a CGU mudar a API, atualize `catalog.json` com `scripts/gerar_catalogo.py` e rode `pytest`.
+  `scripts/conferir_catalogo.py` mostra o que mudou.
 - Registre a mudança em `CHANGELOG.md`, na seção "Não lançado".
 
 ## Regras de contribuição
