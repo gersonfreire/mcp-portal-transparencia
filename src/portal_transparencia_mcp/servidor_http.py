@@ -90,12 +90,17 @@ class ExigirToken:
 
 
 def criar_app(mcp: Any, *, host: str, caminho_base: str = "/mcp", protecao: Protecao | None = None,
-              transport_security: Any = None) -> tuple[Any, str]:
-    """Devolve (app ASGI, caminho efetivo do endpoint MCP)."""
+              transport_security: Any = None, com_sessao: bool = False) -> tuple[Any, str]:
+    """Devolve (app ASGI, caminho efetivo do endpoint MCP).
+
+    Com ``com_sessao`` o servidor mantém sessões (cabeçalho mcp-session-id) e responde por SSE, o que a
+    chave por usuário precisa para ligar a chave a quem a informou e para abrir a página da chave.
+    """
     protecao = protecao or Protecao()
     caminho = caminho_mcp(caminho_base, protecao)
-    app = mcp.streamable_http_app(streamable_http_path=caminho, stateless_http=True, json_response=True,
-                                  transport_security=transport_security, host=host)
+    app = mcp.streamable_http_app(streamable_http_path=caminho, stateless_http=not com_sessao,
+                                  json_response=not com_sessao, transport_security=transport_security,
+                                  host=host)
     if protecao.token:
         # O lifespan do Starlette continua funcionando: o middleware repassa tudo que não é o endpoint.
         app = ExigirToken(app, protecao.token, caminho)
