@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.4.1] - 2026-12-16
+
 ### Corrigido
 
 - `buscar_orgao` não achava órgãos na API real: o filtro de descrição da API não encontra parte do
@@ -91,7 +93,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.2.0
