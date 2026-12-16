@@ -14,7 +14,8 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 27 ferramentas somente leitura, sendo 24 dedicadas e 3 genéricas que cobrem as 121 consultas GET do catálogo.
+- 28 ferramentas somente leitura, sendo 25 dedicadas e 3 genéricas que cobrem as 121 consultas GET do catálogo.
+- Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
 - Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
 - Transportes `stdio` (Claude Desktop, Claude Code) e HTTP `streamable-http` (conector personalizado).
 - Respeita os limites de requisição do Portal, junta páginas e devolve erros em português claro.
@@ -30,6 +31,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 | `consultar_endpoint` | Chama qualquer GET documentado, validando os parâmetros |
 | `consultar_pessoa_juridica` | Registro de um CNPJ |
 | `consultar_pessoa_fisica` | Registro de um CPF ou NIS |
+| `dossie_fornecedor` | Junta numa resposta o cadastro, as sanções, os contratos (vigentes, por órgão, mais recentes) e os recursos recebidos no ano de um CNPJ, com alertas |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
 | `listar_contratos` | Contratos por órgão, UG e período |
@@ -245,6 +247,29 @@ As consultas de acordos de leniência, Auxílio Brasil, Auxílio Emergencial, Bo
 cartões vieram de uma cópia do mesmo Swagger de 24/11/2026, porque a leitura do documento oficial
 parou antes delas. Se a CGU mudar a API, atualize o catálogo e rode `pytest`.
 
+Toda segunda-feira, a rotina `Conferir catálogo com a API oficial` (GitHub Actions) baixa o Swagger
+oficial e compara com o catálogo. Se aparecer consulta nova, sumir alguma ou mudar parâmetro, ela abre
+uma issue com o relatório. Para conferir na sua máquina:
+
+```bash
+curl -fsSL https://api.portaldatransparencia.gov.br/v3/api-docs -o espec.json
+python scripts/conferir_catalogo.py espec.json
+```
+
+## Testes
+
+`pytest` roda os testes com a API simulada, sem chave. Há também testes contra a API real, que ficam
+fora da rodada normal e só rodam com a chave na variável de ambiente:
+
+```bash
+pytest -m api_real
+```
+
+No GitHub, a rotina `Teste contra a API real` roda esses testes toda segunda e quando acionada à mão,
+usando o segredo `PORTAL_TRANSPARENCIA_API_KEY` do repositório (Settings > Secrets and variables >
+Actions). Sem o segredo, ela não faz nada. Ela não roda em pull requests, para a chave não ficar
+exposta a código de terceiros.
+
 ## Estrutura
 
 ```
@@ -258,7 +283,9 @@ src/portal_transparencia_mcp/
   servidor_http.py  app HTTP com token e caminho secreto
   config.py      variáveis de ambiente
   catalog.json   catálogo das consultas
-tests/           testes com a API simulada
+scripts/
+  conferir_catalogo.py  compara o catálogo com o Swagger oficial
+tests/           testes com a API simulada (e test_api_real.py, com a API real)
 ```
 
 ## Projetos relacionados
