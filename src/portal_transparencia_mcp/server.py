@@ -1,0 +1,626 @@
+"""Servidor MCP do Portal da Transparência (API de Dados do Governo Federal)."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import functools
+import json
+import os
+from typing import Annotated, Any, Literal
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import Field
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+
+from . import __version__, catalogo
+from . import formatos as fmt
+from .cliente import ErroPortal, PortalCliente
+from .config import ENV_CHAVE, Config
+
+INSTRUCOES = """\
+Consulta a API de Dados do Portal da Transparência do Governo Federal (CGU): despesas, contratos,
+licitações, convênios, servidores, sanções (CEIS, CNEP, CEPIM, CEAF, acordos de leniência), emendas
+parlamentares, viagens, cartões de pagamento, benefícios sociais, órgãos e pessoas físicas/jurídicas.
+
+Como usar:
+- Prefira as ferramentas dedicadas. Para o resto do catálogo use listar_endpoints ->
+  descrever_endpoint -> consultar_endpoint.
+- Formatos: datas DD/MM/AAAA (AAAA-MM-DD também é aceito nas ferramentas dedicadas); mês AAAAMM.
+  Códigos de órgão são do SIAFI (use listar_orgaos). Município é o código IBGE de 7 dígitos.
+- Listas vêm em páginas. Quando proxima_pagina vier preenchida pode haver mais resultados; peça a
+  próxima página ou use o parâmetro paginas (até 20) para juntar várias.
+- Os dados são públicos, mas incluem dados pessoais (servidores, beneficiários). Use só para a
+  finalidade pedida pelo usuário.
+"""
+
+LEITURA = ToolAnnotations(read_only_hint=True, open_world_hint=True, idempotent_hint=True, destructive_hint=False)
+
+mcp = MCPServer(
+    "portal-transparencia",
+    title="Portal da Transparência",
+    instructions=INSTRUCOES,
+    version=__version__,
+    website_url="https://portaldatransparencia.gov.br/api-de-dados",
+)
+
+_cliente: PortalCliente | None = None
+
+
+def cliente() -> PortalCliente:
+    global _cliente
+    if _cliente is None:
+        _cliente = PortalCliente(Config.do_ambiente())
+    return _cliente
+
+
+def definir_cliente(novo: PortalCliente | None) -> None:
+    """Usado nos testes para trocar o cliente."""
+    global _cliente
+    _cliente = novo
+
+
+def _limitar(res: dict[str, Any]) -> dict[str, Any]:
+    """Corta a lista de itens se a resposta passar do limite de caracteres configurado."""
+    limite = cliente().config.max_caracteres
+    texto = json.dumps(res, ensure_ascii=False, default=str)
+    if len(texto) <= limite or not isinstance(res.get("itens"), list):
+        return res
+    itens = res["itens"]
+    total = len(itens)
+    baixo, alto = 0, total
+    while baixo < alto:
+        meio = (baixo + alto + 1) // 2
+        teste = dict(res, itens=itens[:meio])
+        if len(json.dumps(teste, ensure_ascii=False, default=str)) <= limite - 300:
+            baixo = meio
+        else:
+            alto = meio - 1
+    res = dict(res, itens=itens[:baixo])
+    res["aviso"] = (
+        f"Resposta grande: mostrando {baixo} de {total} itens desta consulta. "
+        "Use filtros mais específicos ou menos páginas por vez."
+    )
+    return res
+
+
+def ferramenta(func):
+    """Registra a ferramenta como somente leitura e traduz erros para mensagens claras."""
+
+    @functools.wraps(func)
+    async def envolvida(*args, **kwargs):
+        try:
+            return _limitar(await func(*args, **kwargs))
+        except ErroPortal as exc:
+            raise ToolError(str(exc)) from None
+
+    return mcp.tool(annotations=LEITURA)(envolvida)
+
+
+async def _listar(caminho: str, params: dict[str, Any], pagina: int = 1, paginas: int = 1) -> dict[str, Any]:
+    params = {k: v for k, v in params.items() if v is not None and v != ""}
+    params["pagina"] = pagina
+    res = await cliente().get_paginas(caminho, params, paginas)
+    res["parametros"] = {k: v for k, v in params.items() if k != "pagina"}
+    return res
+
+
+async def _um(caminho: str, params: dict[str, Any]) -> dict[str, Any]:
+    params = {k: v for k, v in params.items() if v is not None and v != ""}
+    return {"endpoint": catalogo.normalizar_caminho(caminho), "dados": await cliente().get(caminho, params)}
+
+
+Pagina = Annotated[int, Field(ge=1, description="Página inicial (começa em 1).")]
+Paginas = Annotated[int, Field(ge=1, le=20, description="Quantas páginas seguidas buscar e juntar (1 a 20).")]
+Data = Annotated[str | None, Field(description="Data DD/MM/AAAA ou AAAA-MM-DD.")]
+OrgaoSiafi = Annotated[str | None, Field(description="Código do órgão no SIAFI (veja listar_orgaos).")]
+
+
+# ---------------------------------------------------------------- catálogo genérico
+
+
+@ferramenta
+async def listar_endpoints(
+    termo: Annotated[str | None, Field(description="Palavras para filtrar (ex.: 'contrato', 'bolsa municipio').")] = None,
+    grupo: Annotated[str | None, Field(description="Filtra pelo grupo (ex.: 'Sanções', 'Despesas').")] = None,
+) -> dict[str, Any]:
+    """Lista as consultas disponíveis na API de Dados, com caminho, grupo e resumo."""
+    eps = catalogo.buscar(termo, grupo)
+    return {
+        "quantidade": len(eps),
+        "grupos": catalogo.grupos() if not (termo or grupo) else None,
+        "endpoints": [
+            {"caminho": e.caminho, "grupo": e.grupo, "resumo": e.resumo, "descontinuado": e.descontinuado or None}
+            for e in eps
+        ],
+    }
+
+
+@ferramenta
+async def descrever_endpoint(
+    caminho: Annotated[str, Field(description="Caminho, ex.: /api-de-dados/contratos ou contratos/cpf-cnpj.")],
+) -> dict[str, Any]:
+    """Mostra os parâmetros (obrigatórios, tipos e formatos) de uma consulta da API."""
+    try:
+        ep, _ = catalogo.resolver(caminho)
+    except KeyError:
+        raise ErroPortal(f"Caminho '{caminho}' não encontrado. Use listar_endpoints.") from None
+    return ep.como_dict()
+
+
+@ferramenta
+async def consultar_endpoint(
+    caminho: Annotated[str, Field(description="Caminho do catálogo, ex.: /api-de-dados/ceis ou /api-de-dados/contratos/id.")],
+    parametros: Annotated[
+        dict[str, Any] | None,
+        Field(description="Parâmetros com os nomes exatos da API (veja descrever_endpoint), ex.: {\"codigoOrgao\": \"26000\"}."),
+    ] = None,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Chama qualquer consulta GET documentada da API de Dados, com validação dos parâmetros."""
+    return await cliente().get_paginas(caminho, parametros or {}, paginas)
+
+
+# ---------------------------------------------------------------- pessoas
+
+
+@ferramenta
+async def consultar_pessoa_juridica(
+    cnpj: Annotated[str, Field(description="CNPJ, com ou sem pontuação.")],
+) -> dict[str, Any]:
+    """Consulta o registro de uma pessoa jurídica (CNPJ) no Portal da Transparência."""
+    d = fmt.so_digitos(cnpj)
+    if not d or len(d) != 14:
+        raise ErroPortal("Informe um CNPJ com 14 dígitos.")
+    return await _um("/api-de-dados/pessoa-juridica", {"cnpj": d})
+
+
+@ferramenta
+async def consultar_pessoa_fisica(
+    cpf: Annotated[str | None, Field(description="CPF, com ou sem pontuação.")] = None,
+    nis: Annotated[str | None, Field(description="NIS (alternativa ao CPF).")] = None,
+) -> dict[str, Any]:
+    """Consulta o registro de uma pessoa física no Portal da Transparência, por CPF ou NIS."""
+    if not cpf and not nis:
+        raise ErroPortal("Informe o CPF ou o NIS.")
+    return await _um("/api-de-dados/pessoa-fisica", {"cpf": fmt.so_digitos(cpf), "nis": fmt.so_digitos(nis)})
+
+
+# ---------------------------------------------------------------- sanções
+
+_CADASTROS = Literal["ceis", "cnep", "cepim", "ceaf", "acordos-leniencia"]
+
+
+def _filtros_sancao(cadastro: str, doc: str | None, nome: str | None, orgao: str | None,
+                    data_inicial: str | None, data_final: str | None, uf: str | None, situacao: str | None) -> dict[str, Any]:
+    if cadastro in ("ceis", "cnep"):
+        return {"codigoSancionado": doc, "nomeSancionado": nome, "orgaoSancionador": orgao,
+                "dataInicialSancao": data_inicial, "dataFinalSancao": data_final}
+    if cadastro == "cepim":
+        return {"cnpjSancionado": doc, "nomeSancionado": nome, "orgaoEntidade": orgao, "ufSancionado": uf}
+    if cadastro == "ceaf":
+        return {"cpfSancionado": doc, "nomeSancionado": nome, "orgaoLotacao": orgao,
+                "dataPublicacaoInicio": data_inicial, "dataPublicacaoFim": data_final}
+    return {"cnpjSancionado": doc, "nomeSancionado": nome, "situacao": situacao,
+            "dataInicialSancao": data_inicial, "dataFinalSancao": data_final}
+
+
+@ferramenta
+async def listar_sancoes(
+    cadastro: Annotated[_CADASTROS, Field(description="ceis (inidôneas/suspensas), cnep (punidas, Lei Anticorrupção), cepim (entidades sem fins lucrativos impedidas), ceaf (expulsões da administração federal) ou acordos-leniencia.")],
+    cpf_cnpj: Annotated[str | None, Field(description="CPF ou CNPJ do sancionado.")] = None,
+    nome: Annotated[str | None, Field(description="Nome, razão social ou nome fantasia.")] = None,
+    orgao: Annotated[str | None, Field(description="Órgão sancionador (CEIS/CNEP), órgão/entidade (CEPIM) ou órgão de lotação (CEAF).")] = None,
+    data_inicial: Data = None,
+    data_final: Data = None,
+    uf: Annotated[str | None, Field(description="UF do sancionado (só CEPIM).")] = None,
+    situacao: Annotated[str | None, Field(description="Situação do acordo (só acordos de leniência).")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Consulta um cadastro de sanções da CGU com filtros."""
+    doc = fmt.documento(cpf_cnpj, "cpf_cnpj")
+    filtros = _filtros_sancao(cadastro, doc, nome, orgao, fmt.data(data_inicial, "data_inicial"),
+                              fmt.data(data_final, "data_final"), uf, situacao)
+    return await _listar(f"/api-de-dados/{cadastro}", filtros, pagina, paginas)
+
+
+@ferramenta
+async def verificar_sancoes(
+    cpf_cnpj: Annotated[str, Field(description="CPF ou CNPJ a verificar.")],
+) -> dict[str, Any]:
+    """Verifica de uma vez se um CPF ou CNPJ aparece nos cadastros de sanções (CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência)."""
+    doc = fmt.documento(cpf_cnpj, "cpf_cnpj")
+    eh_cnpj = len(doc) == 14
+    consultas = ["ceis", "cnep"] + (["cepim", "acordos-leniencia"] if eh_cnpj else ["ceaf"])
+    resultados: dict[str, Any] = {}
+
+    async def um(cad: str) -> None:
+        try:
+            r = await cliente().get_paginas(f"/api-de-dados/{cad}",
+                                            {k: v for k, v in _filtros_sancao(cad, doc, None, None, None, None, None, None).items() if v},
+                                            3)
+            resultados[cad] = {"quantidade": r["quantidade"], "itens": r["itens"],
+                               "pode_haver_mais": r["proxima_pagina"] is not None}
+        except ErroPortal as exc:
+            resultados[cad] = {"erro": str(exc)}
+
+    await asyncio.gather(*(um(c) for c in consultas))
+    com_registro = [c for c in consultas if resultados[c].get("quantidade")]
+    return {
+        "documento": doc,
+        "tipo": "CNPJ" if eh_cnpj else "CPF",
+        "cadastros_consultados": consultas,
+        "encontrado_em": com_registro,
+        "resultado": resultados,
+        "observacao": "A busca é pelo documento exato. Confira os itens: alguns cadastros também trazem sanções já encerradas.",
+    }
+
+
+# ---------------------------------------------------------------- contratos e licitações
+
+
+@ferramenta
+async def listar_contratos(
+    codigo_orgao: OrgaoSiafi = None,
+    cod_ug: Annotated[str | None, Field(description="Código da unidade gestora (SIAFI).")] = None,
+    data_inicial: Data = None,
+    data_final: Data = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Lista contratos do Poder Executivo Federal por órgão/UG e período."""
+    return await _listar("/api-de-dados/contratos", {
+        "codigoOrgao": codigo_orgao, "codUG": cod_ug,
+        "dataInicial": fmt.data(data_inicial, "data_inicial"), "dataFinal": fmt.data(data_final, "data_final"),
+    }, pagina, paginas)
+
+
+@ferramenta
+async def contratos_do_fornecedor(
+    cpf_cnpj: Annotated[str, Field(description="CPF ou CNPJ do fornecedor.")],
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Lista os contratos federais de um fornecedor (CPF ou CNPJ)."""
+    return await _listar("/api-de-dados/contratos/cpf-cnpj", {"cpfCnpj": fmt.documento(cpf_cnpj, "cpf_cnpj")}, pagina, paginas)
+
+
+@ferramenta
+async def consultar_contrato(
+    id: Annotated[int, Field(description="ID do contrato no Portal (campo id das listas).")],
+    incluir: Annotated[
+        list[Literal["itens", "termos_aditivos", "apostilamentos", "documentos"]] | None,
+        Field(description="Detalhes extras a buscar junto."),
+    ] = None,
+) -> dict[str, Any]:
+    """Detalha um contrato pelo ID, com itens, termos aditivos, apostilamentos e documentos se pedidos."""
+    res = await _um("/api-de-dados/contratos/id", {"id": id})
+    extras = {
+        "itens": ("/api-de-dados/contratos/itens-contratados", True),
+        "termos_aditivos": ("/api-de-dados/contratos/termo-aditivo", False),
+        "apostilamentos": ("/api-de-dados/contratos/apostilamento", False),
+        "documentos": ("/api-de-dados/contratos/documentos-relacionados", False),
+    }
+    for chave in incluir or []:
+        caminho, paginado = extras[chave]
+        res[chave] = (await _listar(caminho, {"id": id}, 1, 5))["itens"] if paginado else (await _um(caminho, {"id": id}))["dados"]
+    return res
+
+
+@ferramenta
+async def listar_licitacoes(
+    codigo_orgao: Annotated[str, Field(description="Código do órgão no SIAFI (obrigatório pela API).")],
+    data_inicial: Data = None,
+    data_final: Data = None,
+    data_resultado_compra: Data = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Lista licitações de um órgão do Poder Executivo Federal por período de abertura."""
+    return await _listar("/api-de-dados/licitacoes", {
+        "codigoOrgao": codigo_orgao,
+        "dataInicial": fmt.data(data_inicial, "data_inicial"), "dataFinal": fmt.data(data_final, "data_final"),
+        "dataResultadoCompra": fmt.data(data_resultado_compra, "data_resultado_compra"),
+    }, pagina, paginas)
+
+
+@ferramenta
+async def consultar_licitacao(
+    id: Annotated[int, Field(description="ID da licitação no Portal.")],
+) -> dict[str, Any]:
+    """Detalha uma licitação pelo ID."""
+    return await _um("/api-de-dados/licitacoes/{id}", {"id": id})
+
+
+@ferramenta
+async def listar_convenios(
+    data_inicial: Data = None,
+    data_final: Data = None,
+    convenente: Annotated[str | None, Field(description="Nome do convenente.")] = None,
+    codigo_orgao: OrgaoSiafi = None,
+    uf: Annotated[str | None, Field(description="Sigla da UF.")] = None,
+    codigo_ibge: Annotated[str | None, Field(description="Código IBGE do município.")] = None,
+    situacao: Annotated[str | None, Field(description="Situação do convênio.")] = None,
+    numero: Annotated[str | None, Field(description="Número do convênio.")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Lista convênios e transferências voluntárias do Poder Executivo Federal."""
+    return await _listar("/api-de-dados/convenios", {
+        "dataInicial": fmt.data(data_inicial, "data_inicial"), "dataFinal": fmt.data(data_final, "data_final"),
+        "convenente": convenente, "codigoOrgao": codigo_orgao, "uf": uf, "codigoIBGE": codigo_ibge,
+        "situacao": situacao, "numero": numero,
+    }, pagina, paginas)
+
+
+# ---------------------------------------------------------------- despesas
+
+
+@ferramenta
+async def despesas_por_orgao(
+    ano: Annotated[int, Field(ge=2000, le=2100, description="Ano.")],
+    orgao_superior: OrgaoSiafi = None,
+    orgao: Annotated[str | None, Field(description="Órgão/entidade vinculada (código SIAFI).")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Despesas executadas (empenhado, liquidado, pago) por órgão em um ano."""
+    return await _listar("/api-de-dados/despesas/por-orgao",
+                         {"ano": ano, "orgaoSuperior": orgao_superior, "orgao": orgao}, pagina, paginas)
+
+
+@ferramenta
+async def despesas_por_favorecido(
+    codigo_pessoa: Annotated[str, Field(description="CPF, CNPJ ou código SIAFI do favorecido.")],
+    ano: Annotated[int, Field(ge=2000, le=2100, description="Ano.")],
+    fase: Annotated[Literal[1, 2, 3], Field(description="Fase da despesa: 1 empenho, 2 liquidação, 3 pagamento.")] = 3,
+    ug: Annotated[str | None, Field(description="Unidade gestora emissora (SIAFI).")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Documentos de despesa (empenho, liquidação ou pagamento) recebidos por um favorecido. API restrita: 180 consultas por minuto."""
+    cod = _codigo_favorecido(codigo_pessoa)
+    return await _listar("/api-de-dados/despesas/documentos-por-favorecido",
+                         {"codigoPessoa": cod, "ano": ano, "fase": fase, "ug": ug}, pagina, paginas)
+
+
+def _codigo_favorecido(valor: str | None) -> str | None:
+    """CPF/CNPJ vão só com dígitos; outros códigos (ex.: SIAFI) vão como vieram."""
+    if not valor:
+        return None
+    digitos = fmt.so_digitos(valor) or ""
+    return digitos if len(digitos) in (11, 14) else valor.strip()
+
+
+@ferramenta
+async def recursos_recebidos(
+    mes_inicio: Annotated[str, Field(description="Mês inicial (MM/AAAA, AAAA-MM ou AAAAMM).")],
+    mes_fim: Annotated[str, Field(description="Mês final (MM/AAAA, AAAA-MM ou AAAAMM).")],
+    codigo_favorecido: Annotated[str | None, Field(description="CPF, CNPJ ou código do favorecido.")] = None,
+    nome_favorecido: Annotated[str | None, Field(description="Nome do favorecido.")] = None,
+    uf: Annotated[str | None, Field(description="Sigla da UF.")] = None,
+    codigo_ibge: Annotated[str | None, Field(description="Código IBGE do município.")] = None,
+    orgao_superior: OrgaoSiafi = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Recursos federais recebidos por favorecidos (empresas, entes, pessoas) num período."""
+    return await _listar("/api-de-dados/despesas/recursos-recebidos", {
+        "mesAnoInicio": fmt.mes_barra_ano(mes_inicio, "mes_inicio"), "mesAnoFim": fmt.mes_barra_ano(mes_fim, "mes_fim"),
+        "codigoFavorecido": _codigo_favorecido(codigo_favorecido),
+        "nomeFavorecido": nome_favorecido, "uf": uf, "codigoIBGE": codigo_ibge, "orgaoSuperior": orgao_superior,
+    }, pagina, paginas)
+
+
+@ferramenta
+async def transferencias(
+    mes_ano: Annotated[str, Field(description="Mês de referência (AAAAMM, AAAA-MM ou MM/AAAA).")],
+    codigo_orgao: OrgaoSiafi = None,
+    uf: Annotated[str | None, Field(description="Sigla da UF.")] = None,
+    codigo_ibge: Annotated[str | None, Field(description="Código IBGE do município.")] = None,
+    tipo_transferencia: Annotated[int | None, Field(description="ID do tipo (veja consultar_endpoint em /api-de-dados/despesas/tipo-transferencia).")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Transferências da União para estados, municípios e outros num mês."""
+    return await _listar("/api-de-dados/despesas/transferencias", {
+        "mesAno": fmt.mes_ano_int(mes_ano, "mes_ano"), "codigoOrgao": codigo_orgao, "uf": uf,
+        "codigoIbge": codigo_ibge, "tipoTransferencia": tipo_transferencia,
+    }, pagina, paginas)
+
+
+@ferramenta
+async def listar_emendas(
+    ano: Annotated[int | None, Field(description="Ano da emenda.")] = None,
+    nome_autor: Annotated[str | None, Field(description="Nome do parlamentar ou bancada.")] = None,
+    numero_emenda: Annotated[str | None, Field(description="Número da emenda.")] = None,
+    codigo_emenda: Annotated[str | None, Field(description="Código da emenda.")] = None,
+    tipo_emenda: Annotated[str | None, Field(description="Tipo de emenda.")] = None,
+    codigo_funcao: Annotated[str | None, Field(description="Código da função orçamentária.")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Emendas parlamentares com valores empenhados, liquidados e pagos."""
+    return await _listar("/api-de-dados/emendas", {
+        "ano": ano, "nomeAutor": nome_autor, "numeroEmenda": numero_emenda, "codigoEmenda": codigo_emenda,
+        "tipoEmenda": tipo_emenda, "codigoFuncao": codigo_funcao,
+    }, pagina, paginas)
+
+
+# ---------------------------------------------------------------- servidores, viagens, cartões
+
+
+@ferramenta
+async def listar_servidores(
+    cpf: Annotated[str | None, Field(description="CPF do servidor.")] = None,
+    nome: Annotated[str | None, Field(description="Nome do servidor.")] = None,
+    orgao_lotacao: Annotated[str | None, Field(description="Código SIAPE do órgão de lotação (veja listar_orgaos com sistema=siape).")] = None,
+    orgao_exercicio: Annotated[str | None, Field(description="Código SIAPE do órgão de exercício.")] = None,
+    tipo_servidor: Annotated[Literal[1, 2] | None, Field(description="1 civil, 2 militar.")] = None,
+    situacao: Annotated[Literal[1, 2, 3] | None, Field(description="1 ativo, 2 inativo, 3 pensionista.")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Servidores do Poder Executivo Federal (cadastro, cargo, lotação)."""
+    return await _listar("/api-de-dados/servidores", {
+        "cpf": fmt.so_digitos(cpf), "nome": nome, "orgaoServidorLotacao": orgao_lotacao,
+        "orgaoServidorExercicio": orgao_exercicio, "tipoServidor": tipo_servidor, "situacaoServidor": situacao,
+    }, pagina, paginas)
+
+
+@ferramenta
+async def remuneracao_servidor(
+    mes_ano: Annotated[str, Field(description="Mês (AAAAMM, AAAA-MM ou MM/AAAA).")],
+    cpf: Annotated[str | None, Field(description="CPF do servidor.")] = None,
+    id: Annotated[int | None, Field(description="ID do servidor no Portal (alternativa ao CPF).")] = None,
+    pagina: Pagina = 1,
+) -> dict[str, Any]:
+    """Remuneração de um servidor federal num mês, por CPF ou ID."""
+    if not cpf and id is None:
+        raise ErroPortal("Informe o CPF ou o ID do servidor.")
+    return await _listar("/api-de-dados/servidores/remuneracao",
+                         {"mesAno": fmt.mes_ano_int(mes_ano, "mes_ano"), "cpf": fmt.so_digitos(cpf), "id": id}, pagina, 1)
+
+
+@ferramenta
+async def listar_viagens(
+    codigo_orgao: Annotated[str, Field(description="Código do órgão no SIAFI.")],
+    data_ida_de: Annotated[str, Field(description="Ida a partir de (DD/MM/AAAA).")],
+    data_ida_ate: Annotated[str, Field(description="Ida até (DD/MM/AAAA).")],
+    data_retorno_de: Annotated[str, Field(description="Retorno a partir de (DD/MM/AAAA).")],
+    data_retorno_ate: Annotated[str, Field(description="Retorno até (DD/MM/AAAA).")],
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Viagens a serviço de um órgão federal num período (a API exige as quatro datas)."""
+    return await _listar("/api-de-dados/viagens", {
+        "codigoOrgao": codigo_orgao,
+        "dataIdaDe": fmt.data(data_ida_de, "data_ida_de"), "dataIdaAte": fmt.data(data_ida_ate, "data_ida_ate"),
+        "dataRetornoDe": fmt.data(data_retorno_de, "data_retorno_de"),
+        "dataRetornoAte": fmt.data(data_retorno_ate, "data_retorno_ate"),
+    }, pagina, paginas)
+
+
+@ferramenta
+async def gastos_cartao_pagamento(
+    mes_extrato_inicio: Annotated[str | None, Field(description="Mês do extrato inicial (MM/AAAA, AAAA-MM ou AAAAMM).")] = None,
+    mes_extrato_fim: Annotated[str | None, Field(description="Mês do extrato final.")] = None,
+    data_transacao_inicio: Data = None,
+    data_transacao_fim: Data = None,
+    codigo_orgao: OrgaoSiafi = None,
+    cpf_portador: Annotated[str | None, Field(description="CPF do portador do cartão.")] = None,
+    cpf_cnpj_favorecido: Annotated[str | None, Field(description="CPF ou CNPJ de quem recebeu o pagamento.")] = None,
+    tipo_cartao: Annotated[Literal[1, 2, 3] | None, Field(description="1 CPGF, 2 CPCC, 3 CPDC.")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Gastos com cartões de pagamento do Governo Federal (CPGF, CPCC, CPDC)."""
+    return await _listar("/api-de-dados/cartoes", {
+        "mesExtratoInicio": fmt.mes_barra_ano(mes_extrato_inicio, "mes_extrato_inicio"),
+        "mesExtratoFim": fmt.mes_barra_ano(mes_extrato_fim, "mes_extrato_fim"),
+        "dataTransacaoInicio": fmt.data(data_transacao_inicio, "data_transacao_inicio"),
+        "dataTransacaoFim": fmt.data(data_transacao_fim, "data_transacao_fim"),
+        "codigoOrgao": codigo_orgao, "cpfPortador": fmt.so_digitos(cpf_portador),
+        "cpfCnpjFavorecido": fmt.so_digitos(cpf_cnpj_favorecido), "tipoCartao": tipo_cartao,
+    }, pagina, paginas)
+
+
+# ---------------------------------------------------------------- benefícios, órgãos, notas
+
+_PROGRAMAS = {
+    "novo-bolsa-familia": "/api-de-dados/novo-bolsa-familia-por-municipio",
+    "bolsa-familia": "/api-de-dados/bolsa-familia-por-municipio",
+    "bpc": "/api-de-dados/bpc-por-municipio",
+    "auxilio-brasil": "/api-de-dados/auxilio-brasil-por-municipio",
+    "auxilio-emergencial": "/api-de-dados/auxilio-emergencial-por-municipio",
+    "peti": "/api-de-dados/peti-por-municipio",
+    "garantia-safra": "/api-de-dados/safra-por-municipio",
+    "seguro-defeso": "/api-de-dados/seguro-defeso-por-municipio",
+    "pe-de-meia": "/api-de-dados/pe-de-meia-por-municipio",
+    "gas-do-povo": "/api-de-dados/gas-do-povo-por-municipio",
+}
+
+
+@ferramenta
+async def beneficios_por_municipio(
+    programa: Annotated[
+        Literal["novo-bolsa-familia", "bolsa-familia", "bpc", "auxilio-brasil", "auxilio-emergencial", "peti",
+                "garantia-safra", "seguro-defeso", "pe-de-meia", "gas-do-povo"],
+        Field(description="Programa social. bolsa-familia é o programa antigo; o atual é novo-bolsa-familia."),
+    ],
+    mes_ano: Annotated[str, Field(description="Mês de referência (AAAAMM, AAAA-MM ou MM/AAAA).")],
+    codigo_ibge: Annotated[str, Field(description="Código IBGE do município, 7 dígitos (ex.: Vila Velha-ES 3205200).")],
+    pagina: Pagina = 1,
+) -> dict[str, Any]:
+    """Totais de um programa social num município e mês (valor e quantidade de beneficiários)."""
+    return await _listar(_PROGRAMAS[programa], {"mesAno": fmt.mes_ano_int(mes_ano, "mes_ano"),
+                                                "codigoIbge": fmt.so_digitos(codigo_ibge)}, pagina, 1)
+
+
+@ferramenta
+async def listar_orgaos(
+    sistema: Annotated[Literal["siafi", "siape"], Field(description="siafi (despesas, contratos, licitações) ou siape (servidores).")] = "siafi",
+    codigo: Annotated[str | None, Field(description="Código do órgão.")] = None,
+    descricao: Annotated[str | None, Field(description="Parte do nome do órgão.")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Procura códigos de órgãos (SIAFI ou SIAPE) para usar como filtro nas outras consultas."""
+    return await _listar(f"/api-de-dados/orgaos-{sistema}", {"codigo": codigo, "descricao": descricao}, pagina, paginas)
+
+
+@ferramenta
+async def notas_fiscais(
+    cnpj_emitente: Annotated[str | None, Field(description="CNPJ do emitente.")] = None,
+    codigo_orgao: OrgaoSiafi = None,
+    nome_produto: Annotated[str | None, Field(description="Nome do produto.")] = None,
+    pagina: Pagina = 1,
+    paginas: Paginas = 1,
+) -> dict[str, Any]:
+    """Notas fiscais eletrônicas emitidas contra órgãos federais."""
+    return await _listar("/api-de-dados/notas-fiscais", {
+        "cnpjEmitente": fmt.so_digitos(cnpj_emitente), "codigoOrgao": codigo_orgao, "nomeProduto": nome_produto,
+    }, pagina, paginas)
+
+
+# ---------------------------------------------------------------- HTTP e execução
+
+
+@mcp.custom_route("/health", methods=["GET"])
+async def saude(request: Request) -> JSONResponse:
+    return JSONResponse({"status": "ok", "versao": __version__, "chave_configurada": bool(Config.do_ambiente().chave)})
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description="Servidor MCP do Portal da Transparência")
+    ap.add_argument("--transport", choices=["stdio", "http"], default=os.environ.get("MCP_TRANSPORT", "stdio"))
+    ap.add_argument("--host", default=os.environ.get("MCP_HOST", "127.0.0.1"))
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT") or os.environ.get("MCP_PORT") or 8000))
+    ap.add_argument("--path", default=os.environ.get("MCP_HTTP_PATH", "/mcp"))
+    a = ap.parse_args(argv)
+
+    if not Config.do_ambiente().chave:
+        import sys
+        print(f"Aviso: {ENV_CHAVE} não definida; as consultas vão responder como obter a chave.", file=sys.stderr)
+
+    if a.transport == "stdio":
+        mcp.run("stdio")
+        return
+
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    seguranca = None
+    hosts = [h.strip() for h in os.environ.get("MCP_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    if hosts:
+        seguranca = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
+                                              allowed_origins=[f"https://{h}" for h in hosts] + ["https://claude.ai"])
+    mcp.run("streamable-http", host=a.host, port=a.port, streamable_http_path=a.path,
+            stateless_http=True, json_response=True, transport_security=seguranca)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-portal-transparencia"
+version = "0.1.0"
+description = "Servidor MCP para a API de Dados do Portal da Transparência do Governo Federal"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "mcp>=2.3,<3",
+    "pydantic>=2.7",
+    "tzdata; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+mcp-portal-transparencia = "portal_transparencia_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/portal_transparencia_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
