@@ -1,5 +1,11 @@
 # MCP do Portal da Transparência
 
+> **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
+> nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
+>
+> **Versão inicial (0.1).** Os testes usam a API simulada; o servidor ainda não foi validado em uso
+> contínuo com a API real. Relate problemas nas issues.
+
 Servidor MCP (Model Context Protocol) em Python para a
 [API de Dados do Portal da Transparência](https://portaldatransparencia.gov.br/api-de-dados)
 do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta despesas, contratos,
@@ -193,7 +199,22 @@ src/portal_transparencia_mcp/
 tests/           testes com a API simulada
 ```
 
+## Uso responsável e LGPD
+
+Os dados da API são públicos (Lei de Acesso à Informação e Decreto nº 8.777/2016), mas várias
+consultas trazem dados pessoais: nome e CPF de servidores, de beneficiários de programas sociais,
+de portadores de cartão e de pessoas sancionadas. Dado público continua protegido pela Lei Geral de
+Proteção de Dados (Lei nº 13.709/2018, art. 7º, §§ 3º e 4º):
+
+- use os dados só para a finalidade que justificou a consulta, como controle social, jornalismo,
+  pesquisa ou verificação de fornecedores;
+- não monte perfis de pessoas, não cruze bases para identificar indivíduos sem base legal e não
+  republique listas com CPF;
+- quem roda o servidor e quem faz as consultas responde pelo uso que faz dos dados.
+
+O autor deste código não controla nem guarda os dados consultados; cada instalação usa a própria
+chave da API.
+
 ## Licença
 
-MIT. Os dados consultados são públicos (Decreto nº 8.777/2016), mas incluem dados pessoais de
-servidores e beneficiários. Use-os só para a finalidade da sua consulta.
+MIT, sem garantias (veja `LICENSE`).
