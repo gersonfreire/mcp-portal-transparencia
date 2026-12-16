@@ -18,6 +18,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Limite de requisições separado para cada chave de usuário.
 - `/health` informa se a chave por usuário está ligada.
 - `ROADMAP.md` com as próximas melhorias propostas e o que já foi feito.
+- `glama.json` com o mantenedor do projeto, para confirmar a autoria do conector no diretório Glama.
 
 ### Alterado
 
