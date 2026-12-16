@@ -199,6 +199,26 @@ src/portal_transparencia_mcp/
 tests/           testes com a API simulada
 ```
 
+## Projetos relacionados
+
+Este não é o único servidor MCP para a API do Portal da Transparência. Outros projetos abertos
+que cobrem a mesma API (levantamento de dezembro de 2026):
+
+- [dutradotdev/mcp-portal-transparencia](https://github.com/dutradotdev/mcp-portal-transparencia):
+  em TypeScript, publicado no npm; gera as ferramentas a partir da especificação OpenAPI da API.
+- [Mcp-Brasil/mcp-brasil](https://github.com/Mcp-Brasil/mcp-brasil): em Python, reúne várias
+  APIs públicas brasileiras, entre elas o Portal da Transparência.
+
+O que este projeto procura oferecer:
+
+- ferramentas tipadas para as consultas mais comuns (fornecedores, contratos, sanções, servidores,
+  despesas, viagens), com validação de CPF, CNPJ e datas antes da chamada;
+- um catálogo dos 121 endpoints da API, consultável pela própria IA, e uma ferramenta genérica que
+  valida os parâmetros contra esse catálogo;
+- controle dos limites de requisições por minuto, incluindo a faixa da madrugada e o limite menor
+  das APIs restritas, com novas tentativas automáticas em caso de erro 429 ou 5xx;
+- transporte stdio e HTTP (streamable-http) no mesmo pacote, com Dockerfile para deploy.
+
 ## Uso responsável e LGPD
 
 Os dados da API são públicos (Lei de Acesso à Informação e Decreto nº 8.777/2016), mas várias
