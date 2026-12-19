@@ -212,6 +212,41 @@ rodar o modo HTTP com um só comando (`docker run`), sem instalar Python.
 - Pronto quando: a release publica a imagem e o comando do README sobe o servidor respondendo em
   `/health`.
 
+### 11. Fonte e trilha de auditoria em cada resposta (issue #21)
+
+Toda resposta de consulta carrega a própria trilha: consulta/endpoint, parâmetros usados (sem a
+chave), data e hora, total de registros e páginas e link para a fonte no Portal. Nas ferramentas
+que juntam várias consultas, listar as feitas e as que falharam. Pronto quando uma pessoa consegue
+repetir a consulta fora do servidor só com o que a resposta informa, e nenhum segredo aparece em
+resposta alguma.
+
+### 12. Comparação entre períodos (issue #22)
+
+Agregações que comparam dois períodos — gastos de um órgão, transferências e benefícios de um
+município só em totais — com variação absoluta e percentual e avisos quando a comparação é
+parcial. Pronto quando os totais conferem com as consultas individuais e o número de requisições
+à API é limitado e documentado.
+
+### 13. Exportação de relatório em Markdown e CSV (issue #23)
+
+Resultado exportável com fonte e parâmetros: Markdown estruturado para documento e CSV para
+planilha, com limite de registros documentado e aviso de exportação parcial no próprio arquivo.
+Pronto quando o Markdown cola direto num documento e o CSV abre com colunas e números corretos.
+
+### 14. Descoberta e instalação em um clique (issue #24)
+
+README curto em inglês, configurações prontas para VS Code, Cursor e Codex (marcando o que foi
+testado, junto com a issue #18), tópicos e imagem social no GitHub e descrição consistente entre
+GitHub, PyPI e registro MCP. Pronto quando quem chega pelo registro instala sem ler português e
+nenhuma página promete cliente não testado.
+
+### 15. Endurecimento da cadeia de publicação (issue #25)
+
+Atestações de procedência no PyPI, SBOM anexado à release, ações do GitHub Actions fixadas por SHA
+com atualização automática e selo OpenSSF Scorecard. Pronto quando a release publica pacote,
+atestação e SBOM sem passo manual novo e nenhuma ação de terceiros roda por tag móvel nas rotinas
+de publicação.
+
 ## Já feito
 
 | Versão | Melhoria |
