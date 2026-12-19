@@ -5,8 +5,10 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão inicial (0.2).** Os testes usam a API simulada; o servidor ainda não foi validado em uso
-> contínuo com a API real. Relate problemas nas issues.
+> **Versão 0.5.0 (16/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> roteiros prontos e testes contra a API real, mas ainda não há validação publicada em uso contínuo
+> nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
+> e relate problemas nas issues.
 
 Servidor MCP (Model Context Protocol) em Python para a
 [API de Dados do Portal da Transparência](https://portaldatransparencia.gov.br/api-de-dados)
@@ -14,15 +16,56 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 28 ferramentas somente leitura, sendo 25 dedicadas e 3 genéricas que cobrem as 121 consultas GET do catálogo.
+- 28 ferramentas de consulta somente leitura, sendo 25 dedicadas e 3 genéricas que cobrem as 121
+  consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
+  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 30 ferramentas expostas.
+- 3 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão e
+  dinheiro federal no município.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
 - Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
 - Transportes `stdio` (Claude Desktop, Claude Code) e HTTP `streamable-http` (conector personalizado).
 - Respeita os limites de requisição do Portal, junta páginas e devolve erros em português claro.
-- A chave da API vem de variável de ambiente. Nada é gravado em disco.
+- Por padrão, a chave da API vem de variável de ambiente e nada é gravado em disco.
 - Opcional no modo HTTP: cada usuário informa a própria chave numa página do servidor, fora da
-  conversa (`configurar_chave`).
-- No modo HTTP, exige senha (token) ou caminho secreto antes de aceitar conexões de fora.
+  conversa (`configurar_chave`). A chave fica só na memória, ligada à sessão MCP, com limite de
+  requisições próprio e validade padrão de 8 horas; `esquecer_chave` a apaga na hora.
+- No modo HTTP, fora da própria máquina o servidor se recusa a iniciar sem token
+  (`Authorization: Bearer`) ou caminho secreto, salvo dispensa explícita de quem opera. Token e
+  caminho secreto são compartilhados por quem os conhece — não são contas por usuário nem OAuth.
+
+## Estado do projeto e validação
+
+A versão atual é a **0.5.0**, de 16/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
+fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
+
+O que já está coberto por testes e rotinas:
+
+- Testes automatizados com a API simulada, sem chave nem internet, rodando no GitHub Actions em
+  Python 3.10 e 3.12 a cada push na `main` e em pull requests.
+- Testes contra a API real (`pytest -m api_real`), fora da rodada normal: conferem o formato das
+  respostas — não os valores, que mudam com o tempo — em poucos cenários (órgãos SIAFI pela
+  ferramenta genérica, `buscar_orgao` e `dossie_fornecedor`), com poucas requisições. A rotina
+  semanal `Teste contra a API real` roda esses testes no GitHub Actions quando o segredo da chave
+  está configurado no repositório; ela não roda em pull requests.
+- Conferência semanal do catálogo de 121 consultas contra a documentação oficial (Swagger) da API,
+  com abertura de issue quando algo muda.
+
+O que ainda **não** está provado:
+
+- Não há, por enquanto, um relatório público consolidado de validação contra a API real com número
+  de consultas testadas, taxa de erro, latência e limites encontrados — inclusive nas consultas
+  restritas, que têm limite menor e podem exigir autorização específica.
+- Os testes contra a API real cobrem poucos cenários; eles não equivalem a validar as 121 consultas
+  nem o uso contínuo por várias pessoas ao mesmo tempo.
+- Não houve auditoria de segurança independente do modo HTTP. As proteções existentes estão
+  descritas em [Proteção do endpoint](#proteção-do-endpoint) e
+  [Chave de cada usuário](#chave-de-cada-usuário-opcional); falhas de segurança devem ser relatadas
+  pelo canal privado descrito em [SECURITY.md](SECURITY.md).
+
+Ou seja: dá para usar e testar, com a chave fora da conversa e os limites do Portal respeitados,
+mas trate o projeto como jovem. Se algo falhar na API real, abra uma issue com a ferramenta, os
+parâmetros (sem a chave) e o erro recebido.
 
 ## Ferramentas
 
@@ -231,7 +274,11 @@ Variáveis do modo HTTP:
 Coloque HTTPS na frente (o provedor costuma fazer isso, ou um Nginx/Caddy).
 
 Se for abrir o servidor para outras pessoas, prefira autenticação OAuth num proxy na frente: o
-segredo na URL e o token são compartilhados por todos que os conhecem.
+segredo na URL e o token são compartilhados por todos que os conhecem. O servidor não implementa
+OAuth nem contas por usuário, e não houve auditoria de segurança independente dessas proteções.
+Quem opera um servidor público também responde por mantê-lo atualizado, proteger os segredos do
+deploy e acompanhar os logs sem expor chaves — o log de acesso é desligado quando há caminho
+secreto ou chave por usuário justamente para segredos não irem parar nos logs.
 
 ### Chave de cada usuário (opcional)
 
@@ -332,6 +379,12 @@ usando o segredo `PORTAL_TRANSPARENCIA_API_KEY` do repositório (Settings > Secr
 Actions). Sem o segredo, ela não faz nada. Ela não roda em pull requests, para a chave não ficar
 exposta a código de terceiros.
 
+Os testes contra a API real são poucos e conferem formato, não valores: órgãos SIAFI pela
+ferramenta genérica, `buscar_orgao` e o dossiê de um fornecedor. Eles ainda não cobrem as 121
+consultas, as consultas restritas nem carga com vários usuários, e os resultados ainda não são
+publicados como um relatório consolidado de validação (consultas testadas, taxa de erro, latência
+e limites encontrados). Veja [Estado do projeto e validação](#estado-do-projeto-e-validação).
+
 ## Estrutura
 
 ```
@@ -387,6 +440,15 @@ Proteção de Dados (Lei nº 13.709/2018, art. 7º, §§ 3º e 4º):
 
 O autor deste código não controla nem guarda os dados consultados; cada instalação usa a própria
 chave da API.
+
+## Na mídia
+
+- ALT Digital LATAM, 17/12/2026: ["Servidor MCP abre 121 consultas do Portal da Transparência para
+  agentes de IA"](https://altdigitallatam.org/pt/artigos/mcp-portal-transparencia-servidor-agentes-ia/).
+  O artigo descreve o desenho do servidor (consulta no servidor, sem copiar a base e com a chave fora
+  da conversa) e também aponta o que ainda falta provar: validação publicada contra a API real,
+  revisão de segurança do modo HTTP, termos de uso e governança. Essas frentes estão no
+  [ROADMAP.md](ROADMAP.md).
 
 ## Contribuindo
 
