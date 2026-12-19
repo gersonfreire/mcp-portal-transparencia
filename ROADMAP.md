@@ -3,11 +3,167 @@
 Planos para o conector do Portal da Transparência. O que já saiu está no [CHANGELOG](CHANGELOG.md).
 Sugestões são bem-vindas em issues; veja também o [guia de contribuição](CONTRIBUTING.md).
 
-## Próximas melhorias (propostas)
+Nenhum item abaixo tem data prometida. A ordem é de prioridade para um projeto mantido por uma
+pessoa: primeiro provar que funciona contra a API real, depois endurecer segurança e regras de uso,
+e só então ampliar governança, adoção e funcionalidades novas. Cada frente grande tem uma issue
+própria com o detalhamento e os critérios de aceite; este arquivo guarda a visão e a ordem.
 
-Nenhuma delas tem data ainda. A ordem abaixo é a sugerida, da mais simples para a mais trabalhosa.
+## Fase 1 — Provar que funciona contra a API real
 
-### 1. Cache de respostas
+### 1. Validação contra a API real, com resultados publicados (issue #13)
+
+**Objetivo:** sair do "testes com API simulada" para evidência pública e reproduzível de como o
+servidor se comporta contra a API de verdade.
+
+**O que já existe:** testes marcados `api_real` (órgãos SIAFI pela ferramenta genérica,
+`buscar_orgao` e `dossie_fornecedor`, conferindo formato e não valores) e a rotina semanal
+`Teste contra a API real` no GitHub Actions, que roda quando o segredo da chave está configurado.
+
+**Entregáveis:**
+
+- Uma rodada de validação documentada contra a API real, com poucas requisições e respeitando os
+  limites por minuto, cobrindo uma amostra representativa das consultas: ferramentas dedicadas mais
+  usadas, ferramenta genérica, paginação, valores em reais e pelo menos uma consulta restrita (ou o
+  registro explícito de por que ela não pôde ser testada, por exemplo falta de autorização
+  específica).
+- Um relatório público no repositório (por exemplo `docs/validacao-api-real.md`) com data, versão do
+  projeto, consultas testadas, taxa de erro, latência observada, limites encontrados e falhas
+  conhecidas — sem chave, sem dados pessoais e sem respostas completas da API.
+- Link do relatório no README, na seção de estado do projeto, substituindo qualquer afirmação
+  genérica de "validado".
+
+**Pronto quando:** quem chega ao repositório encontra o relatório, consegue ver quais consultas
+foram testadas contra a API real, com que resultado e em que versão, e consegue repetir a rodada
+com a própria chave seguindo as instruções.
+
+### 2. Testes de integração contínua contra a API (issue #14)
+
+**Objetivo:** transformar a validação pontual em vigilância contínua, sem gastar o limite da chave
+nem expor segredos.
+
+**O que já existe:** a rotina semanal `Teste contra a API real` (segunda, com segredo do
+repositório, fora de pull requests) e a conferência semanal do catálogo contra o Swagger oficial,
+que abre issue quando a documentação muda.
+
+**Entregáveis:**
+
+- Ampliar os testes `api_real` com dados de teste estáveis (órgãos, CNPJ público, município e mês
+  fechado), cobrindo mais ferramentas dedicadas e os caminhos de erro: chave recusada, limite de
+  requisições (429), indisponibilidade da API (5xx/timeout) e consulta restrita sem autorização.
+- Registrar no resumo da rotina (job summary) quantos testes rodaram, quantos passaram e a duração,
+  para a falha ser visível sem abrir log completo.
+- Definir o que acontece quando a rotina falha: issue automática ou apenas o aviso da execução,
+  sem repetir alerta toda semana pelo mesmo erro.
+
+**Pronto quando:** uma mudança na API real que quebre uma ferramenta aparece na rotina semanal (ou
+na conferência de catálogo) antes de virar reclamação de usuário, e os testes de erro provam que o
+servidor responde em português claro em vez de travar ou vazar a chave.
+
+## Fase 2 — Segurança e regras de uso
+
+### 3. Revisão de segurança do modo HTTP e resposta a incidentes (issue #15)
+
+**Objetivo:** revisar, com olhar crítico, as proteções de quem expõe o servidor para outras pessoas
+e guarda chaves de terceiros na memória.
+
+**O que já existe:** fora da máquina local, o servidor se recusa a iniciar sem `MCP_TOKEN`
+(`Authorization: Bearer`) ou `MCP_SEGREDO_URL` (caminho secreto), salvo dispensa explícita;
+`MCP_ALLOWED_HOSTS` protege contra DNS rebinding; a chave por usuário entra por link de uso único
+de 10 minutos, com no máximo 3 tentativas, página sem cache e sem embutir em outro site, recusa de
+envio de outra origem, guarda só na memória ligada à sessão com validade padrão de 8 horas e limite
+de requisições próprio; logs de acesso e identificadores de sessão ficam fora dos logs quando há
+segredo. Falhas de segurança são relatadas pelo canal privado do GitHub (veja
+[SECURITY.md](SECURITY.md)).
+
+**Entregáveis:**
+
+- Uma revisão registrada das superfícies do modo HTTP: token e caminho secreto compartilhados,
+  página de entrada da chave, `/health` aberto, sessões, limites de tentativas, logs e mensagens de
+  erro, com testes automatizados para os casos que ainda não têm cobertura.
+- Um plano curto de resposta a incidentes para quem opera um servidor público: como revogar token e
+  caminho secreto, como apagar as chaves guardadas (reiniciar o servidor), como avisar usuários e
+  como registrar o ocorrido sem expor segredos.
+- Deixar explícito no README e no `SECURITY.md` o que **não** existe: OAuth próprio, contas por
+  usuário e auditoria de segurança independente. Auditoria externa só entra no plano quando houver
+  uso público que a justifique e quem a faça; até lá, a revisão é do mantenedor e de quem quiser
+  contribuir pelo canal privado.
+
+**Pronto quando:** os testes cobrem as proteções descritas, o plano de incidentes está publicado e
+nenhum texto do projeto sugere uma garantia de segurança que o código não oferece.
+
+### 4. Termos de uso da API da CGU, LGPD e responsabilidade pelo uso (issue #16)
+
+**Objetivo:** deixar claro quem responde pelo quê quando um servidor multiplica usuários sobre uma
+API pública com dados pessoais.
+
+**O que já existe:** o README declara que o projeto é independente e não oficial, sem vínculo com a
+CGU, e traz a seção "Uso responsável e LGPD"; cada instalação usa a própria chave, e a chave por
+usuário evita que todos dividam a chave de quem opera o servidor.
+
+**Entregáveis:**
+
+- Revisar os termos de uso da API de Dados da CGU e registrar, com link para a fonte oficial, os
+  limites e condições que afetam um servidor compartilhado: limites por chave, consultas restritas,
+  suspensão por excesso e finalidade das consultas.
+- Um texto curto para quem opera um servidor para outras pessoas: a chave de cada usuário é
+  responsabilidade de quem a cadastrou; quem opera não deve guardar, registrar em log nem reutilizar
+  chaves alheias; consultas com dados pessoais seguem a LGPD mesmo sendo dados públicos.
+- Conferir se README, página de entrada da chave e mensagens de erro dizem a mesma coisa, sem
+  prometer conformidade jurídica que o projeto não pode garantir.
+
+**Pronto quando:** um operador novo entende, só lendo o repositório, quais são os limites da API,
+qual é a responsabilidade dele e a de cada usuário, e onde estão os termos oficiais da CGU.
+
+## Fase 3 — Sustentação, adoção e compatibilidade
+
+### 5. Governança, manutenção e política de suporte (issue #17)
+
+**Objetivo:** reduzir o risco de o projeto depender de uma pessoa só, sem criar burocracia que um
+projeto individual não sustenta.
+
+**O que já existe:** contribuição somente por pull request, branch `main` protegido, `CODEOWNERS`,
+código de conduta, changelog e versionamento semântico; a publicação no PyPI é automática a partir
+da release.
+
+**Entregáveis:**
+
+- Uma política de suporte publicada: quais versões recebem correção, onde relatar erro, onde relatar
+  falha de segurança, tempo de resposta esperado sem promessa rígida e o que acontece se o mantenedor
+  ficar indisponível.
+- Atualizar a tabela de versões com suporte do `SECURITY.md` para acompanhar a versão atual.
+- Registrar como outra pessoa poderia assumir a manutenção (acesso ao PyPI, ao registro MCP e às
+  rotinas do GitHub Actions) e avaliar, só se houver contribuidores recorrentes, mover o projeto
+  para uma organização ou formar um comitê de manutenção.
+
+**Pronto quando:** quem depende do servidor sabe o que esperar de suporte e continuidade, e a
+passagem de manutenção não depende de conhecimento que só está na cabeça do mantenedor.
+
+### 6. Adoção, documentação, exemplos e compatibilidade com clientes (issue #18)
+
+**Objetivo:** facilitar o primeiro uso e deixar claro onde o servidor já foi testado.
+
+**O que já existe:** instalação pelo PyPI com `uvx`, instruções para Claude Desktop e Claude Code
+(stdio), conector personalizado no Claude (HTTP), roteiros prontos, `server.json` para o registro
+oficial de servidores MCP e Dockerfile.
+
+**Entregáveis:**
+
+- Exemplos curtos e reais de perguntas e respostas (sem dados pessoais), cobrindo fornecedor,
+  gastos de um órgão e dinheiro federal no município, ligados aos roteiros prontos.
+- Uma tabela de compatibilidade com os clientes MCP testados (transporte, elicitação por URL para a
+  chave por usuário e limitações conhecidas), atualizada a cada versão relevante.
+- Conferir a cada release se README, `server.json`, registro MCP e página do PyPI contam a mesma
+  versão e as mesmas funcionalidades.
+
+**Pronto quando:** uma pessoa nova instala, faz a primeira consulta seguindo só o README e sabe, antes
+de começar, se o cliente dela é compatível e com quais limitações.
+
+## Melhorias de produto já propostas
+
+Estas já estavam no roadmap e continuam valendo, depois das fases acima. A ordem abaixo é a
+sugerida, da mais simples para a mais trabalhosa.
+
+### 7. Cache de respostas
 
 **O que já existe:** desde a 0.4.1, `buscar_orgao` guarda em memória por um dia a lista completa de
 órgãos SIAFI e SIAPE.
@@ -23,7 +179,7 @@ repete na mesma conversa, para poupar o limite de requisições por minuto da ch
 - Pronto quando: duas chamadas iguais seguidas fazem uma só requisição à API, e os testes provam
   que chaves diferentes não compartilham respostas.
 
-### 2. Panorama do município
+### 8. Panorama do município
 
 Uma ferramenta, `panorama_municipio`, que junta numa resposta o dinheiro federal de um município num
 período, como `dossie_fornecedor` faz para um CNPJ.
@@ -36,7 +192,7 @@ período, como `dossie_fornecedor` faz para um CNPJ.
 - Pronto quando: a ferramenta responde com as três partes e seus totais, com testes de cada parte
   e de falha parcial.
 
-### 3. Achar o código IBGE pelo nome do município
+### 9. Achar o código IBGE pelo nome do município
 
 Hoje as consultas por município pedem o código IBGE de 7 dígitos. Uma ferramenta, `buscar_municipio`,
 acharia o código pelo nome e pela UF, a partir de uma lista de municípios guardada no pacote (sem
@@ -45,7 +201,7 @@ chamar outra API).
 - Busca sem acento e sem diferença de maiúsculas, como `buscar_orgao`.
 - Pronto quando: "Vitória, ES" e "vitoria es" devolvem 3205309.
 
-### 4. Imagem Docker pronta
+### 10. Imagem Docker pronta
 
 O `Dockerfile` já existe. Falta publicar a imagem no GitHub Container Registry a cada release, para
 rodar o modo HTTP com um só comando (`docker run`), sem instalar Python.
