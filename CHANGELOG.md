@@ -7,6 +7,28 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.5.1] - 2026-12-19
+
+### Adicionado
+
+- Seção "Na mídia" no README, com o link do artigo da ALT Digital LATAM de 17/12/2026,
+  "Servidor MCP abre 121 consultas do Portal da Transparência para agentes de IA".
+- Roadmap em fases com o plano para atender as considerações do artigo — validação contra a API
+  real com resultados publicados, testes de integração contínua, revisão de segurança do modo
+  HTTP, termos de uso da CGU e LGPD, governança e suporte, adoção e compatibilidade — com uma
+  issue para cada frente (#13 a #18).
+
+### Alterado
+
+- README atualizado para o estado atual do projeto: versão, contagem de ferramentas (28 de
+  consulta e, no modo HTTP com a chave por usuário, 2 de configuração) e a nova seção "Estado do
+  projeto e validação", separando o que os testes e as rotinas cobrem do que ainda não está
+  provado. A validação ampla contra a API real, com relatório publicado, continua sendo a
+  issue #13.
+- Verificação com a API real executada com sucesso em 19/12/2026 pela rotina
+  `Teste contra a API real`, com a chave guardada como segredo do repositório.
+- Tabela de versões com suporte do `SECURITY.md` atualizada para a linha 0.5.x.
+
 ## [0.5.0] - 2026-12-16
 
 ### Adicionado
@@ -102,7 +124,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.3.0...v0.4.0

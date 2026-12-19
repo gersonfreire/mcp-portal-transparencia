@@ -5,7 +5,7 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão 0.5.0 (16/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> **Versão 0.5.1 (19/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
 > roteiros prontos e testes contra a API real, mas ainda não há validação publicada em uso contínuo
 > nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
@@ -35,7 +35,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
 ## Estado do projeto e validação
 
-A versão atual é a **0.5.0**, de 16/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+A versão atual é a **0.5.1**, de 19/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
 Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
 fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
 
@@ -46,8 +46,9 @@ O que já está coberto por testes e rotinas:
 - Testes contra a API real (`pytest -m api_real`), fora da rodada normal: conferem o formato das
   respostas — não os valores, que mudam com o tempo — em poucos cenários (órgãos SIAFI pela
   ferramenta genérica, `buscar_orgao` e `dossie_fornecedor`), com poucas requisições. A rotina
-  semanal `Teste contra a API real` roda esses testes no GitHub Actions quando o segredo da chave
-  está configurado no repositório; ela não roda em pull requests.
+  semanal `Teste contra a API real` roda esses testes no GitHub Actions com o segredo da chave
+  configurado no repositório; ela não roda em pull requests. A execução de 19/12/2026 passou
+  ([execução nº 3](https://github.com/gersonfreire/mcp-portal-transparencia/actions/runs/50522553625)).
 - Conferência semanal do catálogo de 121 consultas contra a documentação oficial (Swagger) da API,
   com abertura de issue quando algo muda.
 

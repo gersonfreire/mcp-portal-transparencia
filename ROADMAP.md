@@ -225,3 +225,4 @@ rodar o modo HTTP com um só comando (`docker run`), sem instalar Python.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.5.1 | README atualizado para o estado do projeto, seção "Na mídia" e roadmap em fases com o plano das considerações do artigo da ALT Digital LATAM |
