@@ -604,6 +604,7 @@ _PROGRAMAS = {
     "bpc": "/api-de-dados/bpc-por-municipio",
     "auxilio-brasil": "/api-de-dados/auxilio-brasil-por-municipio",
     "auxilio-emergencial": "/api-de-dados/auxilio-emergencial-por-municipio",
+    "auxilio-reconstrucao": "/api-de-dados/auxilio-reconstrucao-por-municipio",
     "peti": "/api-de-dados/peti-por-municipio",
     "garantia-safra": "/api-de-dados/safra-por-municipio",
     "seguro-defeso": "/api-de-dados/seguro-defeso-por-municipio",
@@ -616,7 +617,7 @@ _PROGRAMAS = {
 async def beneficios_por_municipio(
     programa: Annotated[
         Literal["novo-bolsa-familia", "bolsa-familia", "bpc", "auxilio-brasil", "auxilio-emergencial", "peti",
-                "garantia-safra", "seguro-defeso", "pe-de-meia", "gas-do-povo"],
+                "garantia-safra", "seguro-defeso", "pe-de-meia", "gas-do-povo", "auxilio-reconstrucao"],
         Field(description="Programa social. bolsa-familia é o programa antigo; o atual é novo-bolsa-familia."),
     ],
     mes_ano: Annotated[str, Field(description="Mês de referência (AAAAMM, AAAA-MM ou MM/AAAA).")],

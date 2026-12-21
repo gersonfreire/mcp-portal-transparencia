@@ -1,4 +1,4 @@
-"""Gera catalog.json: lista oficial (lida em 16/12/2026) + cauda e tipos da cópia de 24/11/2026."""
+"""Gera catalog.json: lista oficial (lida em 21/12/2026) + resumos próprios e tipos da especificação."""
 import json, re, sys
 copy = json.load(open(sys.argv[1]))
 official_lines = [l.rstrip("\n") for l in open(sys.argv[2]) if l.strip()]
@@ -44,6 +44,22 @@ OWN_SUMMARY = {
     "/api-de-dados/novo-bolsa-familia-disponibilizado-beneficiario-por-municipio": "Novo Bolsa Família: beneficiários com valores disponibilizados por município",
     "/api-de-dados/orcamento-despesa": "Orçamento da despesa por ano, órgão, função, programa, ação e natureza",
     "/api-de-dados/orcamento-receita": "Orçamento da receita por ano, órgão e classificação da receita",
+    "/api-de-dados/auxilio-brasil-disponibilizado-beneficiario-por-municipio": "Auxílio Brasil: beneficiários com valores disponibilizados por município",
+    "/api-de-dados/auxilio-brasil-disponibilizado-por-cpf-ou-nis": "Auxílio Brasil: valores disponibilizados por CPF ou NIS",
+    "/api-de-dados/auxilio-reconstrucao-por-municipio": "Auxílio Reconstrução: totais por município (mesAno AAAAMM, código IBGE)",
+    "/api-de-dados/auxilio-reconstrucao-beneficiario-por-municipio": "Auxílio Reconstrução: beneficiários por município",
+    "/api-de-dados/auxilio-reconstrucao-por-cpf-ou-nis": "Auxílio Reconstrução: parcelas por CPF ou NIS",
+    "/api-de-dados/convenios/numero/emendas": "Emendas relacionadas a um convênio, pelo número do convênio",
+    "/api-de-dados/emendas/apoios": "Apoios a emendas parlamentares, por emenda, apoiador ou empenho",
+    "/api-de-dados/emendas/convenios": "Relação entre emendas parlamentares e convênios",
+    "/api-de-dados/emendas/favorecido": "Emendas parlamentares recebidas por um favorecido (CPF/CNPJ) ou por código da emenda",
+    "/api-de-dados/emendas/parcerias": "Parcerias de emendas parlamentares, por emenda ou parceria",
+    "/api-de-dados/emendas/parcerias/plano-de-trabalho": "Plano de trabalho (metas, etapas e itens) das parcerias de emendas",
+    "/api-de-dados/emendas/transferencias-especiais/plano-de-trabalho": "Plano de trabalho das emendas de transferências especiais",
+    "/api-de-dados/auxilio-brasil-sacado-beneficiario-por-municipio": "Auxílio Brasil: beneficiários que sacaram, por município",
+    "/api-de-dados/bolsa-familia-sacado-beneficiario-por-municipio": "Bolsa Família (antigo): beneficiários que sacaram, por município",
+    "/api-de-dados/bolsa-familia-sacado-por-cpf-ou-nis": "Bolsa Família (antigo): parcelas sacadas por CPF ou NIS",
+    "/api-de-dados/bolsa-familia-sacado-por-nis": "Bolsa Família (antigo): parcelas sacadas por NIS",
     "/api-de-dados/receitas": "Receitas públicas realizadas por período, órgão e classificação",
 }
 DEPRECATED = {"/api-de-dados/novo-bolsa-familia-sacado-por-nis", "/api-de-dados/novo-bolsa-familia-sacado-por-cpf-ou-nis",
@@ -56,7 +72,9 @@ RESTRICTED = {"/api-de-dados/despesas/documentos-por-favorecido", "/api-de-dados
 def tag_of(p):
     if p in copy["paths"]:
         return copy["paths"][p]["get"].get("tags", [""])[0]
-    if "gas-do-povo" in p or "pe-de-meia" in p or "bolsa" in p: return "Benefícios"
+    if "gas-do-povo" in p or "pe-de-meia" in p or "bolsa" in p or "auxilio" in p: return "Benefícios"
+    if "/emendas" in p: return "Emendas parlamentares"
+    if "/convenios" in p: return "Convênios do Poder Executivo Federal"
     if "orcamento" in p: return "Orçamento"
     if p.endswith("/receitas"): return "Receitas Públicas"
     return "Despesas Públicas"
@@ -81,7 +99,7 @@ for l in official_lines:
     names = [x.strip() for x in ps.split(",") if x.strip()]
     entries[p] = {"path": p, "tag": tag_of(p), "summary": summary_of(p),
                   "params": [param(n.rstrip("*"), n.endswith("*"), p) for n in names],
-                  "source": "oficial-2026-12-16"}
+                  "source": "oficial-2026-12-21"}
 for p, ops in copy["paths"].items():
     if p in entries: continue
     o = ops["get"]
@@ -96,7 +114,7 @@ for p, e in entries.items():
     else:
         e["description"] = ""
 res = sorted(entries.values(), key=lambda e: e["path"])
-json.dump({"generated": "2026-12-16", "base_url": "https://api.portaldatransparencia.gov.br",
+json.dump({"generated": "2026-12-21", "base_url": "https://api.portaldatransparencia.gov.br",
            "endpoints": res}, open(out, "w"), ensure_ascii=False, indent=1)
 print(len(res), "endpoints", sum(e["restricted"] for e in res), "restritos")
 missing = [e["path"] for e in res if not e["summary"]]
