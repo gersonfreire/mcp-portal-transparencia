@@ -16,7 +16,7 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 28 ferramentas de consulta somente leitura, sendo 25 dedicadas e 3 genéricas que cobrem as 121
+- 28 ferramentas de consulta somente leitura, sendo 25 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
   configuração (`configurar_chave` e `esquecer_chave`), totalizando até 30 ferramentas expostas.
 - 3 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão e
@@ -49,7 +49,7 @@ O que já está coberto por testes e rotinas:
   semanal `Teste contra a API real` roda esses testes no GitHub Actions com o segredo da chave
   configurado no repositório; ela não roda em pull requests. A execução de 19/12/2026 passou
   ([execução nº 3](https://github.com/gersonfreire/mcp-portal-transparencia/actions/runs/50522553625)).
-- Conferência semanal do catálogo de 121 consultas contra a documentação oficial (Swagger) da API,
+- Conferência semanal do catálogo de 133 consultas contra a documentação oficial (Swagger) da API,
   com abertura de issue quando algo muda.
 
 O que ainda **não** está provado:
@@ -57,7 +57,7 @@ O que ainda **não** está provado:
 - Não há, por enquanto, um relatório público consolidado de validação contra a API real com número
   de consultas testadas, taxa de erro, latência e limites encontrados — inclusive nas consultas
   restritas, que têm limite menor e podem exigir autorização específica.
-- Os testes contra a API real cobrem poucos cenários; eles não equivalem a validar as 121 consultas
+- Os testes contra a API real cobrem poucos cenários; eles não equivalem a validar as 133 consultas
   nem o uso contínuo por várias pessoas ao mesmo tempo.
 - Não houve auditoria de segurança independente do modo HTTP. As proteções existentes estão
   descritas em [Proteção do endpoint](#proteção-do-endpoint) e
@@ -381,7 +381,7 @@ Actions). Sem o segredo, ela não faz nada. Ela não roda em pull requests, para
 exposta a código de terceiros.
 
 Os testes contra a API real são poucos e conferem formato, não valores: órgãos SIAFI pela
-ferramenta genérica, `buscar_orgao` e o dossiê de um fornecedor. Eles ainda não cobrem as 121
+ferramenta genérica, `buscar_orgao` e o dossiê de um fornecedor. Eles ainda não cobrem as 133
 consultas, as consultas restritas nem carga com vários usuários, e os resultados ainda não são
 publicados como um relatório consolidado de validação (consultas testadas, taxa de erro, latência
 e limites encontrados). Veja [Estado do projeto e validação](#estado-do-projeto-e-validação).
@@ -420,7 +420,7 @@ O que este projeto procura oferecer:
 
 - ferramentas tipadas para as consultas mais comuns (fornecedores, contratos, sanções, servidores,
   despesas, viagens), com validação de CPF, CNPJ e datas antes da chamada;
-- um catálogo dos 121 endpoints da API, consultável pela própria IA, e uma ferramenta genérica que
+- um catálogo dos 133 endpoints da API, consultável pela própria IA, e uma ferramenta genérica que
   valida os parâmetros contra esse catálogo;
 - controle dos limites de requisições por minuto, incluindo a faixa da madrugada e o limite menor
   das APIs restritas, com novas tentativas automáticas em caso de erro 429 ou 5xx;

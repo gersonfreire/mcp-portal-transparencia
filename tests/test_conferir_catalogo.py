@@ -16,7 +16,7 @@ def _espec(caminhos):
 def test_catalogo_atual_bate_com_ele_mesmo():
     catalogo = json.loads((RAIZ / "src" / "portal_transparencia_mcp" / "catalog.json").read_text(encoding="utf-8"))
     nosso = cc.ler_catalogo(catalogo)
-    assert len(nosso) == 121
+    assert len(nosso) == 133
     assert cc.comparar(nosso, nosso)["iguais"]
 
 
