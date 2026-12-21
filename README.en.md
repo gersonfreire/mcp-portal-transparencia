@@ -1,0 +1,152 @@
+# Portal da Transparência MCP Server
+
+<!-- mcp-name: io.github.gersonfreire/mcp-portal-transparencia -->
+
+[Português (documentação completa)](README.md) · **English (short version)**
+
+> **Independent, unofficial project.** Not affiliated with Brazil's Office of the Comptroller
+> General (CGU) or the Portal da Transparência. It only uses the public data API the CGU provides.
+
+An MCP (Model Context Protocol) server in Python for the
+[Portal da Transparência data API](https://portaldatransparencia.gov.br/api-de-dados), Brazil's
+federal transparency portal. It lets an MCP client query federal spending, contracts, bids,
+agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
+benefits, agencies, and records of individuals and companies.
+
+- 28 read-only query tools (25 dedicated, 3 generic) covering all **133 GET queries** in the API
+  catalog, plus 3 ready-made prompts: investigate a supplier, agency spending, and federal money
+  in a municipality.
+- Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
+- Money values arrive as numbers (`1234.56`, not `"1.234,56"`), with totals on every list.
+- `stdio` transport for local clients and `streamable-http` for remote connectors.
+- Respects the portal's rate limits, joins pages, and returns clear error messages (in Portuguese).
+- The API key comes from an environment variable; nothing is written to disk by default. In HTTP
+  mode, each user can optionally enter their own key on a server page, outside the conversation,
+  kept only in memory for the session.
+
+Version 0.5.2 (2026-12-21). Young, fast-moving project: there is no published continuous-use
+validation report and no independent security audit yet. See the
+[full documentation in Portuguese](README.md) for project status, security notes, and deployment.
+
+## 1. Get a free API key
+
+Register at https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email (requires a gov.br
+account; the key arrives by email). Keep it secret: it goes in the
+`PORTAL_TRANSPARENCIA_API_KEY` environment variable. Without a key the server still starts, but
+every query replies explaining how to get one.
+
+## 2. Install and run
+
+Requires Python 3.10+. With [uv](https://docs.astral.sh/uv/) installed, no cloning needed:
+
+```bash
+uvx mcp-portal-transparencia                 # stdio
+uvx mcp-portal-transparencia --transport http
+```
+
+Or with pip: `pip install mcp-portal-transparencia` (preferably in a virtual environment, or `pipx`).
+
+## 3. Client configuration
+
+Tested by the project: **Claude Desktop** and **Claude Code**. The VS Code, Cursor, and Codex
+snippets below follow each client's official documentation but have **not been tested yet** —
+reports are welcome in the issues. In all snippets, `uvx` must be on the PATH the client sees,
+and the key is read from your environment where the client supports it, so it never lands in a
+file you might commit.
+
+### Claude Desktop (stdio, tested)
+
+In `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "portal-transparencia": {
+      "command": "uvx",
+      "args": ["mcp-portal-transparencia"],
+      "env": { "PORTAL_TRANSPARENCIA_API_KEY": "your-key" }
+    }
+  }
+}
+```
+
+### Claude Code (stdio, tested)
+
+```bash
+claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=your-key -- uvx mcp-portal-transparencia
+```
+
+### VS Code (stdio, not tested yet)
+
+Current VS Code reads the portable `mcpServers` format from `~/.copilot/mcp-config.json` (all
+workspaces) or `.mcp.json` at the workspace root (shared with a team):
+
+```json
+{
+  "mcpServers": {
+    "portal-transparencia": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-portal-transparencia"],
+      "env": { "PORTAL_TRANSPARENCIA_API_KEY": "${PORTAL_TRANSPARENCIA_API_KEY}" }
+    }
+  }
+}
+```
+
+Older editor-managed setups use `.vscode/mcp.json` with the same entry under a `"servers"` key
+instead of `"mcpServers"`; that format is deprecated in current VS Code.
+
+### Cursor (stdio, not tested yet)
+
+In `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
+
+```json
+{
+  "mcpServers": {
+    "portal-transparencia": {
+      "command": "uvx",
+      "args": ["mcp-portal-transparencia"],
+      "env": { "PORTAL_TRANSPARENCIA_API_KEY": "${env:PORTAL_TRANSPARENCIA_API_KEY}" }
+    }
+  }
+}
+```
+
+### Codex (stdio, not tested yet)
+
+```bash
+codex mcp add portal-transparencia --env PORTAL_TRANSPARENCIA_API_KEY=your-key -- uvx mcp-portal-transparencia
+```
+
+Or directly in `~/.codex/config.toml`, forwarding the key from your environment:
+
+```toml
+[mcp_servers.portal-transparencia]
+command = "uvx"
+args = ["mcp-portal-transparencia"]
+env_vars = ["PORTAL_TRANSPARENCIA_API_KEY"]
+```
+
+## 4. Example questions
+
+Once connected, ask things like (the data is Brazilian federal data; asking in English works,
+answers may mix Portuguese field names):
+
+- "Does this CNPJ have sanctions in CEIS or CNEP?" (supplier dossier)
+- "How much did the Ministry of Health spend in 2026, committed vs. paid?"
+- "Which companies received the most from this agency this year?"
+- "How much federal money went to municipality 3205309 last month, including social benefits?"
+
+## Responsible use
+
+The API data is public under Brazil's Access to Information Law, but several queries include
+personal data (names and CPF numbers of servants, benefit recipients, card holders, sanctioned
+people). Public data is still protected by Brazil's LGPD: use it only for the purpose that
+justified the query, do not profile people, and do not republish lists with CPF numbers. Whoever
+runs the server and whoever queries it is responsible for the use. Details in the
+[full documentation](README.md#uso-responsável-e-lgpd) (Portuguese).
+
+## License
+
+MIT, without warranties (see [LICENSE](LICENSE)).

@@ -1,5 +1,7 @@
 # MCP do Portal da Transparência
 
+**Português (documentação completa)** · [English (short version)](README.en.md)
+
 <!-- mcp-name: io.github.gersonfreire/mcp-portal-transparencia -->
 
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
@@ -222,6 +224,63 @@ Ou apontando para o ambiente virtual do código-fonte:
 
 ```bash
 claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave -- uvx mcp-portal-transparencia
+```
+
+### Outros clientes (VS Code, Cursor e Codex)
+
+Testados pelo projeto: **Claude Desktop** e **Claude Code**, acima. As configurações abaixo seguem
+a documentação oficial de cada cliente, mas ainda **não foram testadas** — se usar, conte o
+resultado nas issues. Em todas, o `uvx` precisa estar no PATH que o cliente enxerga, e a chave é
+lida do ambiente onde o cliente permite, para não parar em arquivo que possa ser versionado.
+
+**VS Code (stdio, não testado).** O VS Code atual lê o formato portátil `mcpServers` de
+`~/.copilot/mcp-config.json` (todos os espaços de trabalho) ou de `.mcp.json` na raiz do projeto
+(compartilhável com a equipe):
+
+```json
+{
+  "mcpServers": {
+    "portal-transparencia": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-portal-transparencia"],
+      "env": { "PORTAL_TRANSPARENCIA_API_KEY": "${PORTAL_TRANSPARENCIA_API_KEY}" }
+    }
+  }
+}
+```
+
+Configurações antigas gerenciadas pelo editor usam `.vscode/mcp.json` com a mesma entrada sob a
+chave `"servers"` em vez de `"mcpServers"`; esse formato está depreciado no VS Code atual.
+
+**Cursor (stdio, não testado).** Em `~/.cursor/mcp.json` (todos os projetos) ou
+`.cursor/mcp.json` (um projeto):
+
+```json
+{
+  "mcpServers": {
+    "portal-transparencia": {
+      "command": "uvx",
+      "args": ["mcp-portal-transparencia"],
+      "env": { "PORTAL_TRANSPARENCIA_API_KEY": "${env:PORTAL_TRANSPARENCIA_API_KEY}" }
+    }
+  }
+}
+```
+
+**Codex (stdio, não testado).**
+
+```bash
+codex mcp add portal-transparencia --env PORTAL_TRANSPARENCIA_API_KEY=sua-chave -- uvx mcp-portal-transparencia
+```
+
+Ou direto em `~/.codex/config.toml`, repassando a chave do seu ambiente:
+
+```toml
+[mcp_servers.portal-transparencia]
+command = "uvx"
+args = ["mcp-portal-transparencia"]
+env_vars = ["PORTAL_TRANSPARENCIA_API_KEY"]
 ```
 
 ## 3. Deploy (HTTP)
