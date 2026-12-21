@@ -7,6 +7,26 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.5.2] - 2026-12-21
+
+### Adicionado
+
+- Catálogo atualizado para a especificação oficial atual da API: de 121 para 133 consultas.
+  Entraram Auxílio Brasil "disponibilizado" (beneficiário por município e por CPF/NIS),
+  Auxílio Reconstrução (por município, beneficiário por município e por CPF/NIS — incluindo
+  o programa `auxilio-reconstrucao` em `beneficios_por_municipio`) e o grupo de emendas e
+  convênios (apoios, convênios, favorecido, parcerias, planos de trabalho e a relação
+  convênio → emendas), cada consulta com resumo próprio.
+
+### Alterado
+
+- Parâmetros conforme a especificação oficial: em `/bpc-por-cpf-ou-nis`, `codigo` passou a
+  opcional e entrou `codigoRepresentanteLegal`; `/convenios/numero` ganhou `pagina`
+  obrigatório; `/emendas/documentos/{codigo}` ganhou os filtros opcionais `codigoApoiador`,
+  `codigoFavorecido`, `localidadeGasto` e `numeroConvenio`.
+- Contagens de consultas atualizadas no README e nos testes. A conferência do catálogo contra
+  a API oficial não encontra diferenças.
+
 ## [0.5.1] - 2026-12-19
 
 ### Adicionado
@@ -124,7 +144,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.1...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.0...v0.4.1
