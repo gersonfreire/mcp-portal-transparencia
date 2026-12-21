@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mcp-portal-transparencia"
 version = "0.5.2"
-description = "Servidor MCP para a API de Dados do Portal da Transparência do Governo Federal"
+description = "MCP server for Brazil's Portal da Transparência API: 133 open-data queries on federal spending."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 authors = [{ name = "Gerson Freire" }]
-keywords = ["mcp", "portal-da-transparencia", "cgu", "dados-abertos", "transparencia"]
+keywords = ["mcp", "model-context-protocol", "portal-da-transparencia", "cgu", "dados-abertos", "open-data", "transparencia", "brazil"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "License :: OSI Approved :: MIT License",
