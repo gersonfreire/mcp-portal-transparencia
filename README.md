@@ -5,7 +5,7 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão 0.5.1 (19/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> **Versão 0.5.2 (21/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
 > roteiros prontos e testes contra a API real, mas ainda não há validação publicada em uso contínuo
 > nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
@@ -35,7 +35,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
 ## Estado do projeto e validação
 
-A versão atual é a **0.5.1**, de 19/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+A versão atual é a **0.5.2**, de 21/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
 Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
 fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
 
