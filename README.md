@@ -122,6 +122,24 @@ as ferramentas certas.
 | Gastos de um órgão | Nome ou código do órgão e, se quiser, o ano | Despesa empenhada, liquidada e paga, maiores fornecedores e cartão de pagamento |
 | Dinheiro federal no município | Código IBGE (7 dígitos) e mês | Transferências da União, totais de benefícios sociais e maiores favorecidos |
 
+### Exemplos de perguntas
+
+Depois de conectar, dá para perguntar em linguagem comum. Três exemplos, um por roteiro
+pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
+
+- **Fornecedor:** "Investigue o CNPJ 00.000.000/0001-00: ele tem sanções no CEIS ou no
+  CNEP? Com quais órgãos federais ele mais contrata?" — usa o roteiro *Investigar
+  fornecedor*.
+- **Gastos de um órgão:** "Quanto o Ministério da Saúde empenhou, liquidou e pagou em
+  2025? Quais foram os maiores fornecedores?" — usa o roteiro *Gastos de um órgão*.
+- **Dinheiro federal no município:** "Quanto a União transferiu para o município de
+  código IBGE 3205309 em novembro de 2026, e quanto foi de benefícios sociais?" — usa o
+  roteiro *Dinheiro federal no município*.
+
+As respostas vêm da API de Dados do Portal da Transparência no momento da pergunta; o
+servidor não copia nem guarda a base. Se uma consulta voltar vazia ou parcial, a resposta
+diz isso — confira sempre na fonte oficial antes de publicar um número.
+
 Formatos aceitos nas ferramentas dedicadas: datas `DD/MM/AAAA` ou `AAAA-MM-DD`; mês `AAAAMM`,
 `AAAA-MM` ou `MM/AAAA` (o servidor converte para o que cada consulta exige); CPF e CNPJ com ou sem
 pontuação. Na ferramenta genérica os parâmetros vão com os nomes e formatos da própria API.
@@ -234,11 +252,27 @@ Ou apontando para o ambiente virtual do código-fonte:
 claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave -- uvx mcp-portal-transparencia
 ```
 
+### Compatibilidade
+
+Clientes efetivamente testados pelo projeto:
+
+| Cliente | Transporte | Chave por usuário (link seguro) | Limitações conhecidas |
+|---|---|---|---|
+| Claude Desktop | stdio | Não se aplica (chave no ambiente) | — |
+| Claude Code | stdio | Não se aplica (chave no ambiente) | — |
+| Claude (conector personalizado) | HTTP `streamable-http` | Sim, com `MCP_CHAVE_POR_USUARIO=1` | Depende de o cliente abrir o link de configuração fora da conversa |
+
+A versão de cada cliente e a data do teste ainda não estão registradas nesta tabela —
+pendência a preencher no próximo teste de cada cliente, sem estimar de memória.
+
+VS Code, Cursor e Codex têm configuração pronta abaixo, seguindo a documentação oficial
+de cada um, mas ainda **não foram testados** e por isso não entram na tabela. Se você
+usar um deles, conte o resultado nas issues: é assim que um cliente entra na tabela.
+
 ### Outros clientes (VS Code, Cursor e Codex)
 
-Testados pelo projeto: **Claude Desktop** e **Claude Code**, acima. As configurações abaixo seguem
-a documentação oficial de cada cliente, mas ainda **não foram testadas** — se usar, conte o
-resultado nas issues. Em todas, o `uvx` precisa estar no PATH que o cliente enxerga, e a chave é
+As configurações abaixo seguem a documentação oficial de cada cliente, mas ainda **não
+foram testadas** — se usar, conte o resultado nas issues. Em todas, o `uvx` precisa estar no PATH que o cliente enxerga, e a chave é
 lida do ambiente onde o cliente permite, para não parar em arquivo que possa ser versionado.
 
 **VS Code (stdio, não testado).** O VS Code atual lê o formato portátil `mcpServers` de
@@ -536,7 +570,8 @@ servidor para outras pessoas e o projeto — e o cuidado com dado pessoal públi
 ## Contribuindo
 
 Veja [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Suporte e
-continuidade do projeto: [SUPPORT.md](SUPPORT.md). Falhas de segurança: [SECURITY.md](SECURITY.md). Histórico de versões: [CHANGELOG.md](CHANGELOG.md). Próximos
+continuidade do projeto: [SUPPORT.md](SUPPORT.md). Falhas de segurança: [SECURITY.md](SECURITY.md). Histórico de versões: [CHANGELOG.md](CHANGELOG.md). Conferência de cada
+release: [docs/checklist-de-release.md](docs/checklist-de-release.md). Próximos
 passos: [ROADMAP.md](ROADMAP.md).
 
 ## Licença
