@@ -7,6 +7,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.5.5] - 2026-12-22
+
+### Adicionado
+
+- Exemplos de perguntas e tabela de compatibilidade no README: três exemplos em linguagem
+  comum ligados aos roteiros prontos e tabela só com os clientes efetivamente testados
+  (Claude Desktop, Claude Code e Claude por conector personalizado), com transporte, chave
+  por usuário por link seguro e limitações; VS Code, Cursor e Codex seguem como não
+  testados. Versão e data do teste de cada cliente ficam como pendência explícita a
+  preencher no próximo teste.
+- Checklist de conferência por release em `docs/checklist-de-release.md`, cobrindo README,
+  `server.json`, PyPI e registro oficial de servidores MCP antes e depois do merge do PR
+  de versão.
+
 ## [0.5.4] - 2026-12-22
 
 ### Adicionado
@@ -181,7 +195,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.4...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.5...HEAD
+[0.5.5]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.1...v0.5.2
