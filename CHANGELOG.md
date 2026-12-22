@@ -7,6 +7,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.6.0] - 2026-12-22
+
+### Adicionado
+
+- Bloco `fonte` com trilha de auditoria em cada resposta de consulta: endpoint, parâmetros
+  sem a chave, URL para repetir a consulta fora do servidor, horário, registros e, nas
+  ferramentas que combinam várias consultas, as falhas parciais listadas. A chave de API
+  nunca aparece no bloco nem nas mensagens de erro.
+
 ## [0.5.5] - 2026-12-22
 
 ### Adicionado
@@ -195,7 +204,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.5...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.5...v0.6.0
 [0.5.5]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.2...v0.5.3
