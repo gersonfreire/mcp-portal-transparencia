@@ -7,6 +7,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.5.4] - 2026-12-22
+
+### Adicionado
+
+- Política de suporte e plano de continuidade publicados em `SUPPORT.md`: versões com
+  correção, onde relatar erro, sugestão e falha de segurança, tempo de resposta esperado sem
+  prazo garantido, o que acontece se o mantenedor ficar indisponível, o passo a passo de
+  passagem de manutenção e o critério para reavaliar a governança. O README linka o documento
+  na seção "Contribuindo".
+
 ## [0.5.3] - 2026-12-22
 
 ### Adicionado
@@ -171,7 +181,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.3...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.0...v0.5.1
