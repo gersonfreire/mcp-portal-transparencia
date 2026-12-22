@@ -7,6 +7,33 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.5.3] - 2026-12-22
+
+### Adicionado
+
+- README curto em inglês (`README.en.md`) e configurações prontas para VS Code, Cursor e
+  Codex, marcadas como não testadas; Claude Desktop e Claude Code seguem como os clientes
+  testados. Descrição curta unificada do pacote e do registro de servidores MCP.
+- Relatório de validação contra a API real publicado em `docs/validacao-api-real.md`, com
+  resumo estruturado em `docs/validacao-api-real.json`: rodada de 21/12/2026 com 26 casos,
+  24 sucessos e nenhum erro, incluindo uma consulta restrita respondida. A amostra não
+  equivale a validar as 133 consultas uma a uma.
+- Revisão de segurança do modo HTTP registrada em `docs/seguranca-http.md`, com os limites
+  conhecidos do desenho atual e um plano de resposta a incidentes para quem opera um servidor
+  para outras pessoas. README e `SECURITY.md` deixam explícito que não há OAuth próprio,
+  contas por usuário nem auditoria de segurança independente.
+- Documento de uso responsável em `docs/uso-responsavel.md`: termos e limites da API de
+  Dados da CGU com link para a fonte oficial, responsabilidades de quem consulta, de quem
+  opera um servidor para outras pessoas e do projeto, e o cuidado com dado pessoal público
+  pela LGPD, sem promessa de conformidade jurídica.
+
+### Alterado
+
+- Rotina semanal contra a API real ampliada para 11 testes, com resumo da rodada publicado
+  e um único alerta quando ela falha, sem repetir o aviso toda semana.
+- Endurecimentos no modo HTTP e nas mensagens de erro, com testes novos para as proteções
+  descritas no README.
+
 ## [0.5.2] - 2026-12-21
 
 ### Adicionado
@@ -144,7 +171,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.2...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.4.1...v0.5.0
