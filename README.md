@@ -56,9 +56,11 @@ O que já está coberto por testes e rotinas:
 
 O que ainda **não** está provado:
 
-- Não há, por enquanto, um relatório público consolidado de validação contra a API real com número
-  de consultas testadas, taxa de erro, latência e limites encontrados — inclusive nas consultas
-  restritas, que têm limite menor e podem exigir autorização específica.
+- A metodologia e a amostra de uma validação mais ampla contra a API real estão em
+  [docs/validacao-api-real.md](docs/validacao-api-real.md), incluindo uma consulta restrita,
+  mas os resultados ainda aguardam a primeira rodada registrada. Até lá, não há um relatório
+  público consolidado com número de consultas testadas, taxa de erro, latência e limites
+  encontrados.
 - Os testes contra a API real cobrem poucos cenários; eles não equivalem a validar as 133 consultas
   nem o uso contínuo por várias pessoas ao mesmo tempo.
 - Não houve auditoria de segurança independente do modo HTTP. As proteções existentes estão
@@ -441,9 +443,10 @@ exposta a código de terceiros.
 
 Os testes contra a API real são poucos e conferem formato, não valores: órgãos SIAFI pela
 ferramenta genérica, `buscar_orgao` e o dossiê de um fornecedor. Eles ainda não cobrem as 133
-consultas, as consultas restritas nem carga com vários usuários, e os resultados ainda não são
-publicados como um relatório consolidado de validação (consultas testadas, taxa de erro, latência
-e limites encontrados). Veja [Estado do projeto e validação](#estado-do-projeto-e-validação).
+consultas nem carga com vários usuários. A amostra mais ampla de validação, com uma consulta
+restrita e instruções para repetir com a própria chave, está em
+[docs/validacao-api-real.md](docs/validacao-api-real.md); os resultados aguardam a primeira
+rodada registrada. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação).
 
 ## Estrutura
 
@@ -462,6 +465,9 @@ src/portal_transparencia_mcp/
   catalog.json   catálogo das consultas
 scripts/
   conferir_catalogo.py  compara o catálogo com o Swagger oficial
+  validar_api_real.py   valida uma amostra contra a API real e gera o relatório público
+docs/
+  validacao-api-real.md metodologia e resultados da validação contra a API real
 tests/           testes com a API simulada (e test_api_real.py, com a API real)
 ```
 

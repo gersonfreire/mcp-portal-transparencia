@@ -1,0 +1,51 @@
+name: Validação contra a API real
+
+# Rodada documentada de validação, acionada à mão. É separada do teste semanal
+# "Teste contra a API real": aquela rotina é uma verificação curta e recorrente;
+# esta gera o relatório público da amostra e o publica como artefato para revisão,
+# sem commitar automaticamente. Não roda em pull requests nem em agenda, para a
+# chave não ficar disponível para código de terceiros e para a rodada só gastar
+# requisições quando for pedida.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validacao-api-real
+  cancel-in-progress: false
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    env:
+      PORTAL_TRANSPARENCIA_API_KEY: ${{ secrets.PORTAL_TRANSPARENCIA_API_KEY }}
+    steps:
+      - name: Verificar se a chave existe
+        run: |
+          if [ -z "$PORTAL_TRANSPARENCIA_API_KEY" ]; then
+            echo "Segredo PORTAL_TRANSPARENCIA_API_KEY não configurado; a validação não pode rodar." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar
+        run: pip install -e ".[dev]"
+      - name: Validar contra a API real
+        run: >-
+          python scripts/validar_api_real.py
+          --saida validacao-api-real/validacao-api-real.md
+          --json validacao-api-real/validacao-api-real.json
+      - name: Publicar relatório no resumo da execução
+        if: always() && hashFiles('validacao-api-real/validacao-api-real.md') != ''
+        run: cat validacao-api-real/validacao-api-real.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar relatório como artefato
+        if: always() && hashFiles('validacao-api-real/validacao-api-real.md') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: validacao-api-real-${{ github.run_number }}
+          path: validacao-api-real/
+          retention-days: 90
