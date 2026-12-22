@@ -39,17 +39,24 @@ class ChaveAusente(ErroPortal):
         super().__init__(COMO_OBTER_CHAVE)
 
 
-def _mensagem_api(resp: Any) -> str:
+def _mensagem_api(resp: Any, chave: str = "") -> str:
+    """Mensagem de erro da API, sem deixar a chave vazar se o corpo a ecoar."""
     try:
         corpo = resp.json()
     except Exception:
-        texto = (resp.text or "").strip()
-        return texto[:500]
-    if isinstance(corpo, dict):
-        for k in ("Erro na API", "mensagem", "message", "erro", "error", "detail"):
-            if k in corpo and corpo[k]:
-                return str(corpo[k])[:500]
-    return json.dumps(corpo, ensure_ascii=False)[:500]
+        mensagem = (resp.text or "").strip()
+    else:
+        mensagem = ""
+        if isinstance(corpo, dict):
+            for k in ("Erro na API", "mensagem", "message", "erro", "error", "detail"):
+                if k in corpo and corpo[k]:
+                    mensagem = str(corpo[k])
+                    break
+        if not mensagem:
+            mensagem = json.dumps(corpo, ensure_ascii=False)
+    if chave:
+        mensagem = mensagem.replace(chave, "***")
+    return mensagem[:500]
 
 
 class PortalCliente:
@@ -170,7 +177,7 @@ class PortalCliente:
                 onde = ("a chave informada com configurar_chave" if chave_usuario
                         else "a variável PORTAL_TRANSPARENCIA_API_KEY")
                 raise ChaveRecusada(
-                    f"A API recusou a chave (HTTP {st}): {_mensagem_api(resp)}. "
+                    f"A API recusou a chave (HTTP {st}): {_mensagem_api(resp, chave)}. "
                     f"Confira se {onde} tem a chave recebida por e-mail, "
                     "sem espaços, e se ela não foi suspensa por excesso de requisições."
                 )
@@ -185,10 +192,10 @@ class PortalCliente:
                 continue
             if st >= 500:
                 if tentativa == tentativas:
-                    raise ErroPortal(f"A API do Portal está com erro (HTTP {st}): {_mensagem_api(resp)}")
+                    raise ErroPortal(f"A API do Portal está com erro (HTTP {st}): {_mensagem_api(resp, chave)}")
                 await self._dormir(2 * tentativa)
                 continue
-            raise ErroPortal(f"A API recusou a consulta (HTTP {st}): {_mensagem_api(resp)}")
+            raise ErroPortal(f"A API recusou a consulta (HTTP {st}): {_mensagem_api(resp, chave)}")
         raise ErroPortal("Falha inesperada ao consultar a API.")  # pragma: no cover
 
     async def get_paginas(

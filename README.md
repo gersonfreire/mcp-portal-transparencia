@@ -46,11 +46,14 @@ O que já está coberto por testes e rotinas:
 - Testes automatizados com a API simulada, sem chave nem internet, rodando no GitHub Actions em
   Python 3.10 e 3.12 a cada push na `main` e em pull requests.
 - Testes contra a API real (`pytest -m api_real`), fora da rodada normal: conferem o formato das
-  respostas — não os valores, que mudam com o tempo — em poucos cenários (órgãos SIAFI pela
-  ferramenta genérica, `buscar_orgao` e `dossie_fornecedor`), com poucas requisições. A rotina
-  semanal `Teste contra a API real` roda esses testes no GitHub Actions com o segredo da chave
-  configurado no repositório; ela não roda em pull requests. A execução de 19/12/2026 passou
-  ([execução nº 3](https://github.com/gersonfreire/mcp-portal-transparencia/actions/runs/50522553625)).
+  respostas — não os valores, que mudam com o tempo — em 11 cenários com recortes estáveis
+  (órgãos, despesas, contratos, emendas, benefícios, transferências, convênios, sanções,
+  pessoa jurídica, `buscar_orgao` e `dossie_fornecedor`), em torno de 15 requisições por
+  rodada, bem abaixo do limite por minuto. A rotina semanal `Teste contra a API real` roda
+  esses testes no GitHub Actions com o segredo da chave configurado no repositório, publica um
+  resumo com quantos rodaram, passaram e a duração, e não roda em pull requests. Se a rodada
+  falhar, ela abre ou atualiza uma única issue de alerta, comentando só quando o conjunto de
+  falhas muda, e fecha o alerta quando volta a passar.
 - Conferência semanal do catálogo de 133 consultas contra a documentação oficial (Swagger) da API,
   com abertura de issue quando algo muda.
 - Rodada de validação contra a API real publicada em
@@ -442,8 +445,8 @@ usando o segredo `PORTAL_TRANSPARENCIA_API_KEY` do repositório (Settings > Secr
 Actions). Sem o segredo, ela não faz nada. Ela não roda em pull requests, para a chave não ficar
 exposta a código de terceiros.
 
-Os testes contra a API real são poucos e conferem formato, não valores: órgãos SIAFI pela
-ferramenta genérica, `buscar_orgao` e o dossiê de um fornecedor. Eles ainda não cobrem as 133
+Os testes contra a API real conferem formato, não valores, em 11 cenários com recortes
+estáveis reaproveitados da amostra de validação. Eles ainda não cobrem as 133
 consultas nem carga com vários usuários. A amostra mais ampla de validação, com uma consulta
 restrita, resultados da rodada de 21/12/2026 e instruções para repetir com a própria chave,
 está em [docs/validacao-api-real.md](docs/validacao-api-real.md). Veja
@@ -467,6 +470,7 @@ src/portal_transparencia_mcp/
 scripts/
   conferir_catalogo.py  compara o catálogo com o Swagger oficial
   validar_api_real.py   valida uma amostra contra a API real e gera o relatório público
+  resumo_api_real.py    resume a rodada semanal de testes contra a API real
 docs/
   validacao-api-real.md metodologia e resultados da validação contra a API real
 tests/           testes com a API simulada (e test_api_real.py, com a API real)
