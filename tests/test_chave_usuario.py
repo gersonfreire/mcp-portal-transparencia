@@ -87,7 +87,8 @@ def test_url_publica_exige_https(monkeypatch):
     assert chave_usuario.url_publica_do_ambiente() == "https://mcp.exemplo.com.br"
     monkeypatch.setenv(chave_usuario.ENV_URL_PUBLICA, "http://127.0.0.1:8000")
     assert chave_usuario.url_publica_do_ambiente() == "http://127.0.0.1:8000"
-    for ruim in ("", "http://mcp.exemplo.com.br", "https://mcp.exemplo.com.br/mcp", "mcp.exemplo.com.br"):
+    for ruim in ("", "http://mcp.exemplo.com.br", "https://mcp.exemplo.com.br/mcp", "mcp.exemplo.com.br",
+                 "https://usuario:senha@mcp.exemplo.com.br"):
         monkeypatch.setenv(chave_usuario.ENV_URL_PUBLICA, ruim)
         with pytest.raises(ConfiguracaoChaveInvalida):
             chave_usuario.url_publica_do_ambiente()
@@ -169,6 +170,9 @@ async def _fluxo(gravador):
             assert pagina.status_code == 200 and 'type="password"' in pagina.text
             assert pagina.headers["cache-control"] == "no-store"
             assert pagina.headers["x-frame-options"] == "DENY"
+            assert pagina.headers["x-content-type-options"] == "nosniff"
+            assert "frame-ancestors 'none'" in pagina.headers["content-security-policy"]
+            assert pagina.headers["referrer-policy"] == "same-origin"
 
             outro_site = await c.post(caminho, data={"chave": CHAVE_BOA}, headers={"origin": "https://malicioso.example"})
             assert outro_site.status_code == 403
@@ -225,3 +229,39 @@ def test_link_invalido(ligado):
                 return (await c.get("/chave/naoexiste")).status_code, \
                        (await c.post("/chave/naoexiste", data={"chave": CHAVE_BOA})).status_code
     assert asyncio.run(rodar()) == (404, 404)
+
+
+def test_origem_aceita_somente_o_proprio_site():
+    assert chave_usuario.origem_aceita({}, URL)
+    assert chave_usuario.origem_aceita({"origin": URL}, URL)
+    assert chave_usuario.origem_aceita({"origin": URL + "/"}, URL)
+    assert not chave_usuario.origem_aceita({"origin": "http://127.0.0.1:8000.evil.example"}, URL)
+    assert not chave_usuario.origem_aceita({"origin": "https://malicioso.example"}, URL)
+
+
+def test_cofre_limita_links_e_esquecer_invalida_link():
+    cofre = Cofre(max_sessoes=1)
+    token = cofre.criar_link("sessao-a")
+    with pytest.raises(RuntimeError):
+        cofre.criar_link("sessao-b")
+    assert cofre.esquecer("sessao-a") is False
+    assert not cofre.link_valido(token)
+
+
+def test_envio_grande_demais_na_pagina_da_chave(ligado):
+    async def rodar():
+        app, _ = servidor_http.criar_app(server.mcp, host="127.0.0.1", com_sessao=True)
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=URL) as c:
+                sessao = await Sessao(c).abrir()
+                resultado = await sessao.ferramenta("configurar_chave")
+                caminho = resultado["structuredContent"]["link"][len(URL):]
+                resposta = await c.post(
+                    caminho,
+                    content=b"chave=" + b"x" * 2048,
+                    headers={"origin": URL, "content-type": "application/x-www-form-urlencoded"},
+                )
+                return resposta
+    resposta = asyncio.run(rodar())
+    assert resposta.status_code == 400
+    assert "Envio grande demais" in resposta.text

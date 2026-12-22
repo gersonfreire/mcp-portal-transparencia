@@ -67,9 +67,11 @@ O que ainda **não** está provado:
 
 - A rodada publicada é uma amostra de 26 casos em um único dia; ela não equivale a validar as
   133 consultas uma a uma nem o uso contínuo por várias pessoas ao mesmo tempo.
-- Não houve auditoria de segurança independente do modo HTTP. As proteções existentes estão
-  descritas em [Proteção do endpoint](#proteção-do-endpoint) e
-  [Chave de cada usuário](#chave-de-cada-usuário-opcional); falhas de segurança devem ser relatadas
+- Não houve auditoria de segurança independente do modo HTTP. A revisão registrada das superfícies
+  do modo HTTP, seus limites e o plano de resposta a incidentes estão em
+  [docs/seguranca-http.md](docs/seguranca-http.md); as proteções também estão resumidas em
+  [Proteção do endpoint](#proteção-do-endpoint) e
+  [Chave de cada usuário](#chave-de-cada-usuário-opcional). Falhas de segurança devem ser relatadas
   pelo canal privado descrito em [SECURITY.md](SECURITY.md).
 
 Ou seja: dá para usar e testar, com a chave fora da conversa e os limites do Portal respeitados,
@@ -318,8 +320,12 @@ iniciar** sem uma destas proteções:
 - `MCP_TOKEN`: exige o cabeçalho `Authorization: Bearer <token>`. Serve para clientes que permitem
   configurar cabeçalhos (Claude Code, scripts, outros clientes MCP).
 
-As duas podem ser usadas juntas. Cada valor precisa ter pelo menos 16 caracteres. Com
-`MCP_SEGREDO_URL` definido, o log de acesso fica desligado para o segredo não ir parar nos logs.
+As duas podem ser usadas juntas; nesse caso, as duas são exigidas. Cada valor precisa ter pelo
+menos 16 caracteres, mas para uso público gere pelo menos 32 bytes aleatórios — valores mais
+curtos geram aviso na inicialização. Com `MCP_SEGREDO_URL` definido, o log de acesso do processo
+fica desligado para o segredo não ir parar nos logs; logs de proxy e plataforma continuam sendo
+responsabilidade de quem opera. O aplicativo não limita tentativas de autenticação: aplique limite
+de taxa e alertas no proxy.
 Se você já protege o servidor de outro jeito (OAuth num proxy, rede privada), defina
 `MCP_PERMITIR_SEM_AUTENTICACAO=1` para dispensar a verificação. A rota `/health` continua aberta e
 nunca mostra a chave.
@@ -344,7 +350,9 @@ segredo na URL e o token são compartilhados por todos que os conhecem. O servid
 OAuth nem contas por usuário, e não houve auditoria de segurança independente dessas proteções.
 Quem opera um servidor público também responde por mantê-lo atualizado, proteger os segredos do
 deploy e acompanhar os logs sem expor chaves — o log de acesso é desligado quando há caminho
-secreto ou chave por usuário justamente para segredos não irem parar nos logs.
+secreto ou chave por usuário justamente para segredos não irem parar nos logs. A revisão completa,
+os limites conhecidos e o plano de resposta a incidentes estão em
+[docs/seguranca-http.md](docs/seguranca-http.md).
 
 ### Chave de cada usuário (opcional)
 
@@ -364,7 +372,9 @@ passe pela conversa:
 Cuidados que o servidor toma: a chave nunca entra em argumento ou resposta de ferramenta, nem em
 disco, logs ou mensagens de erro; a página não guarda cache, não pode ser embutida em outro site e
 recusa envios de outra origem; cada link aceita 3 tentativas; o log de acesso e o identificador das
-sessões ficam fora dos logs. Sem chave do usuário, vale a chave do ambiente, se houver.
+sessões ficam fora dos logs do processo. O link em si é uma credencial temporária e aparece no
+resultado da ferramenta, então trate-o como senha e não o compartilhe. Sem chave do usuário, vale a
+chave do ambiente, se houver. Detalhes e limites em [docs/seguranca-http.md](docs/seguranca-http.md).
 
 | Variável | Padrão | Uso |
 |---|---|---|

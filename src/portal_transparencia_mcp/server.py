@@ -10,6 +10,7 @@ import inspect
 import json
 import os
 import secrets
+import sys
 import time
 from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
@@ -942,9 +943,14 @@ async def _pagina_chave(request: Request) -> HTMLResponse:
         return _resposta(chave_usuario.pagina(
             "Link inválido ou expirado",
             "<p>Tentativas esgotadas. Peça um link novo com a ferramenta configurar_chave.</p>"), 404)
-    corpo = await request.body()
-    if len(corpo) > 1024:
-        return _resposta(chave_usuario.formulario(token, "Envio grande demais."), 400)
+    partes_corpo: list[bytes] = []
+    tamanho_corpo = 0
+    async for parte in request.stream():
+        tamanho_corpo += len(parte)
+        if tamanho_corpo > 1024:
+            return _resposta(chave_usuario.formulario(token, "Envio grande demais."), 400)
+        partes_corpo.append(parte)
+    corpo = b"".join(partes_corpo)
     chave = (parse_qs(corpo.decode("utf-8", "replace")).get("chave") or [""])[0].strip()
     if not chave_usuario.chave_plausivel(chave):
         return _resposta(chave_usuario.formulario(token, "Isso não parece uma chave da API. Confira e cole de novo."), 400)
@@ -1001,7 +1007,8 @@ def desativar_chave_por_usuario() -> None:
 @mcp.custom_route("/health", methods=["GET"])
 async def saude(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "versao": __version__, "chave_configurada": bool(Config.do_ambiente().chave),
-                         "chave_por_usuario": _cofre is not None})
+                         "chave_por_usuario": _cofre is not None},
+                        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -1028,6 +1035,8 @@ def main(argv: list[str] | None = None) -> None:
     try:
         protecao = servidor_http.Protecao.do_ambiente()
         servidor_http.verificar_exposicao(a.host, protecao)
+        for aviso in protecao.avisos_de_forca():
+            print(f"Aviso: {aviso}", file=sys.stderr)
         if por_usuario:
             ativar_chave_por_usuario(chave_usuario.url_publica_do_ambiente(),
                                      chave_usuario.Cofre(horas=chave_usuario.horas_do_ambiente()))
@@ -1039,6 +1048,10 @@ def main(argv: list[str] | None = None) -> None:
     if hosts:
         seguranca = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
                                               allowed_origins=[f"https://{h}" for h in hosts] + ["https://claude.ai"])
+    aviso_hosts = servidor_http.aviso_hosts_permitidos(a.host, hosts)
+    if aviso_hosts:
+        print(aviso_hosts, file=sys.stderr)
+    servidor_http.instalar_filtro_segredos_log()
     app, caminho = servidor_http.criar_app(mcp, host=a.host, caminho_base=a.path, protecao=protecao,
                                            transport_security=seguranca, com_sessao=por_usuario)
     import sys
