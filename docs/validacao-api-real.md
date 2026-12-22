@@ -1,6 +1,59 @@
 # Validação contra a API real
 
-> **Resultados aguardando a primeira rodada registrada.** Este documento traz a metodologia e a amostra preparadas para a validação. Nenhum resultado contra a API real é afirmado aqui até uma rodada ser executada e o relatório gerado ser publicado no lugar desta versão.
+Rodada executada em 21/12/2026 21:36:44 UTC-03:00 e concluída em 21/12/2026 21:38:44 UTC-03:00, com a versão 0.5.2 do pacote e o catálogo de 133 consultas. Todos os números abaixo foram medidos ou contados pelo script nesta rodada.
+
+## Resumo medido
+
+- Casos planejados e executados: 26.
+- Sucessos: 24 (sendo 1 sem itens em consultas em que a amostra aceitava lista vazia). Sem itens quando a amostra esperava itens: 2. Erros: 0.
+- Taxa de erro por caso: 0,0%.
+- Tentativas HTTP: 28, sendo 0 com status de erro (0,0% das tentativas).
+- Tentativas em consulta restrita: 3.
+- Duração total da rodada: 119,2 segundos, com pausa de 0,5 segundo(s) entre casos.
+- Latência das ferramentas (mínima, mediana, p95 e máxima): 126 ms, 377 ms, 1653 ms e 95348 ms.
+- Latência das tentativas HTTP (mínima, mediana, p95 e máxima): 125 ms, 378 ms, 30031 ms e 30032 ms.
+
+## Verificações específicas
+
+- Órgãos, páginas 1 e 2: paginas_distintas, com 0 registro(s) em comum.
+- Contratos, páginas 1 e 2: paginas_distintas, com 0 registro(s) em comum.
+- Campos de valor em reais encontrados como número: 431; ainda como texto monetário: 0.
+
+## Resultado por caso
+
+| # | Grupo | Consulta | Ferramenta | Endpoint | Resultado | Itens | HTTP | Tentativas | Latência da ferramenta |
+|---:|---|---|---|---|---|---:|---:|---:|---:|
+| 1 | Órgãos | Órgãos SIAFI pela ferramenta dedicada | `listar_orgaos` | `/api-de-dados/orgaos-siafi` | sem_itens | 0 | 200 | 1 | 284 ms |
+| 2 | Órgãos e paginação | Órgãos SIAFI, página 1, pela ferramenta genérica | `consultar_endpoint` | `/api-de-dados/orgaos-siafi` | sucesso | 15 | 200 | 1 | 126 ms |
+| 3 | Órgãos e paginação | Órgãos SIAFI, página 2, pela ferramenta genérica | `consultar_endpoint` | `/api-de-dados/orgaos-siafi` | sucesso | 15 | 200 | 1 | 128 ms |
+| 4 | Despesas | Despesas do Ministério da Saúde em 2026 | `despesas_por_orgao` | `/api-de-dados/despesas/por-orgao` | sucesso | 6 | 200 | 1 | 375 ms |
+| 5 | Contratos e paginação | Contratos do Ministério da Saúde, página 1 | `listar_contratos` | `/api-de-dados/contratos` | sucesso | 15 | 200 | 1 | 977 ms |
+| 6 | Contratos e paginação | Contratos do Ministério da Saúde, página 2 | `listar_contratos` | `/api-de-dados/contratos` | sucesso | 10 | 200 | 1 | 912 ms |
+| 7 | Contratos | Contratos de um fornecedor público conhecido | `contratos_do_fornecedor` | `/api-de-dados/contratos/cpf-cnpj` | sucesso | 15 | 200 | 1 | 374 ms |
+| 8 | Licitações | Licitações do Ministério da Saúde em janeiro de 2026 | `listar_licitacoes` | `/api-de-dados/licitacoes` | sem_itens | 0 | 200 | 1 | 141 ms |
+| 9 | Licitações | Modalidades de licitação pela ferramenta genérica | `consultar_endpoint` | `/api-de-dados/licitacoes/modalidades` | sucesso | 14 | 200 | 1 | 393 ms |
+| 10 | Convênios | Convênios no Espírito Santo em um dia fechado | `listar_convenios` | `/api-de-dados/convenios` | sucesso_sem_itens | 0 | 200 | 1 | 366 ms |
+| 11 | Despesas | Transferências da União para Vitória-ES em outubro de 2026 | `transferencias` | `/api-de-dados/despesas/transferencias` | sucesso | 15 | 200 | 1 | 165 ms |
+| 12 | Despesas | Recursos recebidos por um favorecido público conhecido | `recursos_recebidos` | `/api-de-dados/despesas/recursos-recebidos` | sucesso | 15 | 200 | 1 | 381 ms |
+| 13 | Emendas | Emendas parlamentares de 2026 | `listar_emendas` | `/api-de-dados/emendas` | sucesso | 15 | 200 | 1 | 423 ms |
+| 14 | Emendas | Relação entre emendas e convênios (consulta nova) | `consultar_endpoint` | `/api-de-dados/emendas/convenios` | sucesso | 15 | 200 | 1 | 150 ms |
+| 15 | Emendas | Parcerias de emendas parlamentares (consulta nova) | `consultar_endpoint` | `/api-de-dados/emendas/parcerias` | sucesso | 15 | 200 | 1 | 135 ms |
+| 16 | Emendas | Planos de trabalho das parcerias de emendas (consulta nova) | `consultar_endpoint` | `/api-de-dados/emendas/parcerias/plano-de-trabalho` | sucesso | 15 | 200 | 1 | 1653 ms |
+| 17 | Benefícios | Novo Bolsa Família em Brasília-DF, outubro de 2026 | `beneficios_por_municipio` | `/api-de-dados/novo-bolsa-familia-por-municipio` | sucesso | 1 | 200 | 1 | 378 ms |
+| 18 | Benefícios | Auxílio Reconstrução em Porto Alegre-RS, junho de 2024 (consulta nova) | `beneficios_por_municipio` | `/api-de-dados/auxilio-reconstrucao-por-municipio` | sucesso | 1 | 200 | 1 | 377 ms |
+| 19 | Benefícios | Auxílio Brasil disponibilizado em Vitória-ES, novembro de 2022 (consulta nova) | `consultar_endpoint` | `/api-de-dados/auxilio-brasil-disponibilizado-beneficiario-por-municipio` | sucesso | 15 | 200 | 1 | 434 ms |
+| 20 | Benefícios | BPC em Brasília-DF, outubro de 2026 | `beneficios_por_municipio` | `/api-de-dados/bpc-por-municipio` | sucesso | 1 | 200 | 1 | 353 ms |
+| 21 | Servidores | Servidores civis agregados por órgão | `consultar_endpoint` | `/api-de-dados/servidores/por-orgao` | sucesso | 15 | 200 | 1 | 519 ms |
+| 22 | Viagens | Viagens do Ministério da Saúde em janeiro de 2026 | `listar_viagens` | `/api-de-dados/viagens` | sucesso | 15 | 200 | 1 | 793 ms |
+| 23 | Cartões de pagamento | Cartões de pagamento do Ministério da Saúde, extrato de janeiro de 2026 | `gastos_cartao_pagamento` | `/api-de-dados/cartoes` | sucesso | 15 | 200 | 1 | 388 ms |
+| 24 | Sanções | Registros do CEIS | `listar_sancoes` | `/api-de-dados/ceis` | sucesso | 15 | 200 | 1 | 771 ms |
+| 25 | Pessoas jurídicas | Cadastro de uma pessoa jurídica pública conhecida | `consultar_pessoa_juridica` | `/api-de-dados/pessoa-juridica` | sucesso | 1 | 200 | 1 | 370 ms |
+| 26 | Despesas restritas | Documentos de pagamento de um favorecido público conhecido (API restrita) | `despesas_por_favorecido` | `/api-de-dados/despesas/documentos-por-favorecido` | sucesso | 15 | 200 | 3 | 95348 ms |
+
+## Falhas e pontos de atenção conhecidos
+
+- `orgaos-dedicada` (/api-de-dados/orgaos-siafi): sem_itens, HTTP 200 — a consulta respondeu sem itens para os filtros da amostra.
+- `licitacoes` (/api-de-dados/licitacoes): sem_itens, HTTP 200 — a consulta respondeu sem itens para os filtros da amostra.
 
 ## Metodologia
 
@@ -42,10 +95,6 @@ Para cada caso, o script confere se a ferramenta devolveu itens no formato esper
 | 24 | Sanções | Registros do CEIS | `listar_sancoes` | `/api-de-dados/ceis` | `{"cadastro": "ceis", "pagina": 1}` |
 | 25 | Pessoas jurídicas | Cadastro de uma pessoa jurídica pública conhecida | `consultar_pessoa_juridica` | `/api-de-dados/pessoa-juridica` | `{"cnpj": "00000000000191"}` |
 | 26 | Despesas restritas | Documentos de pagamento de um favorecido público conhecido (API restrita) (restrita) | `despesas_por_favorecido` | `/api-de-dados/despesas/documentos-por-favorecido` | `{"ano": 2026, "codigo_pessoa": "00000000000191", "fase": 3, "pagina": 1}` |
-
-## Resultados
-
-Aguardando a primeira rodada registrada.
 
 ## Como repetir com a própria chave
 

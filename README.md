@@ -8,8 +8,8 @@
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
 > **Versão 0.5.2 (21/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
-> roteiros prontos e testes contra a API real, mas ainda não há validação publicada em uso contínuo
-> nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
+> roteiros prontos e uma rodada de validação contra a API real publicada, mas ainda não há
+> validação em uso contínuo nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
 
 Servidor MCP (Model Context Protocol) em Python para a
@@ -53,16 +53,17 @@ O que já está coberto por testes e rotinas:
   ([execução nº 3](https://github.com/gersonfreire/mcp-portal-transparencia/actions/runs/50522553625)).
 - Conferência semanal do catálogo de 133 consultas contra a documentação oficial (Swagger) da API,
   com abertura de issue quando algo muda.
+- Rodada de validação contra a API real publicada em
+  [docs/validacao-api-real.md](docs/validacao-api-real.md): em 21/12/2026, com a versão 0.5.2,
+  foram 26 casos executados, 24 sucessos e 0 erros (taxa de erro de 0,0%), latência mediana das
+  ferramentas de 377 ms e uma consulta restrita respondida. Dois casos voltaram sem itens para os
+  filtros da amostra e um caso levou 95,3 s com novas tentativas; o relatório traz a tabela
+  completa, os limites observados e as instruções para repetir a rodada com a própria chave.
 
 O que ainda **não** está provado:
 
-- A metodologia e a amostra de uma validação mais ampla contra a API real estão em
-  [docs/validacao-api-real.md](docs/validacao-api-real.md), incluindo uma consulta restrita,
-  mas os resultados ainda aguardam a primeira rodada registrada. Até lá, não há um relatório
-  público consolidado com número de consultas testadas, taxa de erro, latência e limites
-  encontrados.
-- Os testes contra a API real cobrem poucos cenários; eles não equivalem a validar as 133 consultas
-  nem o uso contínuo por várias pessoas ao mesmo tempo.
+- A rodada publicada é uma amostra de 26 casos em um único dia; ela não equivale a validar as
+  133 consultas uma a uma nem o uso contínuo por várias pessoas ao mesmo tempo.
 - Não houve auditoria de segurança independente do modo HTTP. As proteções existentes estão
   descritas em [Proteção do endpoint](#proteção-do-endpoint) e
   [Chave de cada usuário](#chave-de-cada-usuário-opcional); falhas de segurança devem ser relatadas
@@ -444,9 +445,9 @@ exposta a código de terceiros.
 Os testes contra a API real são poucos e conferem formato, não valores: órgãos SIAFI pela
 ferramenta genérica, `buscar_orgao` e o dossiê de um fornecedor. Eles ainda não cobrem as 133
 consultas nem carga com vários usuários. A amostra mais ampla de validação, com uma consulta
-restrita e instruções para repetir com a própria chave, está em
-[docs/validacao-api-real.md](docs/validacao-api-real.md); os resultados aguardam a primeira
-rodada registrada. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação).
+restrita, resultados da rodada de 21/12/2026 e instruções para repetir com a própria chave,
+está em [docs/validacao-api-real.md](docs/validacao-api-real.md). Veja
+[Estado do projeto e validação](#estado-do-projeto-e-validação).
 
 ## Estrutura
 
