@@ -520,7 +520,9 @@ Proteção de Dados (Lei nº 13.709/2018, art. 7º, §§ 3º e 4º):
 - quem roda o servidor e quem faz as consultas responde pelo uso que faz dos dados.
 
 O autor deste código não controla nem guarda os dados consultados; cada instalação usa a própria
-chave da API.
+chave da API. Os termos e limites da API, quem responde pelo quê — quem consulta, quem opera um
+servidor para outras pessoas e o projeto — e o cuidado com dado pessoal público estão em
+[docs/uso-responsavel.md](docs/uso-responsavel.md), com links para as fontes oficiais.
 
 ## Na mídia
 
