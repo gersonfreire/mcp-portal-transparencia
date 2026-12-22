@@ -51,6 +51,8 @@ def url_publica_do_ambiente() -> str:
                 f"{ENV_ATIVAR}=1 exige {ENV_URL_PUBLICA} com o endereço público do servidor em HTTPS, "
                 "por exemplo https://mcp.seudominio.com.br (http só é aceito em 127.0.0.1 para testes)."
             )
+    if partes.username or partes.password:
+        raise ConfiguracaoChaveInvalida(f"{ENV_URL_PUBLICA} não pode conter usuário ou senha embutidos.")
     if partes.path or partes.query or partes.fragment:
         raise ConfiguracaoChaveInvalida(f"{ENV_URL_PUBLICA} deve ter só o esquema e o domínio, sem caminho.")
     return url
