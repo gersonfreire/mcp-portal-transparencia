@@ -88,3 +88,84 @@ def test_indica_proxima_pagina(cliente, gravador):
     res = rodar(cliente.get_paginas("/api-de-dados/orgaos-siafi", {"pagina": 2}, paginas=2))
     assert res["paginas_lidas"] == 2
     assert res["proxima_pagina"] == 4
+
+
+# Caminhos de erro (issue #14): mensagens em português claro, espera e
+# repetição provadas com transporte falso, e a chave nunca vaza na mensagem.
+
+def _cliente_com_esperas(gravador, esperas):
+    async def dormir(segundos):
+        esperas.append(segundos)
+    from portal_transparencia_mcp.ratelimit import LimitadorRequisicoes
+    return PortalCliente(Config(chave="chave-de-teste"), transporte=httpx.MockTransport(gravador),
+                         limitador=LimitadorRequisicoes(fator=1.0, dormir=dormir), dormir=dormir)
+
+
+def test_403_consulta_restrita_sem_autorizacao(gravador):
+    gravador.respostas["/api-de-dados/despesas/documentos-por-favorecido"] = (
+        lambda r: httpx.Response(403, json={"Erro na API": "Sem autorização para API restrita"}))
+    with pytest.raises(ErroPortal) as e:
+        rodar(_cliente_com_esperas(gravador, []).get(
+            "/api-de-dados/despesas/documentos-por-favorecido",
+            {"codigoPessoa": "00000000000191", "ano": 2026, "fase": 3}))
+    assert "recusou a chave" in str(e.value)
+    assert "chave-de-teste" not in str(e.value)
+    assert len(gravador.chamadas) == 1  # 403 não repete
+
+
+def test_401_nao_vaza_chave_mesmo_se_api_ecoar(gravador):
+    gravador.respostas["/api-de-dados/orgaos-siafi"] = (
+        lambda r: httpx.Response(401, json={"Erro na API": "chave chave-de-teste inválida"}))
+    with pytest.raises(ErroPortal) as e:
+        rodar(_cliente_com_esperas(gravador, []).get("/api-de-dados/orgaos-siafi", {}))
+    assert "chave-de-teste" not in str(e.value)
+    assert "***" in str(e.value)
+
+
+def test_429_persistente_espera_e_mensagem_final(gravador):
+    esperas = []
+    gravador.respostas["/api-de-dados/orgaos-siafi"] = (
+        lambda r: httpx.Response(429, headers={"Retry-After": "7"}))
+    with pytest.raises(ErroPortal, match="reduzir o ritmo"):
+        rodar(_cliente_com_esperas(gravador, esperas).get("/api-de-dados/orgaos-siafi", {}))
+    assert len(gravador.chamadas) == 3
+    assert esperas.count(7.0) == 2  # esperou o Retry-After entre as tentativas
+
+
+def test_5xx_repete_e_depois_sucesso(gravador):
+    estado = {"n": 0}
+    def resp(r):
+        estado["n"] += 1
+        return httpx.Response(503, json={"Erro na API": "indisponível"}) if estado["n"] < 3 \
+            else httpx.Response(200, json=[{"ok": True}])
+    gravador.respostas["/api-de-dados/orgaos-siafi"] = resp
+    assert rodar(_cliente_com_esperas(gravador, []).get("/api-de-dados/orgaos-siafi", {})) == [{"ok": True}]
+    assert estado["n"] == 3
+
+
+def test_5xx_persistente_mensagem_em_portugues(gravador):
+    gravador.respostas["/api-de-dados/orgaos-siafi"] = (
+        lambda r: httpx.Response(500, json={"Erro na API": "falha interna chave-de-teste"}))
+    with pytest.raises(ErroPortal) as e:
+        rodar(_cliente_com_esperas(gravador, []).get("/api-de-dados/orgaos-siafi", {}))
+    assert "está com erro (HTTP 500)" in str(e.value)
+    assert "chave-de-teste" not in str(e.value)
+    assert len(gravador.chamadas) == 3
+
+
+def test_timeout_repete_e_mensagem_final(gravador):
+    def resp(r):
+        raise httpx.ConnectTimeout("tempo esgotado", request=r)
+    gravador.respostas["/api-de-dados/orgaos-siafi"] = resp
+    with pytest.raises(ErroPortal, match="Não consegui falar com a API"):
+        rodar(_cliente_com_esperas(gravador, []).get("/api-de-dados/orgaos-siafi", {}))
+    assert len(gravador.chamadas) == 3
+
+
+def test_formato_mudado_falha_visivelmente():
+    # Regressão de formato: se um campo esperado sumir, a conferência falha
+    # em vez de aceitar a resposta em silêncio.
+    from .test_api_real import _exigir_campos
+    _exigir_campos({"codigo": "1", "descricao": "x"}, ("codigo", "descricao"))
+    with pytest.raises(AssertionError, match="campo esperado ausente: descricao"):
+        _exigir_campos({"codigo": "1"}, ("codigo", "descricao"))
