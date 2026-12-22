@@ -535,8 +535,8 @@ servidor para outras pessoas e o projeto — e o cuidado com dado pessoal públi
 
 ## Contribuindo
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Falhas de
-segurança: [SECURITY.md](SECURITY.md). Histórico de versões: [CHANGELOG.md](CHANGELOG.md). Próximos
+Veja [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Suporte e
+continuidade do projeto: [SUPPORT.md](SUPPORT.md). Falhas de segurança: [SECURITY.md](SECURITY.md). Histórico de versões: [CHANGELOG.md](CHANGELOG.md). Próximos
 passos: [ROADMAP.md](ROADMAP.md).
 
 ## Licença
