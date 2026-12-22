@@ -1,0 +1,1167 @@
+{
+  "inicio": "2026-12-21T21:36:44-03:00",
+  "fim": "2026-12-21T21:38:44-03:00",
+  "duracao_segundos": 119.2,
+  "versao_pacote": "0.5.2",
+  "consultas_no_catalogo": 133,
+  "casos_planejados": 26,
+  "casos_executados": 26,
+  "sucessos": 24,
+  "sucessos_sem_itens": 1,
+  "sem_itens_esperados": 2,
+  "erros": 0,
+  "taxa_erro_casos_percentual": 0.0,
+  "tentativas_http": 28,
+  "tentativas_http_com_erro": 0,
+  "taxa_erro_tentativas_http_percentual": 0.0,
+  "tentativas_restritas": 3,
+  "pausa_entre_casos_segundos": 0.5,
+  "limites_oficiais_por_minuto": {
+    "diurno_06h_23h59": 400,
+    "noturno_00h_05h59": 700,
+    "apis_restritas": 180
+  },
+  "latencia_ferramentas": {
+    "minima_ms": 126.0,
+    "mediana_ms": 377.1,
+    "p95_ms": 1652.8,
+    "maxima_ms": 95347.6
+  },
+  "latencia_tentativas_http": {
+    "minima_ms": 124.7,
+    "mediana_ms": 377.9,
+    "p95_ms": 30031.0,
+    "maxima_ms": 30032.2
+  },
+  "verificacoes": {
+    "orgaos_paginas_1_e_2": {
+      "resultado": "paginas_distintas",
+      "registros_comuns": 0
+    },
+    "contratos_paginas_1_e_2": {
+      "resultado": "paginas_distintas",
+      "registros_comuns": 0
+    },
+    "valores_em_reais_numericos": 431,
+    "valores_em_reais_texto": 0
+  },
+  "casos": [
+    {
+      "id": "orgaos-dedicada",
+      "grupo": "Órgãos",
+      "descricao": "Órgãos SIAFI pela ferramenta dedicada",
+      "ferramenta": "listar_orgaos",
+      "endpoint": "/api-de-dados/orgaos-siafi",
+      "parametros": {
+        "sistema": "siafi",
+        "descricao": "saúde",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sem_itens",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/orgaos-siafi",
+          "status_http": 200,
+          "latencia_ms": 280.1,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 284.4,
+      "quantidade_itens": 0,
+      "campos_primeiro_item": [],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "orgaos-generica-pagina-1",
+      "grupo": "Órgãos e paginação",
+      "descricao": "Órgãos SIAFI, página 1, pela ferramenta genérica",
+      "ferramenta": "consultar_endpoint",
+      "endpoint": "/api-de-dados/orgaos-siafi",
+      "parametros": {
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/orgaos-siafi",
+          "status_http": 200,
+          "latencia_ms": 124.7,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 126.0,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "codigo",
+        "descricao"
+      ],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "orgaos-generica-pagina-2",
+      "grupo": "Órgãos e paginação",
+      "descricao": "Órgãos SIAFI, página 2, pela ferramenta genérica",
+      "ferramenta": "consultar_endpoint",
+      "endpoint": "/api-de-dados/orgaos-siafi",
+      "parametros": {
+        "pagina": 2
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/orgaos-siafi",
+          "status_http": 200,
+          "latencia_ms": 126.6,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 127.6,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "codigo",
+        "descricao"
+      ],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "despesas-por-orgao",
+      "grupo": "Despesas",
+      "descricao": "Despesas do Ministério da Saúde em 2026",
+      "ferramenta": "despesas_por_orgao",
+      "endpoint": "/api-de-dados/despesas/por-orgao",
+      "parametros": {
+        "ano": 2026,
+        "orgao_superior": "36000",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/despesas/por-orgao",
+          "status_http": 200,
+          "latencia_ms": 374.0,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 375.2,
+      "quantidade_itens": 6,
+      "campos_primeiro_item": [
+        "ano",
+        "codigoOrgao",
+        "codigoOrgaoSuperior",
+        "empenhado",
+        "liquidado",
+        "orgao",
+        "orgaoSuperior",
+        "pago"
+      ],
+      "valores_em_reais_numericos": 18,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "contratos-pagina-1",
+      "grupo": "Contratos e paginação",
+      "descricao": "Contratos do Ministério da Saúde, página 1",
+      "ferramenta": "listar_contratos",
+      "endpoint": "/api-de-dados/contratos",
+      "parametros": {
+        "codigo_orgao": "36000",
+        "data_inicial": "01/01/2026",
+        "data_final": "31/01/2026",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/contratos",
+          "status_http": 200,
+          "latencia_ms": 973.2,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 976.7,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "compra",
+        "dataAssinatura",
+        "dataFimVigencia",
+        "dataInicioVigencia",
+        "dataPublicacaoDOU",
+        "fornecedor",
+        "fundamentoLegal",
+        "id",
+        "modalidadeCompra",
+        "numero",
+        "numeroProcesso",
+        "objeto",
+        "situacaoContrato",
+        "unidadeGestora",
+        "unidadeGestoraCompras",
+        "valorFinalCompra",
+        "valorInicialCompra"
+      ],
+      "valores_em_reais_numericos": 30,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "contratos-pagina-2",
+      "grupo": "Contratos e paginação",
+      "descricao": "Contratos do Ministério da Saúde, página 2",
+      "ferramenta": "listar_contratos",
+      "endpoint": "/api-de-dados/contratos",
+      "parametros": {
+        "codigo_orgao": "36000",
+        "data_inicial": "01/01/2026",
+        "data_final": "31/01/2026",
+        "pagina": 2
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/contratos",
+          "status_http": 200,
+          "latencia_ms": 909.5,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 912.1,
+      "quantidade_itens": 10,
+      "campos_primeiro_item": [
+        "compra",
+        "dataAssinatura",
+        "dataFimVigencia",
+        "dataInicioVigencia",
+        "dataPublicacaoDOU",
+        "fornecedor",
+        "fundamentoLegal",
+        "id",
+        "modalidadeCompra",
+        "numero",
+        "numeroProcesso",
+        "objeto",
+        "situacaoContrato",
+        "unidadeGestora",
+        "unidadeGestoraCompras",
+        "valorFinalCompra",
+        "valorInicialCompra"
+      ],
+      "valores_em_reais_numericos": 20,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "contratos-fornecedor",
+      "grupo": "Contratos",
+      "descricao": "Contratos de um fornecedor público conhecido",
+      "ferramenta": "contratos_do_fornecedor",
+      "endpoint": "/api-de-dados/contratos/cpf-cnpj",
+      "parametros": {
+        "cpf_cnpj": "00000000000191",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/contratos/cpf-cnpj",
+          "status_http": 200,
+          "latencia_ms": 370.9,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 374.2,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "compra",
+        "dataAssinatura",
+        "dataFimVigencia",
+        "dataInicioVigencia",
+        "dataPublicacaoDOU",
+        "fornecedor",
+        "fundamentoLegal",
+        "id",
+        "modalidadeCompra",
+        "numero",
+        "numeroProcesso",
+        "objeto",
+        "situacaoContrato",
+        "unidadeGestora",
+        "unidadeGestoraCompras",
+        "valorFinalCompra",
+        "valorInicialCompra"
+      ],
+      "valores_em_reais_numericos": 30,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "licitacoes",
+      "grupo": "Licitações",
+      "descricao": "Licitações do Ministério da Saúde em janeiro de 2026",
+      "ferramenta": "listar_licitacoes",
+      "endpoint": "/api-de-dados/licitacoes",
+      "parametros": {
+        "codigo_orgao": "36000",
+        "data_inicial": "01/01/2026",
+        "data_final": "31/01/2026",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sem_itens",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/licitacoes",
+          "status_http": 200,
+          "latencia_ms": 140.1,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 141.1,
+      "quantidade_itens": 0,
+      "campos_primeiro_item": [],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "licitacoes-modalidades",
+      "grupo": "Licitações",
+      "descricao": "Modalidades de licitação pela ferramenta genérica",
+      "ferramenta": "consultar_endpoint",
+      "endpoint": "/api-de-dados/licitacoes/modalidades",
+      "parametros": {},
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/licitacoes/modalidades",
+          "status_http": 200,
+          "latencia_ms": 392.2,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 393.3,
+      "quantidade_itens": 14,
+      "campos_primeiro_item": [
+        "codigo",
+        "descricao"
+      ],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "convenios",
+      "grupo": "Convênios",
+      "descricao": "Convênios no Espírito Santo em um dia fechado",
+      "ferramenta": "listar_convenios",
+      "endpoint": "/api-de-dados/convenios",
+      "parametros": {
+        "data_inicial": "02/01/2026",
+        "data_final": "02/01/2026",
+        "uf": "ES",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso_sem_itens",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/convenios",
+          "status_http": 200,
+          "latencia_ms": 364.4,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 365.5,
+      "quantidade_itens": 0,
+      "campos_primeiro_item": [],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "transferencias",
+      "grupo": "Despesas",
+      "descricao": "Transferências da União para Vitória-ES em outubro de 2026",
+      "ferramenta": "transferencias",
+      "endpoint": "/api-de-dados/despesas/transferencias",
+      "parametros": {
+        "mes_ano": "202610",
+        "codigo_ibge": "3205309",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/despesas/transferencias",
+          "status_http": 200,
+          "latencia_ms": 162.4,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 164.7,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "acao",
+        "elementoDespesa",
+        "favorecido",
+        "funcao",
+        "grupoDespesa",
+        "id",
+        "mesAno",
+        "modalidadeAplicacaoDespesa",
+        "orgao",
+        "programa",
+        "tipoFavorecido",
+        "tipoTransferencia",
+        "valor"
+      ],
+      "valores_em_reais_numericos": 15,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "recursos-recebidos",
+      "grupo": "Despesas",
+      "descricao": "Recursos recebidos por um favorecido público conhecido",
+      "ferramenta": "recursos_recebidos",
+      "endpoint": "/api-de-dados/despesas/recursos-recebidos",
+      "parametros": {
+        "mes_inicio": "01/2026",
+        "mes_fim": "10/2026",
+        "codigo_favorecido": "00000000000191",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/despesas/recursos-recebidos",
+          "status_http": 200,
+          "latencia_ms": 379.4,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 381.2,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "anoMes",
+        "codigoOrgao",
+        "codigoOrgaoSuperior",
+        "codigoPessoa",
+        "codigoUG",
+        "municipioPessoa",
+        "nomeOrgao",
+        "nomeOrgaoSuperior",
+        "nomePessoa",
+        "nomeUG",
+        "siglaUFPessoa",
+        "tipoPessoa",
+        "valor"
+      ],
+      "valores_em_reais_numericos": 15,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "emendas",
+      "grupo": "Emendas",
+      "descricao": "Emendas parlamentares de 2026",
+      "ferramenta": "listar_emendas",
+      "endpoint": "/api-de-dados/emendas",
+      "parametros": {
+        "ano": 2026,
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/emendas",
+          "status_http": 200,
+          "latencia_ms": 421.5,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 423.2,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "ano",
+        "autor",
+        "codigoEmenda",
+        "funcao",
+        "localidadeDoGasto",
+        "nomeAutor",
+        "numeroEmenda",
+        "subfuncao",
+        "tipoAutor",
+        "tipoEmenda",
+        "ufAutor",
+        "valorEmpenhado",
+        "valorLiquidado",
+        "valorPago",
+        "valorRestoCancelado",
+        "valorRestoInscrito",
+        "valorRestoPago"
+      ],
+      "valores_em_reais_numericos": 90,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "emendas-convenios",
+      "grupo": "Emendas",
+      "descricao": "Relação entre emendas e convênios (consulta nova)",
+      "ferramenta": "consultar_endpoint",
+      "endpoint": "/api-de-dados/emendas/convenios",
+      "parametros": {
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": true,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/emendas/convenios",
+          "status_http": 200,
+          "latencia_ms": 148.6,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 150.5,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "codigoEmenda",
+        "convenente",
+        "dataPublicacaoConvenio",
+        "funcao",
+        "id",
+        "localidadeGasto",
+        "numConvenio",
+        "numConvenioOriginal",
+        "objetoConvenio",
+        "subfuncao",
+        "tipoEmenda",
+        "valorConvenio"
+      ],
+      "valores_em_reais_numericos": 15,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "emendas-parcerias",
+      "grupo": "Emendas",
+      "descricao": "Parcerias de emendas parlamentares (consulta nova)",
+      "ferramenta": "consultar_endpoint",
+      "endpoint": "/api-de-dados/emendas/parcerias",
+      "parametros": {
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": true,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/emendas/parcerias",
+          "status_http": 200,
+          "latencia_ms": 133.4,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 135.2,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "autorEmenda",
+        "beneficiario",
+        "cnpjBeneficiario",
+        "cnpjEnteRepassador",
+        "codigoEmenda",
+        "codigoParceria",
+        "enteRepassador",
+        "fimPeriodoExecucao",
+        "id",
+        "inicioPeriodoExecucao",
+        "municipio",
+        "objeto",
+        "situacaoParceria",
+        "uf",
+        "valorParceriaEmenda",
+        "valorTotalParceria"
+      ],
+      "valores_em_reais_numericos": 30,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "emendas-plano-trabalho",
+      "grupo": "Emendas",
+      "descricao": "Planos de trabalho das parcerias de emendas (consulta nova)",
+      "ferramenta": "consultar_endpoint",
+      "endpoint": "/api-de-dados/emendas/parcerias/plano-de-trabalho",
+      "parametros": {
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": true,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/emendas/parcerias/plano-de-trabalho",
+          "status_http": 200,
+          "latencia_ms": 1650.9,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 1652.8,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "beneficiario",
+        "cnpjBeneficiario",
+        "cnpjEnteRepassador",
+        "codigoParceria",
+        "enteRepassador",
+        "etapa",
+        "fimPeriodoExecucaoEtapa",
+        "id",
+        "idParceria",
+        "inicioPeriodoExecucaoEtapa",
+        "item",
+        "meta",
+        "municipio",
+        "objeto",
+        "situacaoParceria",
+        "uf",
+        "valorItem"
+      ],
+      "valores_em_reais_numericos": 15,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "novo-bolsa-familia",
+      "grupo": "Benefícios",
+      "descricao": "Novo Bolsa Família em Brasília-DF, outubro de 2026",
+      "ferramenta": "beneficios_por_municipio",
+      "endpoint": "/api-de-dados/novo-bolsa-familia-por-municipio",
+      "parametros": {
+        "programa": "novo-bolsa-familia",
+        "mes_ano": "202610",
+        "codigo_ibge": "5300108"
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/novo-bolsa-familia-por-municipio",
+          "status_http": 200,
+          "latencia_ms": 376.5,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 377.5,
+      "quantidade_itens": 1,
+      "campos_primeiro_item": [
+        "dataReferencia",
+        "id",
+        "municipio",
+        "quantidadeBeneficiados",
+        "tipo",
+        "valor"
+      ],
+      "valores_em_reais_numericos": 1,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "auxilio-reconstrucao",
+      "grupo": "Benefícios",
+      "descricao": "Auxílio Reconstrução em Porto Alegre-RS, junho de 2024 (consulta nova)",
+      "ferramenta": "beneficios_por_municipio",
+      "endpoint": "/api-de-dados/auxilio-reconstrucao-por-municipio",
+      "parametros": {
+        "programa": "auxilio-reconstrucao",
+        "mes_ano": "202406",
+        "codigo_ibge": "4314902"
+      },
+      "restrito": false,
+      "novo_no_catalogo": true,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/auxilio-reconstrucao-por-municipio",
+          "status_http": 200,
+          "latencia_ms": 375.7,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 376.7,
+      "quantidade_itens": 1,
+      "campos_primeiro_item": [
+        "dataReferencia",
+        "id",
+        "municipio",
+        "quantidadeBeneficiados",
+        "tipo",
+        "valor"
+      ],
+      "valores_em_reais_numericos": 1,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "auxilio-brasil-disponibilizado",
+      "grupo": "Benefícios",
+      "descricao": "Auxílio Brasil disponibilizado em Vitória-ES, novembro de 2022 (consulta nova)",
+      "ferramenta": "consultar_endpoint",
+      "endpoint": "/api-de-dados/auxilio-brasil-disponibilizado-beneficiario-por-municipio",
+      "parametros": {
+        "mesAno": 202211,
+        "codigoIbge": "3205309",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": true,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/auxilio-brasil-disponibilizado-beneficiario-por-municipio",
+          "status_http": 200,
+          "latencia_ms": 432.6,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 434.4,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "beneficiarioAuxilioBrasil",
+        "dataMesCompetencia",
+        "dataMesReferencia",
+        "id",
+        "municipio",
+        "valorParcela"
+      ],
+      "valores_em_reais_numericos": 15,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "bpc",
+      "grupo": "Benefícios",
+      "descricao": "BPC em Brasília-DF, outubro de 2026",
+      "ferramenta": "beneficios_por_municipio",
+      "endpoint": "/api-de-dados/bpc-por-municipio",
+      "parametros": {
+        "programa": "bpc",
+        "mes_ano": "202610",
+        "codigo_ibge": "5300108"
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/bpc-por-municipio",
+          "status_http": 200,
+          "latencia_ms": 352.0,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 353.1,
+      "quantidade_itens": 1,
+      "campos_primeiro_item": [
+        "dataReferencia",
+        "id",
+        "municipio",
+        "quantidadeBeneficiados",
+        "tipo",
+        "valor"
+      ],
+      "valores_em_reais_numericos": 1,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "servidores-por-orgao",
+      "grupo": "Servidores",
+      "descricao": "Servidores civis agregados por órgão",
+      "ferramenta": "consultar_endpoint",
+      "endpoint": "/api-de-dados/servidores/por-orgao",
+      "parametros": {
+        "tipoServidor": 1,
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/servidores/por-orgao",
+          "status_http": 200,
+          "latencia_ms": 517.3,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 519.1,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "codOrgaoExercicioSiape",
+        "codOrgaoSuperiorExercicioSiape",
+        "descSituacao",
+        "descTipoServidor",
+        "descTipoVinculo",
+        "licenca",
+        "nomOrgaoExercicioSiape",
+        "nomOrgaoSuperiorExercicioSiape",
+        "qntPessoas",
+        "qntVinculos",
+        "skSituacao",
+        "skTipoServidor",
+        "skTipoVinculo"
+      ],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "viagens",
+      "grupo": "Viagens",
+      "descricao": "Viagens do Ministério da Saúde em janeiro de 2026",
+      "ferramenta": "listar_viagens",
+      "endpoint": "/api-de-dados/viagens",
+      "parametros": {
+        "codigo_orgao": "36000",
+        "data_ida_de": "01/01/2026",
+        "data_ida_ate": "31/01/2026",
+        "data_retorno_de": "01/01/2026",
+        "data_retorno_ate": "31/01/2026",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/viagens",
+          "status_http": 200,
+          "latencia_ms": 789.8,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 793.2,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "beneficiario",
+        "cargo",
+        "dataFimAfastamento",
+        "dataInicioAfastamento",
+        "funcao",
+        "id",
+        "orgao",
+        "orgaoPagamento",
+        "situacao",
+        "tipoViagem",
+        "unidadeGestoraResponsavel",
+        "valorMulta",
+        "valorTotalDevolucao",
+        "valorTotalDiarias",
+        "valorTotalPassagem",
+        "valorTotalRestituicao",
+        "valorTotalTaxaAgenciamento",
+        "valorTotalViagem",
+        "viagem"
+      ],
+      "valores_em_reais_numericos": 105,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "cartoes",
+      "grupo": "Cartões de pagamento",
+      "descricao": "Cartões de pagamento do Ministério da Saúde, extrato de janeiro de 2026",
+      "ferramenta": "gastos_cartao_pagamento",
+      "endpoint": "/api-de-dados/cartoes",
+      "parametros": {
+        "mes_extrato_inicio": "01/2026",
+        "mes_extrato_fim": "01/2026",
+        "codigo_orgao": "36000",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/cartoes",
+          "status_http": 200,
+          "latencia_ms": 385.8,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 388.3,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "dataTransacao",
+        "estabelecimento",
+        "id",
+        "mesExtrato",
+        "portador",
+        "tipoCartao",
+        "unidadeGestora",
+        "valorTransacao"
+      ],
+      "valores_em_reais_numericos": 15,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "sancoes-ceis",
+      "grupo": "Sanções",
+      "descricao": "Registros do CEIS",
+      "ferramenta": "listar_sancoes",
+      "endpoint": "/api-de-dados/ceis",
+      "parametros": {
+        "cadastro": "ceis",
+        "pagina": 1
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/ceis",
+          "status_http": 200,
+          "latencia_ms": 767.2,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 770.7,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "abrangenciaDefinidaDecisaoJudicial",
+        "dataFimSancao",
+        "dataInicioSancao",
+        "dataOrigemInformacao",
+        "dataPublicacaoSancao",
+        "dataReferencia",
+        "dataTransitadoJulgado",
+        "detalhamentoPublicacao",
+        "fonteSancao",
+        "fundamentacao",
+        "id",
+        "informacoesAdicionaisDoOrgaoSancionador",
+        "linkPublicacao",
+        "numeroProcesso",
+        "orgaoSancionador",
+        "pessoa",
+        "sancionado",
+        "textoPublicacao",
+        "tipoSancao"
+      ],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "pessoa-juridica",
+      "grupo": "Pessoas jurídicas",
+      "descricao": "Cadastro de uma pessoa jurídica pública conhecida",
+      "ferramenta": "consultar_pessoa_juridica",
+      "endpoint": "/api-de-dados/pessoa-juridica",
+      "parametros": {
+        "cnpj": "00000000000191"
+      },
+      "restrito": false,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/pessoa-juridica",
+          "status_http": 200,
+          "latencia_ms": 369.3,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 370.4,
+      "quantidade_itens": 1,
+      "campos_primeiro_item": [
+        "beneficiadoRenunciaFiscal",
+        "cnpj",
+        "convenios",
+        "emitiuNFe",
+        "favorecidoDespesas",
+        "favorecidoTransferencias",
+        "habilitadoRenunciaFiscal",
+        "isentoImuneRenunciaFiscal",
+        "nomeFantasia",
+        "participanteLicitacao",
+        "possuiContratacao",
+        "razaoSocial",
+        "sancionadoCEAF",
+        "sancionadoCEIS",
+        "sancionadoCEPIM",
+        "sancionadoCNEP"
+      ],
+      "valores_em_reais_numericos": 0,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    },
+    {
+      "id": "despesas-favorecido-restrita",
+      "grupo": "Despesas restritas",
+      "descricao": "Documentos de pagamento de um favorecido público conhecido (API restrita)",
+      "ferramenta": "despesas_por_favorecido",
+      "endpoint": "/api-de-dados/despesas/documentos-por-favorecido",
+      "parametros": {
+        "codigo_pessoa": "00000000000191",
+        "ano": 2026,
+        "fase": 3,
+        "pagina": 1
+      },
+      "restrito": true,
+      "novo_no_catalogo": false,
+      "resultado": "sucesso",
+      "status_http": 200,
+      "tentativas_http": [
+        {
+          "caminho": "/api-de-dados/despesas/documentos-por-favorecido",
+          "status_http": null,
+          "latencia_ms": 30031.0,
+          "erro_tipo": "ReadTimeout"
+        },
+        {
+          "caminho": "/api-de-dados/despesas/documentos-por-favorecido",
+          "status_http": null,
+          "latencia_ms": 30032.2,
+          "erro_tipo": "ReadTimeout"
+        },
+        {
+          "caminho": "/api-de-dados/despesas/documentos-por-favorecido",
+          "status_http": 200,
+          "latencia_ms": 29274.4,
+          "erro_tipo": null
+        }
+      ],
+      "latencia_ferramenta_ms": 95347.6,
+      "quantidade_itens": 15,
+      "campos_primeiro_item": [
+        "acao",
+        "autor",
+        "categoria",
+        "codigoFavorecido",
+        "codigoOrgao",
+        "codigoOrgaoSuperior",
+        "codigoUg",
+        "codigoUo",
+        "data",
+        "documento",
+        "documentoResumido",
+        "elemento",
+        "especie",
+        "fase",
+        "favorecido",
+        "favorecidoIntermediario",
+        "favorecidoListaFaturas",
+        "funcao",
+        "grupo",
+        "localizadorGasto",
+        "modalidade",
+        "nomeFavorecido",
+        "numeroProcesso",
+        "observacao",
+        "orgao",
+        "orgaoSuperior",
+        "planoOrcamentario",
+        "programa",
+        "subTitulo",
+        "subfuncao",
+        "ufFavorecido",
+        "ug",
+        "uo",
+        "valor"
+      ],
+      "valores_em_reais_numericos": 15,
+      "valores_em_reais_texto": 0,
+      "problemas_formato": [],
+      "erro": null
+    }
+  ]
+}
