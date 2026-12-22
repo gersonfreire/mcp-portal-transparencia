@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import datetime as dt
 import hashlib
 import json
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
+from zoneinfo import ZoneInfo
 
 try:  # o SDK mcp 2.x traz o httpx2; o httpx clássico também serve
     import httpx2 as httpx
@@ -24,6 +26,58 @@ USER_AGENT = "mcp-portal-transparencia/0.1"
 # Quando vazia, vale a chave da variável de ambiente.
 chave_da_sessao: contextvars.ContextVar[str | None] = contextvars.ContextVar("chave_da_sessao", default=None)
 MAX_LIMITADORES = 1000
+
+# Trilha de auditoria da chamada de ferramenta em andamento: cada consulta feita à API
+# (endpoint, parâmetros sem a chave, hora e resultado) é anotada aqui para virar o bloco
+# "fonte" da resposta. Fora de uma chamada de ferramenta fica None e nada é anotado.
+trilha_da_consulta: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
+    "trilha_da_consulta", default=None
+)
+FUSO = ZoneInfo("America/Sao_Paulo")
+DOCUMENTACAO = "https://portaldatransparencia.gov.br/api-de-dados"
+
+
+def _anotar(entrada: dict[str, Any]) -> None:
+    trilha = trilha_da_consulta.get()
+    if trilha is not None:
+        trilha.append(entrada)
+
+
+def montar_fonte(trilha: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Monta o bloco "fonte" da resposta a partir das consultas anotadas.
+
+    Páginas seguidas da mesma consulta viram uma entrada só, com a página inicial,
+    quantas páginas foram lidas e o total de registros delas.
+    """
+    if not trilha:
+        return None
+    consultas: list[dict[str, Any]] = []
+    for entrada in trilha:
+        anterior = consultas[-1] if consultas else None
+        mesma = (
+            anterior is not None
+            and anterior["consulta"] == entrada["consulta"]
+            and anterior["resultado"] == entrada["resultado"] == "ok"
+            and {k: v for k, v in anterior["parametros"].items() if k != "pagina"}
+            == {k: v for k, v in entrada["parametros"].items() if k != "pagina"}
+            and "pagina" in entrada["parametros"]
+        )
+        if mesma:
+            anterior.setdefault("pagina_inicial", anterior["parametros"].pop("pagina", 1))
+            anterior["paginas_lidas"] = anterior.get("paginas_lidas", 1) + 1
+            if "registros" in entrada:
+                anterior["registros"] = anterior.get("registros", 0) + entrada["registros"]
+            continue
+        consultas.append(dict(entrada, parametros=dict(entrada["parametros"])))
+    fonte: dict[str, Any] = {
+        "api": "API de Dados do Portal da Transparência (CGU)",
+        "documentacao": DOCUMENTACAO,
+        "consultas": consultas,
+    }
+    falhas = sum(1 for c in consultas if c["resultado"] == "erro")
+    if falhas:
+        fonte["falhas"] = falhas
+    return fonte
 
 
 class ErroPortal(Exception):
@@ -145,8 +199,31 @@ class PortalCliente:
         return ep, url, query
 
     async def get(self, caminho: str, parametros: dict[str, Any] | None = None) -> Any:
-        """Faz uma chamada GET validada, respeitando os limites e tentando de novo em falhas passageiras."""
+        """Faz uma chamada GET validada, respeitando os limites e tentando de novo em falhas passageiras.
+
+        Anota a consulta na trilha de auditoria (sem a chave, que vai só no cabeçalho),
+        tenha ela dado certo ou errado, para a resposta poder citar a fonte.
+        """
         ep, url, query = self.preparar(caminho, parametros)
+        _, valores_caminho = catalogo.resolver(caminho)
+        parametros_fonte = {**valores_caminho, **query}
+        entrada: dict[str, Any] = {
+            "consulta": ep.caminho,
+            "parametros": parametros_fonte,
+            "url": self.config.base_url + url + (f"?{urlencode(query)}" if query else ""),
+            "consultado_em": dt.datetime.now(FUSO).isoformat(timespec="seconds"),
+        }
+        try:
+            dados = await self._executar(ep, url, query)
+        except ErroPortal as exc:
+            _anotar({**entrada, "resultado": "erro", "erro": str(exc)})
+            raise
+        if isinstance(dados, list):
+            entrada["registros"] = len(dados)
+        _anotar({**entrada, "resultado": "ok"})
+        return dados
+
+    async def _executar(self, ep: catalogo.Endpoint, url: str, query: dict[str, Any]) -> Any:
         chave_usuario = chave_da_sessao.get()
         chave = chave_usuario or self.config.chave
         if not chave:

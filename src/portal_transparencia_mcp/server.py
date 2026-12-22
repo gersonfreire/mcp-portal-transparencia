@@ -25,7 +25,15 @@ from starlette.responses import HTMLResponse, JSONResponse
 
 from . import __version__, catalogo, chave_usuario, roteiros, valores
 from . import formatos as fmt
-from .cliente import ChaveAusente, ChaveRecusada, ErroPortal, PortalCliente, chave_da_sessao
+from .cliente import (
+    ChaveAusente,
+    ChaveRecusada,
+    ErroPortal,
+    PortalCliente,
+    chave_da_sessao,
+    montar_fonte,
+    trilha_da_consulta,
+)
 from .config import ENV_CHAVE, Config
 
 INSTRUCOES = """\
@@ -43,6 +51,9 @@ Como usar:
 - Valores em reais que a API manda como texto ("1.234,56") voltam como número. Listas trazem
   "totais" com a soma dos campos de valor dos itens retornados (não do total da consulta). Para
   somas por fornecedor, órgão etc., use resumir_consulta.
+- Toda resposta de consulta traz o bloco "fonte": as consultas feitas à API (endpoint,
+  parâmetros, URL, data/hora e registros), incluindo as que falharam numa ferramenta que junta
+  várias. Cite a fonte a partir dele ao apresentar um número.
 - Para achar o código de um órgão pelo nome, use buscar_orgao.
 - Os dados são públicos, mas incluem dados pessoais (servidores, beneficiários). Use só para a
   finalidade pedida pelo usuário.
@@ -140,8 +151,14 @@ def ferramenta(func):
     @functools.wraps(func)
     async def envolvida(*args, ctx: Context | None = None, **kwargs):
         marca = chave_da_sessao.set(_cofre.chave(_sessao(ctx)) if _cofre else None)
+        trilha: list[dict[str, Any]] = []
+        marca_trilha = trilha_da_consulta.set(trilha)
         try:
-            return _limitar(_pos_processar(await func(*args, **kwargs)))
+            res = await func(*args, **kwargs)
+            fonte = montar_fonte(trilha)
+            if fonte and isinstance(res, dict):
+                res["fonte"] = fonte
+            return _limitar(_pos_processar(res))
         except ChaveAusente as exc:
             dica = (" Ou use a ferramenta configurar_chave para informar a sua chave sem colá-la na conversa."
                     if _cofre else "")
@@ -149,6 +166,7 @@ def ferramenta(func):
         except ErroPortal as exc:
             raise ToolError(str(exc)) from None
         finally:
+            trilha_da_consulta.reset(marca_trilha)
             chave_da_sessao.reset(marca)
 
     assinatura = inspect.signature(func, eval_str=True)
