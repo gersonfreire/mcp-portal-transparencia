@@ -25,6 +25,9 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   dinheiro federal no município.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
 - Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
+- Cada resposta de consulta traz o bloco `fonte`: as consultas feitas à API (endpoint,
+  parâmetros, URL, data/hora e registros), incluindo as que falharam — dá para citar e repetir
+  a consulta fora do servidor.
 - Transportes `stdio` (Claude Desktop, Claude Code) e HTTP `streamable-http` (conector personalizado).
 - Respeita os limites de requisição do Portal, junta páginas e devolve erros em português claro.
 - Por padrão, a chave da API vem de variável de ambiente e nada é gravado em disco.
@@ -151,6 +154,15 @@ Valores: campos de dinheiro (`valor`, `empenhado`, `pago`, `remuneracao...` etc.
 texto no formato brasileiro são convertidos para número. Cada lista traz `totais` com a soma desses
 campos nos itens devolvidos (não no total da consulta, quando há mais páginas). Para receber o texto
 original, defina `PORTAL_TRANSPARENCIA_VALORES_NUMERICOS=0`.
+
+Fonte: toda resposta de consulta traz o bloco `fonte`, com o link da documentação oficial da API e
+a lista das consultas feitas para montar aquela resposta — endpoint, parâmetros (nunca a chave, que
+vai só no cabeçalho), URL completa, data/hora e quantos registros cada uma devolveu. Páginas
+seguidas da mesma consulta viram uma entrada só, com a página inicial e quantas foram lidas. Nas
+ferramentas que juntam várias consultas, como o dossiê de fornecedor e a verificação de sanções, as
+que falharam aparecem na lista com o erro, e o bloco traz o total em `falhas`: falha parcial não
+fica escondida. Com o que o bloco informa dá para repetir a consulta fora do servidor, com a
+própria chave.
 
 ## 1. Obter a chave da API (gratuita)
 
