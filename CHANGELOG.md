@@ -7,6 +7,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.7.0] - 2026-12-22
+
+### Adicionado
+
+- Exportação de relatório em Markdown e CSV: parâmetro `formato` em 17 ferramentas de
+  lista, com fonte e parâmetros dentro do relatório e aviso quando a exportação é
+  parcial (próxima página presente ou corte pelo limite de tamanho da resposta). O
+  padrão continua JSON, sem mudança nas respostas atuais, e a chave de API nunca aparece
+  no conteúdo exportado.
+
 ## [0.6.0] - 2026-12-22
 
 ### Adicionado
@@ -204,7 +214,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.6.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.5...v0.6.0
 [0.5.5]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.3...v0.5.4

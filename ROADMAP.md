@@ -260,6 +260,7 @@ de publicação.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.7.0 | Exportação de relatório em Markdown e CSV, com a fonte junto |
 | 0.6.0 | Fonte e trilha de auditoria em cada resposta de consulta |
 | 0.5.5 | Exemplos de perguntas, tabela de compatibilidade e checklist de conferência por release |
 | 0.5.4 | Política de suporte e plano de continuidade (`SUPPORT.md`) |
