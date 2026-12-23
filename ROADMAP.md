@@ -163,7 +163,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 Estas já estavam no roadmap e continuam valendo, depois das fases acima. A ordem abaixo é a
 sugerida, da mais simples para a mais trabalhosa.
 
-### 7. Cache de respostas
+### 7. Cache de respostas (issue #51)
 
 **O que já existe:** desde a 0.4.1, `buscar_orgao` guarda em memória por um dia a lista completa de
 órgãos SIAFI e SIAPE.
@@ -179,7 +179,7 @@ repete na mesma conversa, para poupar o limite de requisições por minuto da ch
 - Pronto quando: duas chamadas iguais seguidas fazem uma só requisição à API, e os testes provam
   que chaves diferentes não compartilham respostas.
 
-### 8. Panorama do município
+### 8. Panorama do município (issue #52)
 
 Uma ferramenta, `panorama_municipio`, que junta numa resposta o dinheiro federal de um município num
 período, como `dossie_fornecedor` faz para um CNPJ.
@@ -192,7 +192,7 @@ período, como `dossie_fornecedor` faz para um CNPJ.
 - Pronto quando: a ferramenta responde com as três partes e seus totais, com testes de cada parte
   e de falha parcial.
 
-### 9. Achar o código IBGE pelo nome do município
+### 9. Achar o código IBGE pelo nome do município (issue #53)
 
 Hoje as consultas por município pedem o código IBGE de 7 dígitos. Uma ferramenta, `buscar_municipio`,
 acharia o código pelo nome e pela UF, a partir de uma lista de municípios guardada no pacote (sem
@@ -201,7 +201,7 @@ chamar outra API).
 - Busca sem acento e sem diferença de maiúsculas, como `buscar_orgao`.
 - Pronto quando: "Vitória, ES" e "vitoria es" devolvem 3205309.
 
-### 10. Imagem Docker pronta
+### 10. Imagem Docker pronta (issue #54)
 
 O `Dockerfile` já existe. Falta publicar a imagem no GitHub Container Registry a cada release, para
 rodar o modo HTTP com um só comando (`docker run`), sem instalar Python.
