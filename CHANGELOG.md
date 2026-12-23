@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.7.1] - 2026-12-23
+
 ### Alterado
 
 - Descrições das 28 ferramentas de consulta mais ricas: cada uma diz o que a ferramenta faz,
@@ -220,7 +222,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.7.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.5...v0.6.0
 [0.5.5]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.5.4...v0.5.5
