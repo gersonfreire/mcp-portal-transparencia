@@ -18,9 +18,9 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 28 ferramentas de consulta somente leitura, sendo 25 dedicadas e 3 genéricas que cobrem as 133
+- 29 ferramentas de consulta somente leitura, sendo 26 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
-  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 30 ferramentas expostas.
+  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 31 ferramentas expostas.
 - 3 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão e
   dinheiro federal no município.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
@@ -111,6 +111,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `beneficios_por_municipio` | Novo Bolsa Família, BPC, Pé-de-Meia, Gás do Povo e outros por município e mês |
 | `listar_orgaos` | Códigos SIAFI e SIAPE para usar nos filtros |
 | `buscar_orgao` | Acha o código de um órgão pelo nome ("saúde", "polícia federal"), com e sem acento |
+| `buscar_municipio` | Acha o código IBGE de um município pelo nome e UF ("Vitória, ES"), com e sem acento, numa lista do IBGE guardada no pacote |
 | `resumir_consulta` | Junta várias páginas de uma consulta e soma por um campo, como "quanto cada fornecedor recebeu" |
 | `notas_fiscais` | Notas fiscais emitidas contra órgãos federais |
 | `configurar_chave` / `esquecer_chave` | Guarda ou apaga a chave de API de quem está na conversa, por um link seguro (só no modo HTTP, com `MCP_CHAVE_POR_USUARIO=1`; veja [Usar a sua própria chave](#usar-a-sua-própria-chave-de-api)) |
@@ -540,8 +541,11 @@ src/portal_transparencia_mcp/
   servidor_http.py  app HTTP com token e caminho secreto
   chave_usuario.py  chave de cada usuário: link de uso único, página e guarda na memória
   config.py      variáveis de ambiente
+  municipios.py  busca do código IBGE pelo nome, na lista guardada no pacote
   catalog.json   catálogo das consultas
+  municipios.json lista de municípios do IBGE (fonte e data dentro do arquivo)
 scripts/
+  gerar_municipios.py  regenera a lista de municípios a partir da API de localidades do IBGE
   conferir_catalogo.py  compara o catálogo com o Swagger oficial
   validar_api_real.py   valida uma amostra contra a API real e gera o relatório público
   resumo_api_real.py    resume a rodada semanal de testes contra a API real

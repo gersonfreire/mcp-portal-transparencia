@@ -18,7 +18,7 @@ def test_lista_ferramentas_somente_leitura():
 def test_descricoes_das_ferramentas_enxutas_e_com_exemplo():
     tools = rodar(server.mcp.list_tools())
     descricoes = {t.name: " ".join((t.description or "").split()) for t in tools}
-    assert len(descricoes) == 28
+    assert len(descricoes) == 29
     assert all("Ex.:" in d for d in descricoes.values())
     assert all(len(d) <= 400 for d in descricoes.values())
     assert sum(len(d) for d in descricoes.values()) <= 10_000
@@ -217,3 +217,25 @@ def test_dossie_fornecedor(cliente, gravador):
 
 def test_dossie_cnpj_invalido(cliente):
     assert "14 dígitos" in chamar("dossie_fornecedor", cnpj="123")["_erro"]
+
+
+def test_buscar_municipio_vitoria():
+    for nome, uf in [("Vitória, ES", None), ("vitoria es", None), ("Vitória", "ES"), ("VITORIA", "es")]:
+        res = chamar("buscar_municipio", nome=nome, uf=uf)
+        assert res["quantidade"] == 1, (nome, uf, res)
+        assert res["municipios"][0]["codigo_ibge"] == "3205309"
+        assert res["municipios"][0]["uf"] == "ES"
+
+
+def test_buscar_municipio_ambiguo_devolve_candidatos():
+    res = chamar("buscar_municipio", nome="Santa Maria")
+    assert res["quantidade"] > 1
+    assert {m["uf"] for m in res["municipios"]} > {"RS"}
+    assert all(m["nome"] == "Santa Maria" for m in res["municipios"])
+
+
+def test_buscar_municipio_inexistente_e_uf_invalida():
+    res = chamar("buscar_municipio", nome="Cidade Que Não Existe", uf="ES")
+    assert res["quantidade"] == 0 and res["municipios"] == []
+    res = chamar("buscar_municipio", nome="Vitória", uf="XX")
+    assert "UF inválida" in res["_erro"]
