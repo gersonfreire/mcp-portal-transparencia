@@ -24,7 +24,7 @@ benefits, agencies, and records of individuals and companies.
   mode, each user can optionally enter their own key on a server page, outside the conversation,
   kept only in memory for the session.
 
-Version 0.5.2 (2026-12-21). Young, fast-moving project: there is no published continuous-use
+Version 0.7.1 (2026-12-23). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 

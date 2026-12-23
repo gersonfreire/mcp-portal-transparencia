@@ -247,13 +247,6 @@ com atualização automática e selo OpenSSF Scorecard. Pronto quando a release 
 atestação e SBOM sem passo manual novo e nenhuma ação de terceiros roda por tag móvel nas rotinas
 de publicação.
 
-### 16. Descrições das ferramentas mais ricas (issue #45)
-
-Cada descrição de ferramenta dizendo o que ela faz, quando usar, quando não usar e um exemplo de
-pergunta, sem prometer o que a ferramenta não faz. A avaliação pública das descrições em
-22/12/2026 deu nota B (3,1/5), com 9 ferramentas em C. Pronto quando as 28 descrições estiverem
-revisadas e o conjunto continuar enxuto o bastante para a conversa.
-
 ### 17. Exportação nas ferramentas combinadas (issue #46)
 
 Estender o parâmetro `formato` da exportação em Markdown e CSV (issue #23) a
@@ -282,6 +275,7 @@ versão e data, e nenhuma configuração publicada prometer cliente não testado
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.7.1 | Descrições das ferramentas mais ricas: quando usar, quando não usar e exemplo |
 | 0.7.0 | Exportação de relatório em Markdown e CSV, com a fonte junto |
 | 0.6.0 | Fonte e trilha de auditoria em cada resposta de consulta |
 | 0.5.5 | Exemplos de perguntas, tabela de compatibilidade e checklist de conferência por release |
