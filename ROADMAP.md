@@ -3,14 +3,165 @@
 Planos para o conector do Portal da Transparência. O que já saiu está no [CHANGELOG](CHANGELOG.md).
 Sugestões são bem-vindas em issues; veja também o [guia de contribuição](CONTRIBUTING.md).
 
-Nenhum item abaixo tem data prometida. A ordem é de prioridade para um projeto mantido por uma
-pessoa: primeiro provar que funciona contra a API real, depois endurecer segurança e regras de uso,
-e só então ampliar governança, adoção e funcionalidades novas. Cada frente grande tem uma issue
-própria com o detalhamento e os critérios de aceite; este arquivo guarda a visão e a ordem.
+Nenhum item abaixo tem data prometida. As fases 1 a 3 (issues #13 a #18) foram concluídas e
+ficam registradas mais abaixo, junto das melhorias já entregues. A ordem de execução dos itens
+abertos é a da tabela de prioridade a seguir, classificada em 23/12/2026 pelo valor para o
+usuário e pela complexidade de implementação (escala de 1 a 5): valor alto e complexidade baixa
+primeiro, e item que depende de ação manual do mantenedor mais para trás. Cada frente grande tem
+uma issue própria com o detalhamento e os critérios de aceite; este arquivo guarda a visão e a
+ordem. Os números dos itens são os originais e não mudam com a reordenação, para as referências
+nas issues continuarem valendo.
 
-## Fase 1 — Provar que funciona contra a API real
+## Prioridade atual (itens abertos)
 
-### 1. Validação contra a API real, com resultados publicados (issue #13)
+| Ordem | Item | Tipo | Valor | Complexidade |
+|---|---|---|---|---|
+| 1 | 9. Achar o código IBGE pelo nome do município (issue #53) | Usabilidade | 5 | 2 |
+| 2 | 17. Exportação nas ferramentas combinadas (issue #46) | Recurso | 4 | 3 |
+| 3 | 15. Endurecimento da cadeia de publicação (issue #25) | Confiança | 3 | 2 |
+| 4 | 10. Imagem Docker pronta (issue #54) | Adoção | 3 | 2 |
+| 5 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
+| 6 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
+| 7 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
+| 8 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
+
+Em resumo: primeiro o código IBGE pelo nome e a exportação nas ferramentas combinadas, maior
+valor por esforço; depois as frentes rápidas de confiança e adoção (cadeia de publicação e imagem
+Docker); no meio, cache e panorama do município; por último, o que depende de teste manual em
+cada cliente e a comparação entre períodos, o item maior da lista.
+
+## Itens abertos, em ordem de prioridade
+
+Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
+item estão logo abaixo do título.
+
+### 9. Achar o código IBGE pelo nome do município (issue #53)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 2/5 · **Tipo:** usabilidade
+
+Hoje as consultas por município pedem o código IBGE de 7 dígitos. Uma ferramenta, `buscar_municipio`,
+acharia o código pelo nome e pela UF, a partir de uma lista de municípios guardada no pacote (sem
+chamar outra API).
+
+- Busca sem acento e sem diferença de maiúsculas, como `buscar_orgao`.
+- Pronto quando: "Vitória, ES" e "vitoria es" devolvem 3205309.
+
+### 17. Exportação nas ferramentas combinadas (issue #46)
+
+**Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+Estender o parâmetro `formato` da exportação em Markdown e CSV (issue #23) a
+`dossie_fornecedor`, `verificar_sancoes` e `resumir_consulta`, avaliando também
+`beneficios_por_municipio`, com fonte, parâmetros e falhas parciais dentro do relatório. Pronto
+quando o dossiê exportado cola direto num documento com a fonte junto e a chave nunca aparece no
+conteúdo.
+
+### 15. Endurecimento da cadeia de publicação (issue #25)
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** confiança
+
+Atestações de procedência no PyPI, SBOM anexado à release, ações do GitHub Actions fixadas por SHA
+com atualização automática e selo OpenSSF Scorecard. Pronto quando a release publica pacote,
+atestação e SBOM sem passo manual novo e nenhuma ação de terceiros roda por tag móvel nas rotinas
+de publicação.
+
+### 10. Imagem Docker pronta (issue #54)
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** adoção
+
+O `Dockerfile` já existe. Falta publicar a imagem no GitHub Container Registry a cada release, para
+rodar o modo HTTP com um só comando (`docker run`), sem instalar Python.
+
+- Nova rotina no GitHub Actions disparada pela release, com a tag da versão e `latest`.
+- Imagem para amd64 e arm64.
+- README com o comando `docker run` e as variáveis obrigatórias.
+- Pronto quando: a release publica a imagem e o comando do README sobe o servidor respondendo em
+  `/health`.
+
+### 7. Cache de respostas (issue #51)
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 3/5 · **Tipo:** desempenho
+
+**O que já existe:** desde a 0.4.1, `buscar_orgao` guarda em memória por um dia a lista completa de
+órgãos SIAFI e SIAPE.
+
+**O que falta:** guardar também, por um tempo curto, as respostas de qualquer consulta que se
+repete na mesma conversa, para poupar o limite de requisições por minuto da chave.
+
+- Tempo de guarda configurável por variável de ambiente (por exemplo `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS`,
+  com `0` para desligar).
+- Só em memória, sem gravar nada em disco, e separado por chave de API quando a chave de cada
+  usuário estiver ligada, para um usuário não ver respostas de outro.
+- Tamanho máximo do cache, descartando as respostas mais antigas.
+- Pronto quando: duas chamadas iguais seguidas fazem uma só requisição à API, e os testes provam
+  que chaves diferentes não compartilham respostas.
+
+### 8. Panorama do município (issue #52)
+
+**Valor para o usuário:** 4/5 · **Complexidade:** 4/5 · **Tipo:** recurso
+
+Uma ferramenta, `panorama_municipio`, que junta numa resposta o dinheiro federal de um município num
+período, como `dossie_fornecedor` faz para um CNPJ.
+
+- Partes: transferências da União, benefícios sociais (Novo Bolsa Família, BPC, Pé-de-Meia, Gás do
+  Povo) e maiores favorecidos de recursos recebidos.
+- Cada parte consultada separadamente; se uma falhar, as outras vêm mesmo assim, como no dossiê.
+- Só totais dos benefícios, sem listar beneficiários, por causa dos dados pessoais.
+- O roteiro "Dinheiro federal no município" passaria a usar essa ferramenta.
+- Pronto quando: a ferramenta responde com as três partes e seus totais, com testes de cada parte
+  e de falha parcial.
+
+### 18. Testar VS Code, Cursor e Codex de verdade (issue #47)
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 3/5 · **Tipo:** validação
+
+Testar de verdade os três clientes que hoje estão marcados como não testados, registrando versão e
+data de cada teste, e preencher a pendência de versão e data dos clientes já testados. Pronto
+quando a tabela de compatibilidade só marcar como testado o que foi efetivamente testado, com
+versão e data, e nenhuma configuração publicada prometer cliente não testado.
+
+### 12. Comparação entre períodos (issue #22)
+
+**Valor para o usuário:** 4/5 · **Complexidade:** 5/5 · **Tipo:** recurso
+
+Agregações que comparam dois períodos — gastos de um órgão, transferências e benefícios de um
+município só em totais — com variação absoluta e percentual e avisos quando a comparação é
+parcial. Pronto quando os totais conferem com as consultas individuais e o número de requisições
+à API é limitado e documentado.
+
+## Melhorias já concluídas (registro)
+
+Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 11. Fonte e trilha de auditoria em cada resposta (issue #21)
+
+Toda resposta de consulta carrega a própria trilha: consulta/endpoint, parâmetros usados (sem a
+chave), data e hora, total de registros e páginas e link para a fonte no Portal. Nas ferramentas
+que juntam várias consultas, listar as feitas e as que falharam. Pronto quando uma pessoa consegue
+repetir a consulta fora do servidor só com o que a resposta informa, e nenhum segredo aparece em
+resposta alguma.
+
+### 13. Exportação de relatório em Markdown e CSV (issue #23)
+
+Resultado exportável com fonte e parâmetros: Markdown estruturado para documento e CSV para
+planilha, com limite de registros documentado e aviso de exportação parcial no próprio arquivo.
+Pronto quando o Markdown cola direto num documento e o CSV abre com colunas e números corretos.
+
+### 14. Descoberta e instalação em um clique (issue #24)
+
+README curto em inglês, configurações prontas para VS Code, Cursor e Codex (marcando o que foi
+testado, junto com a issue #18), tópicos e imagem social no GitHub e descrição consistente entre
+GitHub, PyPI e registro MCP. Pronto quando quem chega pelo registro instala sem ler português e
+nenhuma página promete cliente não testado.
+
+## Fases concluídas (registro)
+
+As três fases abaixo (issues #13 a #18) foram concluídas; o texto fica como registro
+do que foi planejado e entregue. O histórico por versão está em "Já feito", no fim.
+
+### Fase 1 — Provar que funciona contra a API real
+
+#### 1. Validação contra a API real, com resultados publicados (issue #13)
 
 **Objetivo:** sair do "testes com API simulada" para evidência pública e reproduzível de como o
 servidor se comporta contra a API de verdade.
@@ -36,7 +187,7 @@ servidor se comporta contra a API de verdade.
 foram testadas contra a API real, com que resultado e em que versão, e consegue repetir a rodada
 com a própria chave seguindo as instruções.
 
-### 2. Testes de integração contínua contra a API (issue #14)
+#### 2. Testes de integração contínua contra a API (issue #14)
 
 **Objetivo:** transformar a validação pontual em vigilância contínua, sem gastar o limite da chave
 nem expor segredos.
@@ -59,9 +210,9 @@ que abre issue quando a documentação muda.
 na conferência de catálogo) antes de virar reclamação de usuário, e os testes de erro provam que o
 servidor responde em português claro em vez de travar ou vazar a chave.
 
-## Fase 2 — Segurança e regras de uso
+### Fase 2 — Segurança e regras de uso
 
-### 3. Revisão de segurança do modo HTTP e resposta a incidentes (issue #15)
+#### 3. Revisão de segurança do modo HTTP e resposta a incidentes (issue #15)
 
 **Objetivo:** revisar, com olhar crítico, as proteções de quem expõe o servidor para outras pessoas
 e guarda chaves de terceiros na memória.
@@ -91,7 +242,7 @@ segredo. Falhas de segurança são relatadas pelo canal privado do GitHub (veja
 **Pronto quando:** os testes cobrem as proteções descritas, o plano de incidentes está publicado e
 nenhum texto do projeto sugere uma garantia de segurança que o código não oferece.
 
-### 4. Termos de uso da API da CGU, LGPD e responsabilidade pelo uso (issue #16)
+#### 4. Termos de uso da API da CGU, LGPD e responsabilidade pelo uso (issue #16)
 
 **Objetivo:** deixar claro quem responde pelo quê quando um servidor multiplica usuários sobre uma
 API pública com dados pessoais.
@@ -114,9 +265,9 @@ usuário evita que todos dividam a chave de quem opera o servidor.
 **Pronto quando:** um operador novo entende, só lendo o repositório, quais são os limites da API,
 qual é a responsabilidade dele e a de cada usuário, e onde estão os termos oficiais da CGU.
 
-## Fase 3 — Sustentação, adoção e compatibilidade
+### Fase 3 — Sustentação, adoção e compatibilidade
 
-### 5. Governança, manutenção e política de suporte (issue #17)
+#### 5. Governança, manutenção e política de suporte (issue #17)
 
 **Objetivo:** reduzir o risco de o projeto depender de uma pessoa só, sem criar burocracia que um
 projeto individual não sustenta.
@@ -138,7 +289,7 @@ da release.
 **Pronto quando:** quem depende do servidor sabe o que esperar de suporte e continuidade, e a
 passagem de manutenção não depende de conhecimento que só está na cabeça do mantenedor.
 
-### 6. Adoção, documentação, exemplos e compatibilidade com clientes (issue #18)
+#### 6. Adoção, documentação, exemplos e compatibilidade com clientes (issue #18)
 
 **Objetivo:** facilitar o primeiro uso e deixar claro onde o servidor já foi testado.
 
@@ -157,110 +308,6 @@ oficial de servidores MCP e Dockerfile.
 
 **Pronto quando:** uma pessoa nova instala, faz a primeira consulta seguindo só o README e sabe, antes
 de começar, se o cliente dela é compatível e com quais limitações.
-
-## Melhorias de produto já propostas
-
-Estas já estavam no roadmap e continuam valendo, depois das fases acima. A ordem abaixo é a
-sugerida, da mais simples para a mais trabalhosa.
-
-### 7. Cache de respostas
-
-**O que já existe:** desde a 0.4.1, `buscar_orgao` guarda em memória por um dia a lista completa de
-órgãos SIAFI e SIAPE.
-
-**O que falta:** guardar também, por um tempo curto, as respostas de qualquer consulta que se
-repete na mesma conversa, para poupar o limite de requisições por minuto da chave.
-
-- Tempo de guarda configurável por variável de ambiente (por exemplo `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS`,
-  com `0` para desligar).
-- Só em memória, sem gravar nada em disco, e separado por chave de API quando a chave de cada
-  usuário estiver ligada, para um usuário não ver respostas de outro.
-- Tamanho máximo do cache, descartando as respostas mais antigas.
-- Pronto quando: duas chamadas iguais seguidas fazem uma só requisição à API, e os testes provam
-  que chaves diferentes não compartilham respostas.
-
-### 8. Panorama do município
-
-Uma ferramenta, `panorama_municipio`, que junta numa resposta o dinheiro federal de um município num
-período, como `dossie_fornecedor` faz para um CNPJ.
-
-- Partes: transferências da União, benefícios sociais (Novo Bolsa Família, BPC, Pé-de-Meia, Gás do
-  Povo) e maiores favorecidos de recursos recebidos.
-- Cada parte consultada separadamente; se uma falhar, as outras vêm mesmo assim, como no dossiê.
-- Só totais dos benefícios, sem listar beneficiários, por causa dos dados pessoais.
-- O roteiro "Dinheiro federal no município" passaria a usar essa ferramenta.
-- Pronto quando: a ferramenta responde com as três partes e seus totais, com testes de cada parte
-  e de falha parcial.
-
-### 9. Achar o código IBGE pelo nome do município
-
-Hoje as consultas por município pedem o código IBGE de 7 dígitos. Uma ferramenta, `buscar_municipio`,
-acharia o código pelo nome e pela UF, a partir de uma lista de municípios guardada no pacote (sem
-chamar outra API).
-
-- Busca sem acento e sem diferença de maiúsculas, como `buscar_orgao`.
-- Pronto quando: "Vitória, ES" e "vitoria es" devolvem 3205309.
-
-### 10. Imagem Docker pronta
-
-O `Dockerfile` já existe. Falta publicar a imagem no GitHub Container Registry a cada release, para
-rodar o modo HTTP com um só comando (`docker run`), sem instalar Python.
-
-- Nova rotina no GitHub Actions disparada pela release, com a tag da versão e `latest`.
-- Imagem para amd64 e arm64.
-- README com o comando `docker run` e as variáveis obrigatórias.
-- Pronto quando: a release publica a imagem e o comando do README sobe o servidor respondendo em
-  `/health`.
-
-### 11. Fonte e trilha de auditoria em cada resposta (issue #21)
-
-Toda resposta de consulta carrega a própria trilha: consulta/endpoint, parâmetros usados (sem a
-chave), data e hora, total de registros e páginas e link para a fonte no Portal. Nas ferramentas
-que juntam várias consultas, listar as feitas e as que falharam. Pronto quando uma pessoa consegue
-repetir a consulta fora do servidor só com o que a resposta informa, e nenhum segredo aparece em
-resposta alguma.
-
-### 12. Comparação entre períodos (issue #22)
-
-Agregações que comparam dois períodos — gastos de um órgão, transferências e benefícios de um
-município só em totais — com variação absoluta e percentual e avisos quando a comparação é
-parcial. Pronto quando os totais conferem com as consultas individuais e o número de requisições
-à API é limitado e documentado.
-
-### 13. Exportação de relatório em Markdown e CSV (issue #23)
-
-Resultado exportável com fonte e parâmetros: Markdown estruturado para documento e CSV para
-planilha, com limite de registros documentado e aviso de exportação parcial no próprio arquivo.
-Pronto quando o Markdown cola direto num documento e o CSV abre com colunas e números corretos.
-
-### 14. Descoberta e instalação em um clique (issue #24)
-
-README curto em inglês, configurações prontas para VS Code, Cursor e Codex (marcando o que foi
-testado, junto com a issue #18), tópicos e imagem social no GitHub e descrição consistente entre
-GitHub, PyPI e registro MCP. Pronto quando quem chega pelo registro instala sem ler português e
-nenhuma página promete cliente não testado.
-
-### 15. Endurecimento da cadeia de publicação (issue #25)
-
-Atestações de procedência no PyPI, SBOM anexado à release, ações do GitHub Actions fixadas por SHA
-com atualização automática e selo OpenSSF Scorecard. Pronto quando a release publica pacote,
-atestação e SBOM sem passo manual novo e nenhuma ação de terceiros roda por tag móvel nas rotinas
-de publicação.
-
-### 17. Exportação nas ferramentas combinadas (issue #46)
-
-Estender o parâmetro `formato` da exportação em Markdown e CSV (issue #23) a
-`dossie_fornecedor`, `verificar_sancoes` e `resumir_consulta`, avaliando também
-`beneficios_por_municipio`, com fonte, parâmetros e falhas parciais dentro do relatório. Pronto
-quando o dossiê exportado cola direto num documento com a fonte junto e a chave nunca aparece no
-conteúdo.
-
-### 18. Testar VS Code, Cursor e Codex de verdade (issue #47)
-
-Testar de verdade os três clientes que hoje estão marcados como não testados, registrando versão e
-data de cada teste, e preencher a pendência de versão e data dos clientes já testados. Pronto
-quando a tabela de compatibilidade só marcar como testado o que foi efetivamente testado, com
-versão e data, e nenhuma configuração publicada prometer cliente não testado.
 
 ## Já feito
 
