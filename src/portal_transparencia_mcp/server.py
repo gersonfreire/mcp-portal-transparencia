@@ -308,7 +308,11 @@ async def listar_endpoints(
     termo: Annotated[str | None, Field(description="Palavras para filtrar (ex.: 'contrato', 'bolsa municipio').")] = None,
     grupo: Annotated[str | None, Field(description="Filtra pelo grupo (ex.: 'Sanções', 'Despesas').")] = None,
 ) -> dict[str, Any]:
-    """Lista as consultas disponíveis na API de Dados, com caminho, grupo e resumo."""
+    """Lista as consultas do catálogo da API de Dados (caminho, grupo e resumo), com filtro por
+    palavras (termo) ou grupo; sem filtro, traz também a contagem por grupo. Use para descobrir qual
+    consulta existe, antes de descrever_endpoint ou consultar_endpoint. Não traz dados do Portal.
+    Ex.: "Que consultas existem sobre bolsa família?"
+    """
     eps = catalogo.buscar(termo, grupo)
     return {
         "quantidade": len(eps),
@@ -324,7 +328,11 @@ async def listar_endpoints(
 async def descrever_endpoint(
     caminho: Annotated[str, Field(description="Caminho, ex.: /api-de-dados/contratos ou contratos/cpf-cnpj.")],
 ) -> dict[str, Any]:
-    """Mostra os parâmetros (obrigatórios, tipos e formatos) de uma consulta da API."""
+    """Mostra a ficha de uma consulta do catálogo: resumo, descrição, se é descontinuada ou restrita
+    (180/min) e cada parâmetro com nome exato, obrigatoriedade, tipo e formato. Use antes de
+    consultar_endpoint ou resumir_consulta, que exigem os nomes da API. Não consulta dados. Ex.:
+    "Quais parâmetros a consulta de viagens exige?"
+    """
     try:
         ep, _ = catalogo.resolver(caminho)
     except KeyError:
@@ -342,7 +350,11 @@ async def consultar_endpoint(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Chama qualquer consulta GET documentada da API de Dados, com validação dos parâmetros."""
+    """Chama qualquer consulta GET documentada do catálogo, validando caminho e parâmetros; parametros
+    usa os nomes e formatos exatos da API (veja descrever_endpoint), paginas junta até 20 páginas.
+    Aceita markdown/csv. Use só para o que nenhuma ferramenta dedicada cobre, pois as dedicadas
+    convertem datas e meses. Ex.: "Consulte os documentos da emenda de código X."
+    """
     return await cliente().get_paginas(caminho, parametros or {}, paginas)
 
 
@@ -353,7 +365,11 @@ async def consultar_endpoint(
 async def consultar_pessoa_juridica(
     cnpj: Annotated[str, Field(description="CNPJ, com ou sem pontuação.")],
 ) -> dict[str, Any]:
-    """Consulta o registro de uma pessoa jurídica (CNPJ) no Portal da Transparência."""
+    """Consulta o registro de uma empresa pelo CNPJ (14 dígitos, com ou sem pontuação). Use para
+    identificar a pessoa jurídica antes de cruzar contratos ou sanções. Não traz contratos, sanções
+    nem valores recebidos: use dossie_fornecedor, contratos_do_fornecedor ou verificar_sancoes. Ex.:
+    "Quem é a empresa deste CNPJ?"
+    """
     d = fmt.so_digitos(cnpj)
     if not d or len(d) != 14:
         raise ErroPortal("Informe um CNPJ com 14 dígitos.")
@@ -365,7 +381,10 @@ async def consultar_pessoa_fisica(
     cpf: Annotated[str | None, Field(description="CPF, com ou sem pontuação.")] = None,
     nis: Annotated[str | None, Field(description="NIS (alternativa ao CPF).")] = None,
 ) -> dict[str, Any]:
-    """Consulta o registro de uma pessoa física no Portal da Transparência, por CPF ou NIS."""
+    """Consulta o registro de uma pessoa física por CPF ou NIS (um dos dois é obrigatório). Use para
+    identificar a pessoa antes de outras consultas pelo documento. Não traz remuneração nem sanções:
+    use remuneracao_servidor ou verificar_sancoes. Ex.: "Qual é o registro deste CPF no Portal?"
+    """
     if not cpf and not nis:
         raise ErroPortal("Informe o CPF ou o NIS.")
     return await _um("/api-de-dados/pessoa-fisica", {"cpf": fmt.so_digitos(cpf), "nis": fmt.so_digitos(nis)})
@@ -404,7 +423,11 @@ async def listar_sancoes(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Consulta um cadastro de sanções da CGU com filtros."""
+    """Consulta um cadastro de sanções da CGU por vez (ceis, cnep, cepim, ceaf ou acordos-leniencia),
+    com filtros por documento, nome, órgão e período; uf só vale no CEPIM e situacao só nos acordos
+    de leniência. Aceita markdown/csv. Use para explorar um cadastro ou buscar por nome; para checar
+    um documento em todos, verificar_sancoes. Ex.: "Empresas no CEIS por decisão do órgão X?"
+    """
     doc = fmt.documento(cpf_cnpj, "cpf_cnpj")
     filtros = _filtros_sancao(cadastro, doc, nome, orgao, fmt.data(data_inicial, "data_inicial"),
                               fmt.data(data_final, "data_final"), uf, situacao)
@@ -415,7 +438,11 @@ async def listar_sancoes(
 async def verificar_sancoes(
     cpf_cnpj: Annotated[str, Field(description="CPF ou CNPJ a verificar.")],
 ) -> dict[str, Any]:
-    """Verifica de uma vez se um CPF ou CNPJ aparece nos cadastros de sanções (CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência)."""
+    """Verifica de uma vez se um CPF ou CNPJ exato aparece nos cadastros de sanções: CEIS e CNEP
+    sempre, mais CEPIM e acordos de leniência (CNPJ) ou CEAF (CPF), até 3 páginas de cada um,
+    sinalizando se pode haver mais. Use para checagem rápida de um documento. Não busca por nome e
+    pode trazer sanções já encerradas: confira os itens. Ex.: "Este CNPJ tem alguma sanção?"
+    """
     return await _consultar_sancoes(fmt.documento(cpf_cnpj, "cpf_cnpj"))
 
 
@@ -459,7 +486,11 @@ async def listar_contratos(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista contratos do Poder Executivo Federal por órgão/UG e período."""
+    """Lista contratos do Poder Executivo Federal por código SIAFI do órgão, unidade gestora e período.
+    Aceita markdown/csv. Use para ver o que um órgão contratou num período. Não filtra por
+    fornecedor (use contratos_do_fornecedor) nem detalha um contrato (use consultar_contrato). Ex.:
+    "Contratos do Ministério da Saúde em 2026?"
+    """
     return await _listar("/api-de-dados/contratos", {
         "codigoOrgao": codigo_orgao, "codUG": cod_ug,
         "dataInicial": fmt.data(data_inicial, "data_inicial"), "dataFinal": fmt.data(data_final, "data_final"),
@@ -473,7 +504,11 @@ async def contratos_do_fornecedor(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista os contratos federais de um fornecedor (CPF ou CNPJ)."""
+    """Lista os contratos federais de um fornecedor pelo CPF ou CNPJ, em páginas (paginas junta até
+    20). Aceita markdown/csv. Use para saber com quem e por quanto uma empresa contratou com a
+    União; o valor é o do contrato, não o pago. Para o panorama completo, dossie_fornecedor; para
+    somas por órgão, resumir_consulta. Ex.: "Que contratos federais esta empresa tem?"
+    """
     return await _listar("/api-de-dados/contratos/cpf-cnpj", {"cpfCnpj": fmt.documento(cpf_cnpj, "cpf_cnpj")}, pagina, paginas)
 
 
@@ -485,7 +520,11 @@ async def consultar_contrato(
         Field(description="Detalhes extras a buscar junto."),
     ] = None,
 ) -> dict[str, Any]:
-    """Detalha um contrato pelo ID, com itens, termos aditivos, apostilamentos e documentos se pedidos."""
+    """Detalha um contrato pelo ID das listas de contratos; com incluir, busca junto itens contratados,
+    termos aditivos, apostilamentos e documentos relacionados. Use quando a pergunta é sobre um
+    contrato específico. Não procura por órgão, fornecedor ou período e não aceita markdown/csv.
+    Ex.: "Itens e aditivos do contrato 12345?"
+    """
     res = await _um("/api-de-dados/contratos/id", {"id": id})
     extras = {
         "itens": ("/api-de-dados/contratos/itens-contratados", True),
@@ -509,7 +548,11 @@ async def listar_licitacoes(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista licitações de um órgão do Poder Executivo Federal por período de abertura."""
+    """Lista licitações de um órgão federal; codigo_orgao (SIAFI) é obrigatório e as datas delimitam o
+    período de abertura, com data_resultado_compra opcional. Aceita markdown/csv. Use para ver o que
+    um órgão licitou num período. Não detalha uma licitação (use consultar_licitacao) nem filtra por
+    fornecedor. Ex.: "Licitações do órgão 26000 em março de 2026?"
+    """
     return await _listar("/api-de-dados/licitacoes", {
         "codigoOrgao": codigo_orgao,
         "dataInicial": fmt.data(data_inicial, "data_inicial"), "dataFinal": fmt.data(data_final, "data_final"),
@@ -521,7 +564,10 @@ async def listar_licitacoes(
 async def consultar_licitacao(
     id: Annotated[int, Field(description="ID da licitação no Portal.")],
 ) -> dict[str, Any]:
-    """Detalha uma licitação pelo ID."""
+    """Detalha uma licitação pelo ID das listas de licitações. Use quando a pergunta é sobre uma
+    licitação específica. Não procura por órgão ou período (use listar_licitacoes) e não aceita
+    markdown/csv. Ex.: "Detalhe a licitação 67890."
+    """
     return await _um("/api-de-dados/licitacoes/{id}", {"id": id})
 
 
@@ -539,7 +585,12 @@ async def listar_convenios(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista convênios e transferências voluntárias do Poder Executivo Federal."""
+    """Lista convênios e transferências voluntárias do Poder Executivo Federal, com filtros por
+    período, convenente, órgão, UF, município (IBGE), situação e número. Aceita markdown/csv. Use
+    para repasses voluntários a entes e entidades. Não cobre as transferências do mês
+    (transferencias) nem recursos por favorecido (recursos_recebidos). Ex.: "Convênios com
+    municípios do ES em 2026?"
+    """
     return await _listar("/api-de-dados/convenios", {
         "dataInicial": fmt.data(data_inicial, "data_inicial"), "dataFinal": fmt.data(data_final, "data_final"),
         "convenente": convenente, "codigoOrgao": codigo_orgao, "uf": uf, "codigoIBGE": codigo_ibge,
@@ -559,7 +610,11 @@ async def despesas_por_orgao(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Despesas executadas (empenhado, liquidado, pago) por órgão em um ano."""
+    """Mostra a despesa executada por órgão num ano (empenhado, liquidado e pago), por órgão superior
+    ou órgão/entidade vinculada (códigos SIAFI). Aceita markdown/csv. Use para quanto um órgão
+    gastou no ano, por fase. Não lista documentos nem favorecidos: use despesas_por_favorecido ou
+    recursos_recebidos. Ex.: "Quanto o MEC pagou em 2025?"
+    """
     return await _listar("/api-de-dados/despesas/por-orgao",
                          {"ano": ano, "orgaoSuperior": orgao_superior, "orgao": orgao}, pagina, paginas)
 
@@ -574,7 +629,11 @@ async def despesas_por_favorecido(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Documentos de despesa (empenho, liquidação ou pagamento) recebidos por um favorecido. API restrita: 180 consultas por minuto."""
+    """Lista os documentos de despesa de um favorecido (CPF, CNPJ ou código SIAFI) num ano, numa fase
+    por vez: 1 empenho, 2 liquidação, 3 pagamento (padrão). Aceita markdown/csv. Use para o detalhe
+    documento a documento. Consulta restrita da API: 180/min. Para totais por mês,
+    recursos_recebidos. Ex.: "Pagamentos que esta empresa recebeu em 2026?"
+    """
     cod = _codigo_favorecido(codigo_pessoa)
     return await _listar("/api-de-dados/despesas/documentos-por-favorecido",
                          {"codigoPessoa": cod, "ano": ano, "fase": fase, "ug": ug}, pagina, paginas)
@@ -601,7 +660,12 @@ async def recursos_recebidos(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Recursos federais recebidos por favorecidos (empresas, entes, pessoas) num período."""
+    """Lista recursos federais recebidos por favorecidos (empresas, entes e pessoas) entre mes_inicio e
+    mes_fim, com filtros por favorecido, UF, município e órgão superior. Aceita markdown/csv. Use
+    para quanto um favorecido ou município recebeu num período de meses. Não detalha empenho,
+    liquidação e pagamento: use despesas_por_favorecido. Ex.: "Quanto esta empresa recebeu no 1º
+    semestre de 2026?"
+    """
     return await _listar("/api-de-dados/despesas/recursos-recebidos", {
         "mesAnoInicio": fmt.mes_barra_ano(mes_inicio, "mes_inicio"), "mesAnoFim": fmt.mes_barra_ano(mes_fim, "mes_fim"),
         "codigoFavorecido": _codigo_favorecido(codigo_favorecido),
@@ -620,7 +684,11 @@ async def transferencias(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Transferências da União para estados, municípios e outros num mês."""
+    """Lista as transferências da União para estados, municípios e outros entes num mês, com filtros
+    por órgão, UF, município e tipo. Aceita markdown/csv. Use para o repasse federal a um ente num
+    mês. Não cobre convênios voluntários (listar_convenios) nem benefícios sociais
+    (beneficios_por_municipio). Ex.: "Quanto a União transferiu para Vitória-ES em 10/2026?"
+    """
     return await _listar("/api-de-dados/despesas/transferencias", {
         "mesAno": fmt.mes_ano_int(mes_ano, "mes_ano"), "codigoOrgao": codigo_orgao, "uf": uf,
         "codigoIbge": codigo_ibge, "tipoTransferencia": tipo_transferencia,
@@ -639,7 +707,11 @@ async def listar_emendas(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Emendas parlamentares com valores empenhados, liquidados e pagos."""
+    """Lista emendas parlamentares com valores empenhados, liquidados e pagos, por ano, autor, número,
+    código, tipo e função orçamentária. Aceita markdown/csv. Use para acompanhar as emendas de um
+    parlamentar ou bancada. Não filtra por município nem traz os documentos da emenda (use
+    consultar_endpoint). Ex.: "Emendas do deputado X em 2026: quanto foi pago?"
+    """
     return await _listar("/api-de-dados/emendas", {
         "ano": ano, "nomeAutor": nome_autor, "numeroEmenda": numero_emenda, "codigoEmenda": codigo_emenda,
         "tipoEmenda": tipo_emenda, "codigoFuncao": codigo_funcao,
@@ -661,7 +733,11 @@ async def listar_servidores(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Servidores do Poder Executivo Federal (cadastro, cargo, lotação)."""
+    """Lista servidores do Poder Executivo Federal (cadastro, cargo e lotação), por CPF, nome, órgão de
+    lotação ou exercício (códigos SIAPE, diferentes dos do SIAFI), tipo e situação. Aceita
+    markdown/csv. Use para saber quem é e onde trabalha um servidor. Não traz valores: use
+    remuneracao_servidor. Ex.: "Onde está lotado este servidor?"
+    """
     return await _listar("/api-de-dados/servidores", {
         "cpf": fmt.so_digitos(cpf), "nome": nome, "orgaoServidorLotacao": orgao_lotacao,
         "orgaoServidorExercicio": orgao_exercicio, "tipoServidor": tipo_servidor, "situacaoServidor": situacao,
@@ -676,7 +752,11 @@ async def remuneracao_servidor(
     pagina: Pagina = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Remuneração de um servidor federal num mês, por CPF ou ID."""
+    """Mostra a remuneração de um servidor federal num mês, por CPF ou ID do Portal (um dos dois é
+    obrigatório). Aceita markdown/csv. Use para quanto um servidor recebeu num mês. Não traz cargo e
+    lotação (listar_servidores) nem vários meses de uma vez: chame de novo para outro mês. Ex.:
+    "Remuneração deste servidor em 10/2026?"
+    """
     if not cpf and id is None:
         raise ErroPortal("Informe o CPF ou o ID do servidor.")
     return await _listar("/api-de-dados/servidores/remuneracao",
@@ -694,7 +774,11 @@ async def listar_viagens(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Viagens a serviço de um órgão federal num período (a API exige as quatro datas)."""
+    """Lista viagens a serviço de um órgão federal; a API exige o código SIAFI e as quatro datas (ida
+    de/até e retorno de/até). Aceita markdown/csv. Use para as viagens de um órgão num período. Não
+    busca por viajante ou destino e não dispensa nenhuma data. Ex.: "Viagens do órgão 36000 no 1º
+    trimestre de 2026?"
+    """
     return await _listar("/api-de-dados/viagens", {
         "codigoOrgao": codigo_orgao,
         "dataIdaDe": fmt.data(data_ida_de, "data_ida_de"), "dataIdaAte": fmt.data(data_ida_ate, "data_ida_ate"),
@@ -717,7 +801,11 @@ async def gastos_cartao_pagamento(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Gastos com cartões de pagamento do Governo Federal (CPGF, CPCC, CPDC)."""
+    """Lista gastos com cartões de pagamento do Governo Federal (CPGF, CPCC e CPDC), por mês do
+    extrato, data da transação, órgão, portador, recebedor e tipo de cartão. Aceita markdown/csv.
+    Use para compras e saques no cartão corporativo. Não cobre outros meios de pagamento: para o
+    gasto do órgão, despesas_por_orgao. Ex.: "Gastos no cartão do órgão X em 2026?"
+    """
     return await _listar("/api-de-dados/cartoes", {
         "mesExtratoInicio": fmt.mes_barra_ano(mes_extrato_inicio, "mes_extrato_inicio"),
         "mesExtratoFim": fmt.mes_barra_ano(mes_extrato_fim, "mes_extrato_fim"),
@@ -756,7 +844,12 @@ async def beneficios_por_municipio(
     codigo_ibge: Annotated[str, Field(description="Código IBGE do município, 7 dígitos (ex.: Brasília-DF 5300108).")],
     pagina: Pagina = 1,
 ) -> dict[str, Any]:
-    """Totais de um programa social num município e mês (valor e quantidade de beneficiários)."""
+    """Mostra os totais de um programa social num município e mês (valor e quantidade de
+    beneficiários); programa, mês e código IBGE de 7 dígitos são obrigatórios e o programa atual é
+    novo-bolsa-familia. Use para o tamanho de um programa numa cidade. Não lista beneficiários nem
+    soma programas ou meses: uma chamada por programa e mês. Ex.: "Novo Bolsa Família em Vitória-ES
+    em 10/2026?"
+    """
     return await _listar(_PROGRAMAS[programa], {"mesAno": fmt.mes_ano_int(mes_ano, "mes_ano"),
                                                 "codigoIbge": fmt.so_digitos(codigo_ibge)}, pagina, 1)
 
@@ -770,7 +863,11 @@ async def listar_orgaos(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Procura códigos de órgãos (SIAFI ou SIAPE) para usar como filtro nas outras consultas."""
+    """Procura códigos de órgãos no SIAFI (despesas, contratos, licitações, viagens) ou no SIAPE
+    (servidores), por código ou parte do nome, em páginas. Aceita markdown/csv. Use para conferir um
+    código ou varrer a lista de um sistema. Para achar pelo nome, nos dois sistemas, prefira
+    buscar_orgao. Ex.: "De quem é o código SIAFI 26000?"
+    """
     return await _listar(f"/api-de-dados/orgaos-{sistema}", {"codigo": codigo, "descricao": descricao}, pagina, paginas)
 
 
@@ -808,7 +905,11 @@ async def buscar_orgao(
     nome: Annotated[str, Field(min_length=2, description="Nome ou parte do nome do órgão, por exemplo 'saúde' ou 'polícia federal'.")],
     sistema: Annotated[Literal["ambos", "siafi", "siape"], Field(description="siafi (despesas, contratos, licitações), siape (servidores) ou ambos.")] = "ambos",
 ) -> dict[str, Any]:
-    """Acha o código de um órgão pelo nome, no SIAFI e/ou no SIAPE, que usam códigos diferentes."""
+    """Acha o código de um órgão pelo nome ou parte dele, no SIAFI, no SIAPE ou nos dois (padrão), com
+    e sem acento e em maiúsculas e, se o filtro da API não achar, na lista completa. Use quando a
+    pergunta traz o nome e outra ferramenta pede o código: SIAFI e SIAPE usam códigos diferentes.
+    Não traz gastos nem servidores do órgão. Ex.: "Código da Polícia Federal?"
+    """
     sistemas = ["siafi", "siape"] if sistema == "ambos" else [sistema]
     base = nome.strip()
     termos = list(dict.fromkeys([base, valores.sem_acentos(base), base.upper(), valores.sem_acentos(base).upper()]))
@@ -860,10 +961,10 @@ async def resumir_consulta(
     paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas buscar antes de somar (1 a 20).")] = 5,
     limite: Annotated[int, Field(ge=1, le=200, description="Máximo de grupos na resposta.")] = 30,
 ) -> dict[str, Any]:
-    """Busca várias páginas de uma consulta e devolve somas e contagens agrupadas por um campo.
-
-    Útil para perguntas como "quanto cada fornecedor recebeu" ou "quais órgãos mais gastaram".
-    Os valores somados são os campos de dinheiro de cada registro.
+    """Busca várias páginas de uma consulta de lista (paginas até 20, padrão 5) e devolve somas dos
+    campos de valor e contagens agrupadas por um campo, inclusive aninhado (fornecedor.nome);
+    parametros usa os nomes e formatos da API. Use para rankings e totais por grupo. As somas cobrem
+    só os registros lidos; não aceita markdown/csv. Ex.: "Maiores fornecedores do órgão X em 2026?"
     """
     params = dict(parametros or {})
     params.setdefault("pagina", 1)
@@ -920,9 +1021,11 @@ async def dossie_fornecedor(
     ano: Annotated[int | None, Field(ge=2010, le=2100, description="Ano dos recursos recebidos. Padrão: ano atual.")] = None,
     paginas_contratos: Annotated[int, Field(ge=1, le=20, description="Quantas páginas de contratos ler (1 a 20).")] = 5,
 ) -> dict[str, Any]:
-    """Junta numa resposta o que o Portal tem sobre uma empresa: cadastro, sanções, contratos federais e recursos recebidos no ano.
-
-    Útil para due diligence de fornecedores. Cada parte é consultada separadamente; se uma falhar, as outras vêm mesmo assim.
+    """Junta numa resposta o que o Portal tem sobre uma empresa pelo CNPJ: cadastro, sanções, contratos
+    (vigentes, totais, por órgão, mais recentes) e recursos recebidos no ano, com alertas; se uma
+    parte falhar, as outras vêm. Use para a visão completa de um fornecedor. Não detalha cada
+    contrato, não aceita markdown/csv e valor de contrato não é valor pago. Ex.: "Dossiê desta
+    empresa?"
     """
     doc = fmt.so_digitos(cnpj)
     if not doc or len(doc) != 14:
@@ -1000,7 +1103,11 @@ async def notas_fiscais(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Notas fiscais eletrônicas emitidas contra órgãos federais."""
+    """Lista notas fiscais eletrônicas emitidas contra órgãos federais, por CNPJ do emitente, código
+    SIAFI do órgão e nome do produto. Aceita markdown/csv. Use para o que uma empresa faturou contra
+    a União ou o que um órgão comprou por produto. Não filtra por período; para contratos do
+    fornecedor, contratos_do_fornecedor. Ex.: "Notas desta empresa contra órgãos federais?"
+    """
     return await _listar("/api-de-dados/notas-fiscais", {
         "cnpjEmitente": fmt.so_digitos(cnpj_emitente), "codigoOrgao": codigo_orgao, "nomeProduto": nome_produto,
     }, pagina, paginas)
@@ -1048,7 +1155,10 @@ async def configurar_chave(ctx: Context) -> dict[str, Any]:
 
 
 async def esquecer_chave(ctx: Context) -> dict[str, Any]:
-    """Apaga da memória do servidor a chave que você informou nesta sessão."""
+    """Apaga da memória do servidor a chave que você informou nesta sessão. Use ao terminar de
+    consultar ou se desconfiar que a chave vazou; as consultas voltam a usar a chave do servidor, se
+    houver.
+    """
     if _cofre is None:
         raise ToolError("Este servidor não aceita chave por usuário.")
     apagou = _cofre.esquecer(_sessao(ctx))

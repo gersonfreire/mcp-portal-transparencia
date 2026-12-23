@@ -15,6 +15,15 @@ def test_lista_ferramentas_somente_leitura():
     assert all(t.annotations and t.annotations.read_only_hint for t in tools)
 
 
+def test_descricoes_das_ferramentas_enxutas_e_com_exemplo():
+    tools = rodar(server.mcp.list_tools())
+    descricoes = {t.name: " ".join((t.description or "").split()) for t in tools}
+    assert len(descricoes) == 28
+    assert all("Ex.:" in d for d in descricoes.values())
+    assert all(len(d) <= 400 for d in descricoes.values())
+    assert sum(len(d) for d in descricoes.values()) <= 10_000
+
+
 def test_listar_contratos_converte_datas(cliente, gravador):
     gravador.respostas["/api-de-dados/contratos"] = lambda r: httpx.Response(200, json=[{"id": 7}])
     res = chamar("listar_contratos", codigo_orgao="26000", data_inicial="2026-01-01", data_final="31/01/2026")

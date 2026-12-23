@@ -7,6 +7,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+
+- Descrições das 28 ferramentas de consulta mais ricas: cada uma diz o que a ferramenta faz,
+  quando usar, quando não usar (apontando a ferramenta vizinha) e um exemplo de pergunta, sem
+  mudança de comportamento, de parâmetros ou de esquema.
+
 ## [0.7.0] - 2026-12-22
 
 ### Adicionado
