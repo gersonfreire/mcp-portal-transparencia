@@ -23,7 +23,7 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 
-from . import __version__, catalogo, chave_usuario, roteiros, valores
+from . import __version__, catalogo, chave_usuario, exportacao, roteiros, valores
 from . import formatos as fmt
 from .cliente import (
     ChaveAusente,
@@ -54,6 +54,10 @@ Como usar:
 - Toda resposta de consulta traz o bloco "fonte": as consultas feitas à API (endpoint,
   parâmetros, URL, data/hora e registros), incluindo as que falharam numa ferramenta que junta
   várias. Cite a fonte a partir dele ao apresentar um número.
+- Nas ferramentas de lista, formato="markdown" ou "csv" devolve o resultado exportável no campo
+  "conteudo": relatório com título, parâmetros, fonte e tabela, ou planilha com números crus.
+  Exportação parcial (mais páginas por ler ou corte pelo limite de tamanho) vem sinalizada no
+  próprio conteúdo e no campo "parcial".
 - Para achar o código de um órgão pelo nome, use buscar_orgao.
 - Os dados são públicos, mas incluem dados pessoais (servidores, beneficiários). Use só para a
   finalidade pedida pelo usuário.
@@ -128,6 +132,88 @@ def _pos_processar(res: dict[str, Any]) -> dict[str, Any]:
     return res
 
 
+def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
+    """Monta a resposta exportável (Markdown ou CSV) de uma consulta de lista.
+
+    O conteúdo carrega a fonte e os parâmetros da trilha de auditoria; quando a
+    exportação é parcial — há próxima página por ler ou o limite de tamanho da
+    resposta cortou registros — o aviso vai dentro do próprio conteúdo.
+    """
+    itens = res.get("itens")
+    if not isinstance(itens, list):
+        dados = res.get("dados")
+        if isinstance(dados, list):
+            itens = dados
+        elif isinstance(dados, dict):
+            itens = [dados]
+        else:
+            raise ErroPortal(
+                "Os formatos markdown e csv valem para consultas de lista. "
+                "Use formato='json' nesta consulta."
+            )
+    fonte = res.get("fonte")
+    endpoint = res.get("endpoint")
+    titulo = "Portal da Transparência — relatório da consulta"
+    if endpoint:
+        try:
+            titulo = catalogo.resolver(endpoint)[0].resumo or titulo
+        except KeyError:
+            pass
+    parametros = res.get("parametros")
+    if not parametros and fonte and fonte.get("consultas"):
+        parametros = fonte["consultas"][0].get("parametros")
+    motivos: list[str] = []
+    if res.get("proxima_pagina"):
+        motivos.append(
+            f"pode haver mais registros: a consulta tem próxima página ({res['proxima_pagina']}) "
+            "e a exportação traz só as páginas lidas"
+        )
+    # O conteúdo divide o limite de tamanho da resposta com o bloco fonte.
+    limite = cliente().config.max_caracteres - len(json.dumps(fonte or {}, ensure_ascii=False)) - 1000
+    limite = max(limite, 1000)
+
+    def gerar(quantos: int) -> tuple[str, str]:
+        partes = list(motivos)
+        if quantos < len(itens):
+            partes.append(
+                f"exportação parcial: {quantos} de {len(itens)} registros, por causa do limite "
+                "de tamanho da resposta; use filtros mais específicos ou menos páginas por vez "
+                "para exportar o restante"
+            )
+        aviso = ". ".join(p[:1].upper() + p[1:] for p in partes)
+        if aviso:
+            aviso += "."
+        if formato == "csv":
+            return exportacao.para_csv(itens[:quantos], fonte, aviso or None), aviso
+        totais = res.get("totais") if quantos == len(itens) else None
+        return exportacao.para_markdown(titulo, parametros, itens[:quantos], fonte, aviso or None, totais), aviso
+
+    baixo, alto = 0, len(itens)
+    while baixo < alto:
+        meio = (baixo + alto + 1) // 2
+        if len(gerar(meio)[0]) <= limite:
+            baixo = meio
+        else:
+            alto = meio - 1
+    conteudo, aviso = gerar(baixo)
+    while baixo > 0 and len(conteudo) > limite:
+        baixo -= 1
+        conteudo, aviso = gerar(baixo)
+    parcial = bool(motivos) or baixo < len(itens)
+    saida: dict[str, Any] = {
+        "formato": formato,
+        "endpoint": endpoint,
+        "registros": baixo,
+        "parcial": parcial,
+        "conteudo": conteudo,
+    }
+    if parcial and aviso:
+        saida["aviso"] = aviso
+    if fonte:
+        saida["fonte"] = fonte
+    return saida
+
+
 # Preenchido por ativar_chave_por_usuario() quando MCP_CHAVE_POR_USUARIO=1 (só no modo HTTP).
 _cofre: chave_usuario.Cofre | None = None
 
@@ -150,6 +236,8 @@ def ferramenta(func):
 
     @functools.wraps(func)
     async def envolvida(*args, ctx: Context | None = None, **kwargs):
+        # O parâmetro formato é da exportação, não da consulta: a ferramenta não o recebe.
+        formato = kwargs.pop("formato", "json")
         marca = chave_da_sessao.set(_cofre.chave(_sessao(ctx)) if _cofre else None)
         trilha: list[dict[str, Any]] = []
         marca_trilha = trilha_da_consulta.set(trilha)
@@ -158,6 +246,8 @@ def ferramenta(func):
             fonte = montar_fonte(trilha)
             if fonte and isinstance(res, dict):
                 res["fonte"] = fonte
+            if formato in ("markdown", "csv") and isinstance(res, dict):
+                return _exportar(_pos_processar(res), formato)
             return _limitar(_pos_processar(res))
         except ChaveAusente as exc:
             dica = (" Ou use a ferramenta configurar_chave para informar a sua chave sem colá-la na conversa."
@@ -200,6 +290,14 @@ Pagina = Annotated[int, Field(ge=1, description="Página inicial (começa em 1).
 Paginas = Annotated[int, Field(ge=1, le=20, description="Quantas páginas seguidas buscar e juntar (1 a 20).")]
 Data = Annotated[str | None, Field(description="Data DD/MM/AAAA ou AAAA-MM-DD.")]
 OrgaoSiafi = Annotated[str | None, Field(description="Código do órgão no SIAFI (veja listar_orgaos).")]
+Formato = Annotated[
+    Literal["json", "markdown", "csv"],
+    Field(description="json (padrão), markdown (relatório com título, parâmetros, fonte e tabela, "
+                      "pronto para colar num documento) ou csv (planilha com cabeçalho estável e "
+                      "números crus). Nos formatos de exportação o texto vai no campo conteudo, "
+                      "com os registros das páginas lidas; exportação parcial vem sinalizada "
+                      "no próprio conteúdo."),
+]
 
 
 # ---------------------------------------------------------------- catálogo genérico
@@ -242,6 +340,7 @@ async def consultar_endpoint(
         Field(description="Parâmetros com os nomes exatos da API (veja descrever_endpoint), ex.: {\"codigoOrgao\": \"26000\"}."),
     ] = None,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Chama qualquer consulta GET documentada da API de Dados, com validação dos parâmetros."""
     return await cliente().get_paginas(caminho, parametros or {}, paginas)
@@ -303,6 +402,7 @@ async def listar_sancoes(
     situacao: Annotated[str | None, Field(description="Situação do acordo (só acordos de leniência).")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Consulta um cadastro de sanções da CGU com filtros."""
     doc = fmt.documento(cpf_cnpj, "cpf_cnpj")
@@ -357,6 +457,7 @@ async def listar_contratos(
     data_final: Data = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Lista contratos do Poder Executivo Federal por órgão/UG e período."""
     return await _listar("/api-de-dados/contratos", {
@@ -370,6 +471,7 @@ async def contratos_do_fornecedor(
     cpf_cnpj: Annotated[str, Field(description="CPF ou CNPJ do fornecedor.")],
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Lista os contratos federais de um fornecedor (CPF ou CNPJ)."""
     return await _listar("/api-de-dados/contratos/cpf-cnpj", {"cpfCnpj": fmt.documento(cpf_cnpj, "cpf_cnpj")}, pagina, paginas)
@@ -405,6 +507,7 @@ async def listar_licitacoes(
     data_resultado_compra: Data = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Lista licitações de um órgão do Poder Executivo Federal por período de abertura."""
     return await _listar("/api-de-dados/licitacoes", {
@@ -434,6 +537,7 @@ async def listar_convenios(
     numero: Annotated[str | None, Field(description="Número do convênio.")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Lista convênios e transferências voluntárias do Poder Executivo Federal."""
     return await _listar("/api-de-dados/convenios", {
@@ -453,6 +557,7 @@ async def despesas_por_orgao(
     orgao: Annotated[str | None, Field(description="Órgão/entidade vinculada (código SIAFI).")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Despesas executadas (empenhado, liquidado, pago) por órgão em um ano."""
     return await _listar("/api-de-dados/despesas/por-orgao",
@@ -467,6 +572,7 @@ async def despesas_por_favorecido(
     ug: Annotated[str | None, Field(description="Unidade gestora emissora (SIAFI).")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Documentos de despesa (empenho, liquidação ou pagamento) recebidos por um favorecido. API restrita: 180 consultas por minuto."""
     cod = _codigo_favorecido(codigo_pessoa)
@@ -493,6 +599,7 @@ async def recursos_recebidos(
     orgao_superior: OrgaoSiafi = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Recursos federais recebidos por favorecidos (empresas, entes, pessoas) num período."""
     return await _listar("/api-de-dados/despesas/recursos-recebidos", {
@@ -511,6 +618,7 @@ async def transferencias(
     tipo_transferencia: Annotated[int | None, Field(description="ID do tipo (veja consultar_endpoint em /api-de-dados/despesas/tipo-transferencia).")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Transferências da União para estados, municípios e outros num mês."""
     return await _listar("/api-de-dados/despesas/transferencias", {
@@ -529,6 +637,7 @@ async def listar_emendas(
     codigo_funcao: Annotated[str | None, Field(description="Código da função orçamentária.")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Emendas parlamentares com valores empenhados, liquidados e pagos."""
     return await _listar("/api-de-dados/emendas", {
@@ -550,6 +659,7 @@ async def listar_servidores(
     situacao: Annotated[Literal[1, 2, 3] | None, Field(description="1 ativo, 2 inativo, 3 pensionista.")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Servidores do Poder Executivo Federal (cadastro, cargo, lotação)."""
     return await _listar("/api-de-dados/servidores", {
@@ -564,6 +674,7 @@ async def remuneracao_servidor(
     cpf: Annotated[str | None, Field(description="CPF do servidor.")] = None,
     id: Annotated[int | None, Field(description="ID do servidor no Portal (alternativa ao CPF).")] = None,
     pagina: Pagina = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Remuneração de um servidor federal num mês, por CPF ou ID."""
     if not cpf and id is None:
@@ -581,6 +692,7 @@ async def listar_viagens(
     data_retorno_ate: Annotated[str, Field(description="Retorno até (DD/MM/AAAA).")],
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Viagens a serviço de um órgão federal num período (a API exige as quatro datas)."""
     return await _listar("/api-de-dados/viagens", {
@@ -603,6 +715,7 @@ async def gastos_cartao_pagamento(
     tipo_cartao: Annotated[Literal[1, 2, 3] | None, Field(description="1 CPGF, 2 CPCC, 3 CPDC.")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Gastos com cartões de pagamento do Governo Federal (CPGF, CPCC, CPDC)."""
     return await _listar("/api-de-dados/cartoes", {
@@ -655,6 +768,7 @@ async def listar_orgaos(
     descricao: Annotated[str | None, Field(description="Parte do nome do órgão.")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Procura códigos de órgãos (SIAFI ou SIAPE) para usar como filtro nas outras consultas."""
     return await _listar(f"/api-de-dados/orgaos-{sistema}", {"codigo": codigo, "descricao": descricao}, pagina, paginas)
@@ -884,6 +998,7 @@ async def notas_fiscais(
     nome_produto: Annotated[str | None, Field(description="Nome do produto.")] = None,
     pagina: Pagina = 1,
     paginas: Paginas = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Notas fiscais eletrônicas emitidas contra órgãos federais."""
     return await _listar("/api-de-dados/notas-fiscais", {
