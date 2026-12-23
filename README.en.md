@@ -13,7 +13,7 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 28 read-only query tools (25 dedicated, 3 generic) covering all **133 GET queries** in the API
+- 29 read-only query tools (26 dedicated, 3 generic) covering all **133 GET queries** in the API
   catalog, plus 3 ready-made prompts: investigate a supplier, agency spending, and federal money
   in a municipality.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
@@ -24,7 +24,7 @@ benefits, agencies, and records of individuals and companies.
   mode, each user can optionally enter their own key on a server page, outside the conversation,
   kept only in memory for the session.
 
-Version 0.7.1 (2026-12-23). Young, fast-moving project: there is no published continuous-use
+Version 0.8.0 (2026-12-23). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 
