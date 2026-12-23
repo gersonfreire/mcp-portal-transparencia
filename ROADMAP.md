@@ -16,35 +16,23 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 9. Achar o código IBGE pelo nome do município (issue #53) | Usabilidade | 5 | 2 |
-| 2 | 17. Exportação nas ferramentas combinadas (issue #46) | Recurso | 4 | 3 |
-| 3 | 15. Endurecimento da cadeia de publicação (issue #25) | Confiança | 3 | 2 |
-| 4 | 10. Imagem Docker pronta (issue #54) | Adoção | 3 | 2 |
-| 5 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
-| 6 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
-| 7 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
-| 8 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
+| 1 | 17. Exportação nas ferramentas combinadas (issue #46) | Recurso | 4 | 3 |
+| 2 | 15. Endurecimento da cadeia de publicação (issue #25) | Confiança | 3 | 2 |
+| 3 | 10. Imagem Docker pronta (issue #54) | Adoção | 3 | 2 |
+| 4 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
+| 5 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
+| 6 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
+| 7 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
 
-Em resumo: primeiro o código IBGE pelo nome e a exportação nas ferramentas combinadas, maior
-valor por esforço; depois as frentes rápidas de confiança e adoção (cadeia de publicação e imagem
-Docker); no meio, cache e panorama do município; por último, o que depende de teste manual em
-cada cliente e a comparação entre períodos, o item maior da lista.
+Em resumo: primeiro a exportação nas ferramentas combinadas, maior valor por esforço; depois as
+frentes rápidas de confiança e adoção (cadeia de publicação e imagem Docker); no meio, cache e
+panorama do município; por último, o que depende de teste manual em cada cliente e a comparação
+entre períodos, o item maior da lista.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
-
-### 9. Achar o código IBGE pelo nome do município (issue #53)
-
-**Valor para o usuário:** 5/5 · **Complexidade:** 2/5 · **Tipo:** usabilidade
-
-Hoje as consultas por município pedem o código IBGE de 7 dígitos. Uma ferramenta, `buscar_municipio`,
-acharia o código pelo nome e pela UF, a partir de uma lista de municípios guardada no pacote (sem
-chamar outra API).
-
-- Busca sem acento e sem diferença de maiúsculas, como `buscar_orgao`.
-- Pronto quando: "Vitória, ES" e "vitoria es" devolvem 3205309.
 
 ### 17. Exportação nas ferramentas combinadas (issue #46)
 
@@ -132,6 +120,17 @@ parcial. Pronto quando os totais conferem com as consultas individuais e o núme
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 9. Achar o código IBGE pelo nome do município (issue #53)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 2/5 · **Tipo:** usabilidade
+
+Hoje as consultas por município pedem o código IBGE de 7 dígitos. Uma ferramenta, `buscar_municipio`,
+acharia o código pelo nome e pela UF, a partir de uma lista de municípios guardada no pacote (sem
+chamar outra API).
+
+- Busca sem acento e sem diferença de maiúsculas, como `buscar_orgao`.
+- Pronto quando: "Vitória, ES" e "vitoria es" devolvem 3205309.
 
 ### 11. Fonte e trilha de auditoria em cada resposta (issue #21)
 
@@ -322,6 +321,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.8.0 | Código IBGE pelo nome do município (`buscar_municipio`), com a lista do IBGE no pacote |
 | 0.7.1 | Descrições das ferramentas mais ricas: quando usar, quando não usar e exemplo |
 | 0.7.0 | Exportação de relatório em Markdown e CSV, com a fonte junto |
 | 0.6.0 | Fonte e trilha de auditoria em cada resposta de consulta |
