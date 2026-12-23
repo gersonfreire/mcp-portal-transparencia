@@ -23,7 +23,7 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 
-from . import __version__, catalogo, chave_usuario, exportacao, roteiros, valores
+from . import __version__, catalogo, chave_usuario, exportacao, municipios, roteiros, valores
 from . import formatos as fmt
 from .cliente import (
     ChaveAusente,
@@ -58,7 +58,8 @@ Como usar:
   "conteudo": relatório com título, parâmetros, fonte e tabela, ou planilha com números crus.
   Exportação parcial (mais páginas por ler ou corte pelo limite de tamanho) vem sinalizada no
   próprio conteúdo e no campo "parcial".
-- Para achar o código de um órgão pelo nome, use buscar_orgao.
+- Para achar o código de um órgão pelo nome, use buscar_orgao. Para o código IBGE de um
+  município pelo nome e UF, use buscar_municipio.
 - Os dados são públicos, mas incluem dados pessoais (servidores, beneficiários). Use só para a
   finalidade pedida pelo usuário.
 """
@@ -951,6 +952,19 @@ async def buscar_orgao(
         "orgaos": encontrados,
         **({"procurado_na_lista_completa": lista_completa} if lista_completa else {}),
     }
+
+
+@ferramenta
+async def buscar_municipio(
+    nome: Annotated[str, Field(min_length=2, description="Nome do município, com ou sem acento; a UF pode ir no fim, como 'Vitória, ES' ou 'vitoria es'.")],
+    uf: Annotated[str | None, Field(description="Sigla da UF, como ES ou SP, para desambiguar nomes repetidos.")] = None,
+) -> dict[str, Any]:
+    """Acha o código IBGE de 7 dígitos de um município pelo nome e pela UF, numa lista do IBGE
+    guardada no pacote, sem consultar a API. Use quando a pergunta traz o nome e outra ferramenta
+    pede o código, como beneficios_por_municipio. Nome repetido devolve os candidatos com a UF,
+    sem escolher um. Não traz dados do município. Ex.: "Código IBGE de Vitória-ES?"
+    """
+    return municipios.buscar(nome, uf)
 
 
 @ferramenta

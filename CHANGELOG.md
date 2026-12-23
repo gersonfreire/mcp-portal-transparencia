@@ -7,6 +7,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `buscar_municipio`: acha o código IBGE de 7 dígitos pelo nome e pela UF
+  ("Vitória, ES", "vitoria es"), com e sem acento, numa lista de municípios do IBGE
+  guardada no pacote (fonte e data no arquivo, regenerável por
+  `scripts/gerar_municipios.py`), sem consultar a API. Nome repetido devolve os
+  candidatos com a UF, sem escolher um.
+
 ## [0.7.1] - 2026-12-23
 
 ### Alterado
