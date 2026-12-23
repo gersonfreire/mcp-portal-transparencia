@@ -247,6 +247,28 @@ com atualização automática e selo OpenSSF Scorecard. Pronto quando a release 
 atestação e SBOM sem passo manual novo e nenhuma ação de terceiros roda por tag móvel nas rotinas
 de publicação.
 
+### 16. Descrições das ferramentas mais ricas (issue #45)
+
+Cada descrição de ferramenta dizendo o que ela faz, quando usar, quando não usar e um exemplo de
+pergunta, sem prometer o que a ferramenta não faz. A avaliação pública das descrições em
+22/12/2026 deu nota B (3,1/5), com 9 ferramentas em C. Pronto quando as 28 descrições estiverem
+revisadas e o conjunto continuar enxuto o bastante para a conversa.
+
+### 17. Exportação nas ferramentas combinadas (issue #46)
+
+Estender o parâmetro `formato` da exportação em Markdown e CSV (issue #23) a
+`dossie_fornecedor`, `verificar_sancoes` e `resumir_consulta`, avaliando também
+`beneficios_por_municipio`, com fonte, parâmetros e falhas parciais dentro do relatório. Pronto
+quando o dossiê exportado cola direto num documento com a fonte junto e a chave nunca aparece no
+conteúdo.
+
+### 18. Testar VS Code, Cursor e Codex de verdade (issue #47)
+
+Testar de verdade os três clientes que hoje estão marcados como não testados, registrando versão e
+data de cada teste, e preencher a pendência de versão e data dos clientes já testados. Pronto
+quando a tabela de compatibilidade só marcar como testado o que foi efetivamente testado, com
+versão e data, e nenhuma configuração publicada prometer cliente não testado.
+
 ## Já feito
 
 | Versão | Melhoria |
