@@ -150,3 +150,78 @@ def para_markdown(
         for plano in planos:
             partes.append("| " + " | ".join(_celula_markdown(plano.get(c)) for c in colunas) + " |")
     return "\n".join(partes) + "\n"
+
+
+def _tabela(itens: list[Any]) -> list[str]:
+    planos = [achatar(item) for item in itens]
+    colunas = _colunas(planos)
+    if not colunas:
+        return ["Nenhum registro retornado nesta consulta."]
+    linhas = ["| " + " | ".join(_celula_markdown(c) for c in colunas) + " |",
+              "|" + "---|" * len(colunas)]
+    linhas += ["| " + " | ".join(_celula_markdown(plano.get(c)) for c in colunas) + " |"
+               for plano in planos]
+    return linhas
+
+
+def para_markdown_secoes(
+    titulo: str,
+    parametros: dict[str, Any] | None,
+    secoes: list[tuple[str, list[Any]]],
+    fonte: dict[str, Any] | None = None,
+    aviso: str | None = None,
+) -> str:
+    """Relatório em Markdown de uma resposta combinada: uma tabela por seção.
+
+    Serve às ferramentas que juntam várias consultas (dossiê, sanções,
+    resumo agrupado): cada parte vira uma seção com a própria tabela, e a
+    fonte — com as consultas que falharam — vai no topo, como nas listas.
+    """
+    partes = [f"# {titulo}", ""]
+    if parametros:
+        partes += ["## Parâmetros da consulta", "", "| Parâmetro | Valor |", "|---|---|"]
+        partes += [f"| {_celula_markdown(k)} | {_celula_markdown(v)} |" for k, v in parametros.items()]
+        partes.append("")
+    linhas_fonte = _linhas_fonte(fonte)
+    if linhas_fonte:
+        partes += ["## Fonte", ""]
+        partes += [f"- {linha}" for linha in linhas_fonte]
+        partes.append("")
+    if aviso:
+        partes += [f"> **Aviso:** {aviso}", ""]
+    for nome, itens in secoes:
+        partes += [f"## {nome} ({len(itens)})", ""]
+        partes += _tabela(itens)
+        partes.append("")
+    return "\n".join(partes) + "\n"
+
+
+def para_csv_secoes(
+    secoes: list[tuple[str, list[Any]]],
+    fonte: dict[str, Any] | None = None,
+    aviso: str | None = None,
+) -> str:
+    """CSV de uma resposta combinada: uma tabela só, com a coluna ``secao``.
+
+    Cada registro carrega o nome da seção de onde veio; as colunas são a
+    união das seções, na ordem da primeira aparição. Fonte e aviso vão nas
+    linhas ``#`` do topo, como no CSV de lista.
+    """
+    saida = io.StringIO()
+    for linha in _linhas_fonte(fonte):
+        saida.write(f"# {linha}\n")
+    if aviso:
+        saida.write(f"# Aviso: {aviso}\n")
+    planos: list[dict[str, Any]] = []
+    for nome, itens in secoes:
+        for item in itens:
+            planos.append({"secao": nome, **achatar(item)})
+    colunas = _colunas(planos)
+    if not colunas:
+        saida.write("# Nenhum registro retornado nesta consulta.\n")
+        return saida.getvalue()
+    escritor = csv.writer(saida, lineterminator="\n")
+    escritor.writerow(colunas)
+    for plano in planos:
+        escritor.writerow([_texto(plano.get(coluna)) for coluna in colunas])
+    return saida.getvalue()
