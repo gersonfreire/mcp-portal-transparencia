@@ -20,12 +20,16 @@ nas issues continuarem valendo.
 | 2 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
 | 3 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
 | 4 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
-| 5 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
+| 5 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
+| 6 | 21. Pedido de estrela na resposta do conector | Adoção | 2 | 2 |
+| 7 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
+| 8 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
 
-Em resumo: primeiro o cache de respostas e o panorama do município; depois a imagem também no
-Docker Hub, frente rápida de adoção que depende da conta e do token no registro; por último, o
-que depende de teste manual em cada cliente e a comparação entre períodos, o item maior da
-lista.
+Em resumo: primeiro o cache de respostas e o panorama do município; depois a imagem também
+no Docker Hub, frente rápida de adoção que depende da conta e do token no registro; em
+seguida o teste manual em cada cliente e duas frentes rápidas, doações pelo Patreon e o
+pedido de estrela na resposta do conector; por último, a comparação entre períodos e os
+recursos gratuitos e pagos com OAuth, que dependem de um serviço hospedado.
 
 ## Itens abertos, em ordem de prioridade
 
@@ -92,6 +96,38 @@ data de cada teste, e preencher a pendência de versão e data dos clientes já 
 quando a tabela de compatibilidade só marcar como testado o que foi efetivamente testado, com
 versão e data, e nenhuma configuração publicada prometer cliente não testado.
 
+### 22. Doações pelo Patreon ligadas ao GitHub
+
+**Valor para o usuário:** 2/5 · **Complexidade:** 1/5 · **Tipo:** sustentação
+
+Configurar doações pelo Patreon e ligá-las ao repositório, para quem usa o conector poder
+apoiar a manutenção com um valor mensal, sem que nenhuma funcionalidade dependa disso.
+
+- Conta no Patreon e página do projeto, com os níveis de apoio definidos.
+- Arquivo `.github/FUNDING.yml` apontando para o Patreon, para o botão Sponsor aparecer no
+  repositório.
+- Link de doação também nos READMEs (português e inglês).
+- Pronto quando: o botão Sponsor aparece no repositório, leva à página do Patreon e os
+  READMEs trazem o mesmo link.
+
+### 21. Pedido de estrela na resposta do conector
+
+**Valor para o usuário:** 2/5 · **Complexidade:** 2/5 · **Tipo:** adoção
+
+Incluir, se possível, um aviso curto com o link do repositório pedindo uma estrela no
+GitHub em respostas do servidor MCP, para quem usa o conector saber onde apoiar o projeto.
+
+- Frequência baixa: nunca em toda resposta (por exemplo, só na primeira resposta da sessão
+  ou de tempos em tempos), para não virar ruído.
+- O aviso não pode poluir o dado retornado nem se misturar ao bloco `fonte`, que é a
+  trilha de auditoria da consulta.
+- Possibilidade de desligar por variável de ambiente, para quem opera o servidor ou usa o
+  modo local não ser incomodado.
+- Verificar antes se os clientes exibem esse tipo de aviso ao usuário; se o aviso só
+  chegar ao modelo e não à pessoa, o item perde o sentido e deve ser repensado.
+- Pronto quando: o aviso aparece com a frequência definida, some com a variável de
+  desligar e os testes provam que dado e bloco `fonte` ficam intactos.
+
 ### 12. Comparação entre períodos (issue #22)
 
 **Valor para o usuário:** 4/5 · **Complexidade:** 5/5 · **Tipo:** recurso
@@ -100,6 +136,30 @@ Agregações que comparam dois períodos — gastos de um órgão, transferênci
 município só em totais — com variação absoluta e percentual e avisos quando a comparação é
 parcial. Pronto quando os totais conferem com as consultas individuais e o número de requisições
 à API é limitado e documentado.
+
+### 20. Recursos gratuitos e pagos com autenticação OAuth
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 5/5 · **Tipo:** sustentação
+
+Selecionar quais funcionalidades são gratuitas e quais exigem plano pago, com autenticação
+OAuth no modo HTTP. Ressalva honesta: o modo local (stdio) roda na máquina do usuário e
+continua gratuito e completo; cobrança só faz sentido num serviço hospedado, operado para
+outras pessoas, e é esse serviço que o item pressupõe.
+
+- Definir a divisão entre gratuito e pago sem quebrar quem já usa: o que hoje é aberto no
+  modo local não passa a ser cobrado de quem roda o próprio servidor.
+- Provedor de identidade e fluxo OAuth no modo HTTP, substituindo ou complementando o
+  token e o caminho secreto atuais.
+- Verificação do plano por usuário a cada requisição e limites por plano (consultas por
+  período, ferramentas combinadas, exportação), com mensagem clara quando o limite é
+  atingido.
+- Página de preços e assinatura, com cobrança recorrente, cancelamento e o que acontece
+  com o acesso quando a assinatura vence.
+- Cuidado com os termos de uso da API da CGU e com a chave de cada usuário: plano pago
+  não pode significar revender a API nem usar a chave de um usuário para outro.
+- Pronto quando: um usuário gratuito e um pago, autenticados por OAuth no serviço
+  hospedado, recebem exatamente os recursos e limites do plano, e o modo local segue
+  gratuito e completo.
 
 ## Melhorias já concluídas (registro)
 
