@@ -70,10 +70,9 @@ def roteiro_dinheiro_federal_no_municipio(codigo_ibge: str, mes_ano: str) -> str
         raise ValueError("Informe o mês no formato AAAAMM, AAAA-MM ou MM/AAAA.")
     return f"""Mostre o dinheiro federal que chegou ao município de código IBGE {cod} no mês {mes} (AAAAMM).
 
-1. Chame transferencias com mes_ano="{mes}" e codigo_ibge="{cod}" para ver as transferências da União ao município.
-2. Chame beneficios_por_municipio com mes_ano="{mes}" e codigo_ibge="{cod}" para os programas novo-bolsa-familia, bpc e pe-de-meia (uma chamada por programa).
-3. Chame recursos_recebidos com mes_inicio="{mes}", mes_fim="{mes}" e codigo_ibge="{cod}" para ver os maiores favorecidos no município.
-4. Responda com: o nome do município (como aparece nos dados), o total transferido, o valor e a quantidade de beneficiários de cada programa e os cinco maiores favorecidos.
+1. Chame panorama_municipio com municipio="{cod}" e mes_ano="{mes}". Ele traz numa resposta só as transferências da União, os totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e os maiores favorecidos de recursos recebidos, com alertas de falha parcial.
+2. Se alguma parte falhar ou vier vazia, diga isso e, se fizer sentido, chame a ferramenta da parte (transferencias, beneficios_por_municipio ou recursos_recebidos) para conferir.
+3. Responda com: o nome do município, o total transferido e os principais tipos, o valor e a quantidade de beneficiários de cada programa e os cinco maiores favorecidos. Não some os totais das três partes: elas podem se sobrepor.
 
 Os benefícios trazem dados de pessoas: mostre só totais, sem listar beneficiários. {AVISO_FINAL}"""
 

@@ -7,6 +7,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `panorama_municipio`: junta numa resposta o dinheiro federal de um município num
+  mês — transferências da União (total, por tipo e por órgão), totais de Novo Bolsa Família,
+  BPC, Pé-de-Meia e Gás do Povo (só totais, sem listar beneficiários) e maiores favorecidos de
+  recursos recebidos. Aceita o código IBGE ou o nome com a UF, o mês é opcional (padrão: mês
+  anterior) e cada parte é consultada separadamente: se uma falhar, as outras vêm, com a falha
+  nos alertas e na trilha de auditoria. Aceita `formato="markdown"` ou `"csv"`, com uma seção
+  por parte. O roteiro "Dinheiro federal no município" passou a usar essa ferramenta.
+
 ## [0.11.0] - 2026-12-24
 
 ### Adicionado

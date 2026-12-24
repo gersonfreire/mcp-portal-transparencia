@@ -32,7 +32,8 @@ def test_gastos_de_um_orgao_usa_ano_e_busca_codigo():
 
 def test_dinheiro_federal_no_municipio_converte_mes():
     texto = _texto("dinheiro_federal_no_municipio", codigo_ibge="3205309", mes_ano="10/2026")
-    assert 'mes_ano="202610"' in texto and 'codigo_ibge="3205309"' in texto
+    assert 'mes_ano="202610"' in texto and 'municipio="3205309"' in texto
+    assert "panorama_municipio" in texto
     assert "sem listar beneficiários" in texto
 
 
