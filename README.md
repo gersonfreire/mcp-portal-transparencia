@@ -218,6 +218,16 @@ código). Exceder pode suspender a chave, então o servidor espera em vez de pas
 90% de cada limite por padrão (`PORTAL_TRANSPARENCIA_FATOR_LIMITE`). Em HTTP 429 ele espera e tenta
 de novo.
 
+### Cache de respostas
+
+Consultas repetidas são respondidas de um cache só em memória, sem gastar o limite da chave:
+órgãos SIAFI/SIAPE por 24 horas; consultas restritas, de sanções, de servidores e com documento
+de pessoa por 2 minutos; as demais por 10 minutos. O cache é separado por chave de API, erros
+nunca são guardados e reiniciar o servidor apaga tudo. Quando a resposta vem do cache, o bloco
+`fonte` traz `"cache": true` e o horário da consulta original. Para mudar o tempo de guarda de
+todas as consultas, defina `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` com um número de segundos;
+`0` desliga o cache.
+
 ## 2. Instalar e rodar localmente
 
 Requer Python 3.10 ou mais novo.
@@ -515,6 +525,7 @@ Nunca cole a chave na conversa: o link é o único lugar para ela. Se o link ven
 | `PORTAL_TRANSPARENCIA_MAX_CARACTERES` | `60000` | Tamanho máximo da resposta de uma ferramenta; acima disso a lista é cortada com aviso |
 | `PORTAL_TRANSPARENCIA_MAX_PAGINAS` | `20` | Teto do parâmetro `paginas` |
 | `PORTAL_TRANSPARENCIA_VALORES_NUMERICOS` | `1` | `0` mantém os valores em reais como texto, como a API envia |
+| `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` | — | Tempo de guarda do cache de respostas, em segundos, para todas as consultas; `0` desliga. Sem a variável, vale a tabela por tipo de dado (órgãos 24 h; restritas, sanções, servidores e documento de pessoa 2 min; demais 10 min) |
 
 Veja `.env.example`.
 

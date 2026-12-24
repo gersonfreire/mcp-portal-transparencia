@@ -167,6 +167,16 @@ answers may mix Portuguese field names):
 - "Which companies received the most from this agency this year?"
 - "How much federal money went to municipality 3205309 last month, including social benefits?"
 
+## Response cache
+
+Repeated queries are answered from an in-memory cache, without spending the key's rate limit:
+SIAFI/SIAPE agencies for 24 hours; restricted, sanctions, servants and person-document queries
+for 2 minutes; everything else for 10 minutes. The cache is separated per API key, errors are
+never stored, and restarting the server clears it. When a response comes from the cache, the
+`fonte` (source) block carries `"cache": true` with the time of the original query. Set
+`PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` to a number of seconds to use one retention time for every
+query, or to `0` to disable the cache.
+
 ## Responsible use
 
 The API data is public under Brazil's Access to Information Law, but several queries include

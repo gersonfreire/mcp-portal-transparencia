@@ -7,6 +7,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Cache de respostas de consultas repetidas, só em memória e separado por chave de API, para não
+  gastar o limite de requisições da chave: órgãos SIAFI/SIAPE por 24 horas; consultas restritas,
+  de sanções, de servidores e com documento de pessoa por 2 minutos; as demais por 10 minutos.
+  Erros nunca são guardados. O bloco `fonte` marca `"cache": true` com o horário da consulta
+  original, inclusive na exportação em Markdown/CSV. `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS`
+  define um tempo único para todas as consultas e `0` desliga o cache.
+
 ## [0.10.0] - 2026-12-24
 
 ### Adicionado

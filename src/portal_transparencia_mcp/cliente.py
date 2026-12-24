@@ -16,6 +16,7 @@ try:  # o SDK mcp 2.x traz o httpx2; o httpx clássico também serve
 except ImportError:  # pragma: no cover
     import httpx  # type: ignore[no-redef]
 
+from . import cache as modulo_cache
 from . import catalogo
 from .config import COMO_OBTER_CHAVE, Config
 from .ratelimit import LimitadorRequisicoes
@@ -67,6 +68,13 @@ def montar_fonte(trilha: list[dict[str, Any]]) -> dict[str, Any] | None:
             anterior["paginas_lidas"] = anterior.get("paginas_lidas", 1) + 1
             if "registros" in entrada:
                 anterior["registros"] = anterior.get("registros", 0) + entrada["registros"]
+            em_cache = anterior.pop("paginas_em_cache", 1 if anterior.get("cache") else 0)
+            em_cache += 1 if entrada.get("cache") else 0
+            if em_cache:
+                anterior["cache"] = True
+                anterior["paginas_em_cache"] = em_cache
+                anterior["consultado_em"] = min(anterior["consultado_em"], entrada["consultado_em"])
+                anterior.pop("idade_segundos", None)
             continue
         consultas.append(dict(entrada, parametros=dict(entrada["parametros"])))
     fonte: dict[str, Any] = {
@@ -120,8 +128,10 @@ class PortalCliente:
         transporte: Any | None = None,
         limitador: LimitadorRequisicoes | None = None,
         dormir: Any = asyncio.sleep,
+        cache: modulo_cache.CacheRespostas | None = None,
     ) -> None:
         self.config = config
+        self.cache = cache or modulo_cache.CacheRespostas()
         self.limitador = limitador or LimitadorRequisicoes(fator=config.fator_limite)
         self._transporte = transporte
         self._cliente: Any | None = None
@@ -198,11 +208,18 @@ class PortalCliente:
                 query[p.nome] = valor
         return ep, url, query
 
-    async def get(self, caminho: str, parametros: dict[str, Any] | None = None) -> Any:
+    def limpar_cache_da_chave(self, chave: str) -> int:
+        """Apaga as respostas guardadas obtidas com uma chave de API."""
+        return self.cache.limpar_da_chave(chave)
+
+    async def get(self, caminho: str, parametros: dict[str, Any] | None = None,
+                  usar_cache: bool = True) -> Any:
         """Faz uma chamada GET validada, respeitando os limites e tentando de novo em falhas passageiras.
 
         Anota a consulta na trilha de auditoria (sem a chave, que vai só no cabeçalho),
-        tenha ela dado certo ou errado, para a resposta poder citar a fonte.
+        tenha ela dado certo ou errado, para a resposta poder citar a fonte. Resposta
+        repetida dentro do tempo de guarda vem do cache em memória, sem gastar o limite
+        da chave, e a trilha marca isso com o horário da consulta original.
         """
         ep, url, query = self.preparar(caminho, parametros)
         _, valores_caminho = catalogo.resolver(caminho)
@@ -213,11 +230,28 @@ class PortalCliente:
             "url": self.config.base_url + url + (f"?{urlencode(query)}" if query else ""),
             "consultado_em": dt.datetime.now(FUSO).isoformat(timespec="seconds"),
         }
+        chave_api = chave_da_sessao.get() or self.config.chave
+        ttl = modulo_cache.ttl_da_consulta(ep, parametros_fonte, self.config.cache_segundos)
+        chave_cache = None
+        marca = None
+        if usar_cache and chave_api and ttl > 0:
+            marca = self.cache.marca_da_chave(chave_api)
+            chave_cache = self.cache.chave_da_consulta(marca, ep.caminho, url, parametros_fonte)
+            achado = self.cache.buscar(chave_cache)
+            if achado is not None:
+                dados, consultado_em, idade = achado
+                entrada["consultado_em"] = consultado_em
+                if isinstance(dados, list):
+                    entrada["registros"] = len(dados)
+                _anotar({**entrada, "resultado": "ok", "cache": True, "idade_segundos": idade})
+                return dados
         try:
             dados = await self._executar(ep, url, query)
         except ErroPortal as exc:
             _anotar({**entrada, "resultado": "erro", "erro": str(exc)})
             raise
+        if chave_cache is not None and marca is not None:
+            self.cache.guardar(chave_cache, marca, dados, entrada["consultado_em"], ttl)
         if isinstance(dados, list):
             entrada["registros"] = len(dados)
         _anotar({**entrada, "resultado": "ok"})

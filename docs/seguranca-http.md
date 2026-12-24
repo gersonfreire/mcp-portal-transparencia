@@ -135,6 +135,15 @@ Quem usa a chave compartilhada do servidor divide também a cota dela. Com chave
 da API é separada por chave, mas o acesso ao endpoint continua compartilhado pelo token ou caminho
 secreto.
 
+O cache de respostas segue a mesma divisão: ele é separado por chave de API, então com chave por
+usuário ninguém recebe resposta guardada com a chave de outra pessoa, e `esquecer_chave` apaga
+também as respostas guardadas com aquela chave. Com a chave compartilhada do servidor, todos
+dividem o mesmo balde de cache — inclusive o efeito de uma resposta marcada `"cache": true` no
+bloco `fonte` indicar que a mesma consulta foi feita minutos antes por alguém. Quem opera para
+outras pessoas e se preocupa com isso deve ligar a chave por usuário, encurtar o tempo de guarda
+com `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` ou desligar o cache com `0`. O cache vive só na memória
+do processo e some ao reiniciar.
+
 ### Logs e mensagens de erro
 
 - O log de acesso do Uvicorn fica desligado quando há caminho secreto ou chave por usuário, para a
