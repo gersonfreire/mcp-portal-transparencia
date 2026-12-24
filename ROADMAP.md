@@ -16,30 +16,20 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 15. Endurecimento da cadeia de publicação (issue #25) | Confiança | 3 | 2 |
-| 2 | 10. Imagem Docker pronta (issue #54) | Adoção | 3 | 2 |
-| 3 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
-| 4 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
-| 5 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
-| 6 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
+| 1 | 10. Imagem Docker pronta (issue #54) | Adoção | 3 | 2 |
+| 2 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
+| 3 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
+| 4 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
+| 5 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
 
-Em resumo: primeiro as frentes rápidas de confiança e adoção (cadeia de publicação e imagem
-Docker); no meio, cache e panorama do município; por último, o que depende de teste manual em
-cada cliente e a comparação entre períodos, o item maior da lista.
+Em resumo: primeiro a frente rápida de adoção (imagem Docker); no meio, cache e panorama do
+município; por último, o que depende de teste manual em cada cliente e a comparação entre
+períodos, o item maior da lista.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
-
-### 15. Endurecimento da cadeia de publicação (issue #25)
-
-**Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** confiança
-
-Atestações de procedência no PyPI, SBOM anexado à release, ações do GitHub Actions fixadas por SHA
-com atualização automática e selo OpenSSF Scorecard. Pronto quando a release publica pacote,
-atestação e SBOM sem passo manual novo e nenhuma ação de terceiros roda por tag móvel nas rotinas
-de publicação.
 
 ### 10. Imagem Docker pronta (issue #54)
 
@@ -108,6 +98,15 @@ parcial. Pronto quando os totais conferem com as consultas individuais e o núme
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 15. Endurecimento da cadeia de publicação (issue #25)
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** confiança
+
+Atestações de procedência no PyPI, SBOM anexado à release, ações do GitHub Actions fixadas por SHA
+com atualização automática e selo OpenSSF Scorecard. Pronto quando a release publica pacote,
+atestação e SBOM sem passo manual novo e nenhuma ação de terceiros roda por tag móvel nas rotinas
+de publicação.
 
 ### 17. Exportação nas ferramentas combinadas (issue #46)
 
@@ -319,6 +318,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.9.1 | Endurecimento da cadeia de publicação: atestações no PyPI, SBOM na release, ações fixadas por SHA e selo OpenSSF Scorecard |
 | 0.9.0 | Exportação em Markdown e CSV nas ferramentas combinadas (dossiê, sanções e resumo) |
 | 0.8.0 | Código IBGE pelo nome do município (`buscar_municipio`), com a lista do IBGE no pacote |
 | 0.7.1 | Descrições das ferramentas mais ricas: quando usar, quando não usar e exemplo |

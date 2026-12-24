@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.9.1] - 2026-12-24
+
 ### Segurança
 
 - Endurecimento da cadeia de publicação: atestações de procedência no PyPI, SBOM anexado à
@@ -248,7 +250,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.9.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.7.0...v0.7.1
