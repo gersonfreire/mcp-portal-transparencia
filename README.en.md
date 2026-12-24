@@ -1,5 +1,7 @@
 # Portal da Transparência MCP Server
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/mcp-portal-transparencia/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/mcp-portal-transparencia)
+
 <!-- mcp-name: io.github.gersonfreire/mcp-portal-transparencia -->
 
 [Português (documentação completa)](README.md) · **English (short version)**
