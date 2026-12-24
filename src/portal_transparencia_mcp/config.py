@@ -44,10 +44,18 @@ class Config:
     max_paginas: int = 20
     # Converte valores em reais escritos como texto ("1.234,56") para número.
     valores_numericos: bool = True
+    # Tempo de guarda do cache de respostas, em segundos. None = variável não definida,
+    # vale a tabela de classes de cache.py; 0 desliga o cache.
+    cache_segundos: int | None = None
 
     @classmethod
     def do_ambiente(cls) -> "Config":
         chave = (os.environ.get(ENV_CHAVE) or "").strip() or None
+        cache_bruto = os.environ.get("PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS")
+        try:
+            cache_segundos = None if cache_bruto is None else max(int(cache_bruto), 0)
+        except ValueError:
+            cache_segundos = None
         return cls(
             chave=chave,
             base_url=os.environ.get("PORTAL_TRANSPARENCIA_BASE_URL", BASE_URL_PADRAO).rstrip("/"),
@@ -57,4 +65,5 @@ class Config:
             max_paginas=max(_int("PORTAL_TRANSPARENCIA_MAX_PAGINAS", 20), 1),
             valores_numericos=os.environ.get("PORTAL_TRANSPARENCIA_VALORES_NUMERICOS", "1").strip().lower()
             not in ("0", "false", "nao", "não", "no"),
+            cache_segundos=cache_segundos,
         )

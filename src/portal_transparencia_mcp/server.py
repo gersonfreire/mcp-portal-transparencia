@@ -1004,7 +1004,7 @@ async def _lista_de_orgaos(sistema: str) -> list[dict[str, Any]]:
     lista: list[dict[str, Any]] = []
     tamanho = None
     for pagina in range(1, MAX_PAGINAS_LISTA_ORGAOS + 1):
-        dados = await cliente().get(f"/api-de-dados/orgaos-{sistema}", {"pagina": pagina})
+        dados = await cliente().get(f"/api-de-dados/orgaos-{sistema}", {"pagina": pagina}, usar_cache=False)
         if not isinstance(dados, list) or not dados:
             break
         lista.extend(d for d in dados if isinstance(d, dict))
@@ -1291,7 +1291,10 @@ async def esquecer_chave(ctx: Context) -> dict[str, Any]:
     """
     if _cofre is None:
         raise ToolError("Este servidor não aceita chave por usuário.")
+    chave = _cofre.chave(_sessao(ctx))
     apagou = _cofre.esquecer(_sessao(ctx))
+    if chave:
+        cliente().limpar_cache_da_chave(chave)
     return {"apagada": apagou,
             "mensagem": "Chave apagada; as consultas voltam a usar a chave do servidor, se houver."
             if apagou else "Não havia chave sua guardada nesta sessão."}
@@ -1329,7 +1332,7 @@ async def _pagina_chave(request: Request) -> HTMLResponse:
         return _resposta(chave_usuario.formulario(token, "Isso não parece uma chave da API. Confira e cole de novo."), 400)
     marca = chave_da_sessao.set(chave)
     try:
-        await cliente().get(CAMINHO_TESTE_CHAVE, {"pagina": 1})
+        await cliente().get(CAMINHO_TESTE_CHAVE, {"pagina": 1}, usar_cache=False)
     except ChaveRecusada:
         return _resposta(chave_usuario.formulario(token, "A API do Portal recusou esta chave. Confira e cole de novo."), 400)
     except ErroPortal:

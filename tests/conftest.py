@@ -40,7 +40,9 @@ def gravador():
 
 @pytest.fixture
 def cliente(gravador):
-    cfg = Config(chave="chave-de-teste", max_caracteres=60_000)
+    # Cache desligado na fixture geral: vários testes programam respostas diferentes
+    # para o mesmo caminho em chamadas seguidas. Os testes de cache montam o próprio.
+    cfg = Config(chave="chave-de-teste", max_caracteres=60_000, cache_segundos=0)
     c = PortalCliente(cfg, transporte=httpx.MockTransport(gravador),
                       limitador=LimitadorRequisicoes(fator=1.0, dormir=_sem_espera), dormir=_sem_espera)
     server.definir_cliente(c)

@@ -72,6 +72,10 @@ def _linhas_fonte(fonte: dict[str, Any] | None) -> list[str]:
             partes.append(f"páginas lidas: {consulta['paginas_lidas']}")
         if consulta.get("consultado_em"):
             partes.append(f"consultado em: {consulta['consultado_em']}")
+        if consulta.get("cache"):
+            paginas = consulta.get("paginas_em_cache")
+            detalhe = f" ({paginas} página(s))" if paginas else ""
+            partes.append(f"resposta do cache{detalhe}, da consulta original acima")
         if consulta.get("registros") is not None:
             partes.append(f"registros devolvidos: {consulta['registros']}")
         if consulta.get("resultado") == "erro":
