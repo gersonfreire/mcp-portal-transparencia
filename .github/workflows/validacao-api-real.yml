@@ -28,8 +28,8 @@ jobs:
             echo "Segredo PORTAL_TRANSPARENCIA_API_KEY não configurado; a validação não pode rodar." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
       - name: Instalar
@@ -44,7 +44,7 @@ jobs:
         run: cat validacao-api-real/validacao-api-real.md >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar relatório como artefato
         if: always() && hashFiles('validacao-api-real/validacao-api-real.md') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: validacao-api-real-${{ github.run_number }}
           path: validacao-api-real/

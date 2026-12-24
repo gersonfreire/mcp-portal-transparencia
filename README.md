@@ -4,6 +4,8 @@
 
 <!-- mcp-name: io.github.gersonfreire/mcp-portal-transparencia -->
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/mcp-portal-transparencia/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/mcp-portal-transparencia)
+
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >

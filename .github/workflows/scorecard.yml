@@ -1,0 +1,33 @@
+name: OpenSSF Scorecard
+
+# Avalia as práticas de segurança do repositório e publica o resultado que
+# alimenta o selo no README. Roda na main, em agenda semanal e à mão.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 12 * * 1"   # segunda, 09:00 em Brasília
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  scorecard:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      id-token: write
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@56eaeac26fc540dfface1f07f79b9426f1956b4d # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: github/codeql-action/upload-sarif@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with:
+          sarif_file: results.sarif

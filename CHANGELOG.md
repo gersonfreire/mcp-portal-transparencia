@@ -7,6 +7,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Segurança
+
+- Endurecimento da cadeia de publicação: atestações de procedência no PyPI, SBOM anexado à
+  release, ações do GitHub Actions fixadas por SHA com atualização automática pelo Dependabot
+  e selo OpenSSF Scorecard no README.
+
 ## [0.9.0] - 2026-12-23
 
 ### Adicionado
