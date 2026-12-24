@@ -179,6 +179,60 @@ never stored, and restarting the server clears it. When a response comes from th
 `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` to a number of seconds to use one retention time for every
 query, or to `0` to disable the cache.
 
+## Sibling projects
+
+This project pairs with
+[preco-na-bomba-mcp](https://github.com/gersonfreire/preco-na-bomba-mcp):
+price paid by the State on one side, market price on the other, linked by the
+supplier/retailer **CNPJ** (tax ID).
+
+| Project | Answers |
+|---|---|
+| **Portal da Transparência** (this one) | What the federal government paid, to whom, and with what sanctions (CGU) |
+| **[Preço na Bomba](https://github.com/gersonfreire/preco-na-bomba-mcp)** | What it costs on the market, by station, city and week (ANP) |
+
+With both connectors installed side by side, questions neither answers alone
+become answerable:
+
+- "Does this station sell to the government? Is it sanctioned?"
+- "Is the price the agency paid for diesel above the pump price in that city?"
+- "Is the city expensive to fill up in — and for the government to buy in?"
+
+In Preço na Bomba answers naming a station or retailer, the
+`cruzamento_sugerido` (suggested cross-check) block carries the CNPJ and the
+suggested queries on this project (supplier dossier, sanctions and
+contracts). Neither server calls the other: the assistant does the crossing,
+with both installed.
+
+### Installing both
+
+Preço na Bomba needs no key, but reads a local database built from ANP's
+weekly files. Build it once (and again whenever you want the latest week):
+
+```bash
+uvx --from preco-na-bomba-mcp preco-na-bomba-atualizar --destino /path/to/precos.db
+```
+
+Then, in the same client where this server is already configured (for
+example, in `claude_desktop_config.json`), both side by side:
+
+```json
+{
+  "mcpServers": {
+    "portal-transparencia": {
+      "command": "uvx",
+      "args": ["mcp-portal-transparencia"],
+      "env": { "PORTAL_TRANSPARENCIA_API_KEY": "your-key" }
+    },
+    "preco-na-bomba": {
+      "command": "uvx",
+      "args": ["preco-na-bomba-mcp"],
+      "env": { "PRECO_NA_BOMBA_BASE": "/path/to/precos.db" }
+    }
+  }
+}
+```
+
 ## Responsible use
 
 The API data is public under Brazil's Access to Information Law, but several queries include

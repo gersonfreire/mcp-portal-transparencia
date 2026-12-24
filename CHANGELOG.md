@@ -7,6 +7,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Seção "Projetos irmãos" nos dois READMEs, citando o
+  [preco-na-bomba-mcp](https://github.com/gersonfreire/preco-na-bomba-mcp) —
+  os preços de combustíveis e GLP da pesquisa semanal da ANP — como projeto
+  irmão deste: tabela mercado × Estado, as perguntas que a dupla responde
+  pelo CNPJ do fornecedor/revenda e a instalação conjunta dos dois
+  conectores. É a seção espelhada da que já existia nos READMEs do projeto
+  irmão, agora que o MVP dele está publicado.
+
 ## [0.12.0] - 2026-12-24
 
 ### Adicionado
