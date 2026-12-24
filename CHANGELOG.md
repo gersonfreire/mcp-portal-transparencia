@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.10.0] - 2026-12-24
+
 ### Adicionado
 
 - Imagem Docker pronta publicada a cada release no GitHub Container Registry
@@ -257,7 +259,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.9.1...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.7.1...v0.8.0
