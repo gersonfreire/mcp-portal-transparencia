@@ -24,7 +24,8 @@ nas issues continuarem valendo.
 
 Em resumo: primeiro a frente rápida de adoção (imagem Docker); no meio, cache e panorama do
 município; por último, o que depende de teste manual em cada cliente e a comparação entre
-períodos, o item maior da lista.
+períodos, o item maior da lista. O item 19 (imagem Docker também no Docker Hub) entrou depois
+da classificação e aguarda valor e complexidade para entrar na tabela.
 
 ## Itens abertos, em ordem de prioridade
 
@@ -94,6 +95,25 @@ Agregações que comparam dois períodos — gastos de um órgão, transferênci
 município só em totais — com variação absoluta e percentual e avisos quando a comparação é
 parcial. Pronto quando os totais conferem com as consultas individuais e o número de requisições
 à API é limitado e documentado.
+
+### 19. Imagem Docker também no Docker Hub
+
+**Valor para o usuário:** aguardando classificação · **Complexidade:** aguardando classificação ·
+**Tipo:** adoção
+
+A imagem Docker é publicada no GitHub Container Registry (GHCR) a cada release (item 10,
+issue #54). Publicar também no Docker Hub, o registro público padrão de imagens Docker,
+gratuito para imagens públicas, facilita encontrar e baixar a imagem para quem procura por lá
+primeiro, sem depender de conta no GitHub.
+
+- Conta no Docker Hub e repositório público da imagem.
+- Token de acesso do Docker Hub guardado como segredo do repositório no GitHub, sem credencial
+  no código.
+- Ajuste da rotina `docker.yml` para publicar a mesma imagem, com as mesmas tags (versão e
+  `latest`) e arquiteturas (amd64 e arm64), nos dois registros.
+- READMEs atualizados com os dois endereços da imagem.
+- Pronto quando: a release publica a imagem no GHCR e no Docker Hub, e o comando de cada
+  README sobe o servidor respondendo em `/health`.
 
 ## Melhorias já concluídas (registro)
 
