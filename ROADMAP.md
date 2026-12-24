@@ -16,43 +16,24 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
-| 2 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
-| 3 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
-| 4 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
-| 5 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
-| 6 | 21. Pedido de estrela na resposta do conector | Adoção | 2 | 2 |
-| 7 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
-| 8 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
+| 1 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
+| 2 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
+| 3 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
+| 4 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
+| 5 | 21. Pedido de estrela na resposta do conector | Adoção | 2 | 2 |
+| 6 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
+| 7 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
 
-Em resumo: primeiro o cache de respostas e o panorama do município; depois a imagem também
-no Docker Hub, frente rápida de adoção que depende da conta e do token no registro; em
-seguida o teste manual em cada cliente e duas frentes rápidas, doações pelo Patreon e o
-pedido de estrela na resposta do conector; por último, a comparação entre períodos e os
-recursos gratuitos e pagos com OAuth, que dependem de um serviço hospedado.
+Em resumo: primeiro o panorama do município; depois a imagem também no Docker Hub, frente
+rápida de adoção que depende da conta e do token no registro; em seguida o teste manual em
+cada cliente e duas frentes rápidas, doações pelo Patreon e o pedido de estrela na resposta
+do conector; por último, a comparação entre períodos e os recursos gratuitos e pagos com
+OAuth, que dependem de um serviço hospedado.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
-
-### 7. Cache de respostas (issue #51)
-
-**Valor para o usuário:** 3/5 · **Complexidade:** 3/5 · **Tipo:** desempenho
-
-**O que já existe:** desde a 0.4.1, `buscar_orgao` guarda em memória por um dia a lista completa de
-órgãos SIAFI e SIAPE.
-
-**O que falta:** guardar também, por um tempo curto, as respostas de qualquer consulta que se
-repete na mesma conversa, para poupar o limite de requisições por minuto da chave.
-
-- Tempo de guarda configurável por variável de ambiente (por exemplo `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS`,
-  com `0` para desligar).
-- Só em memória, sem gravar nada em disco, e separado por chave de API quando a chave de cada
-  usuário estiver ligada, para um usuário não ver respostas de outro.
-- Tamanho máximo do cache, descartando as respostas mais antigas.
-- Pronto quando: duas chamadas iguais seguidas fazem uma só requisição à API, e os testes provam
-  que chaves diferentes não compartilham respostas.
 
 ### 8. Panorama do município (issue #52)
 
@@ -164,6 +145,24 @@ outras pessoas, e é esse serviço que o item pressupõe.
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 7. Cache de respostas (issue #51)
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 3/5 · **Tipo:** desempenho
+
+**O que já existe:** desde a 0.4.1, `buscar_orgao` guarda em memória por um dia a lista completa de
+órgãos SIAFI e SIAPE.
+
+**O que falta:** guardar também, por um tempo curto, as respostas de qualquer consulta que se
+repete na mesma conversa, para poupar o limite de requisições por minuto da chave.
+
+- Tempo de guarda configurável por variável de ambiente (por exemplo `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS`,
+  com `0` para desligar).
+- Só em memória, sem gravar nada em disco, e separado por chave de API quando a chave de cada
+  usuário estiver ligada, para um usuário não ver respostas de outro.
+- Tamanho máximo do cache, descartando as respostas mais antigas.
+- Pronto quando: duas chamadas iguais seguidas fazem uma só requisição à API, e os testes provam
+  que chaves diferentes não compartilham respostas.
 
 ### 10. Imagem Docker pronta (issue #54)
 
@@ -397,6 +396,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.11.0 | Cache de respostas de consultas repetidas, só em memória e separado por chave de API |
 | 0.10.0 | Imagem Docker pronta publicada a cada release no GHCR (amd64 e arm64) |
 | 0.9.1 | Endurecimento da cadeia de publicação: atestações no PyPI, SBOM na release, ações fixadas por SHA e selo OpenSSF Scorecard |
 | 0.9.0 | Exportação em Markdown e CSV nas ferramentas combinadas (dossiê, sanções e resumo) |
