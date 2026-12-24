@@ -56,6 +56,25 @@ uvx mcp-portal-transparencia --transport http
 
 Or with pip: `pip install mcp-portal-transparencia` (preferably in a virtual environment, or `pipx`).
 
+### Docker (HTTP)
+
+A ready image is published on every release to the GitHub Container Registry
+(`ghcr.io/gersonfreire/mcp-portal-transparencia`, amd64 and arm64), so no Python install is
+needed. It runs in HTTP mode by default:
+
+```bash
+docker run -d -p 8000:8000 \
+  -e PORTAL_TRANSPARENCIA_API_KEY=your-key \
+  -e MCP_SEGREDO_URL=a-long-random-value \
+  ghcr.io/gersonfreire/mcp-portal-transparencia:latest
+```
+
+Check it with `curl http://127.0.0.1:8000/health`. `MCP_SEGREDO_URL` (or `MCP_TOKEN`) is
+required: without one of them the server refuses to start when listening beyond localhost. Pin a
+version by replacing `latest` with the release version. For local stdio instead, run with
+`-i -e MCP_TRANSPORT=stdio` and no `-p`. Deployment details and security notes are in the
+[full documentation](README.md#3-deploy-http) (Portuguese).
+
 ## 3. Client configuration
 
 Tested by the project: **Claude Desktop** and **Claude Code**. The VS Code, Cursor, and Codex

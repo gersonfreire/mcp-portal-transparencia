@@ -7,6 +7,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Imagem Docker pronta publicada a cada release no GitHub Container Registry
+  (`ghcr.io/gersonfreire/mcp-portal-transparencia`, amd64 e arm64, tags da versão e `latest`),
+  para rodar o modo HTTP com um só `docker run`, sem instalar Python. A imagem roda com usuário
+  não-root e traz verificação de saúde em `/health`.
+
 ## [0.9.1] - 2026-12-24
 
 ### Segurança

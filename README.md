@@ -377,13 +377,27 @@ Por padrão o servidor HTTP é *stateless* e responde JSON, o que funciona bem a
 plataformas como Render, Railway, Fly.io, Cloud Run ou uma VPS com Docker. Com a chave por usuário
 ligada (veja abaixo), ele passa a manter sessões.
 
+A imagem pronta é publicada a cada release no GitHub Container Registry
+(`ghcr.io/gersonfreire/mcp-portal-transparencia`, para amd64 e arm64), então não é preciso
+clonar nem instalar Python:
+
 ```bash
-docker build -t mcp-portal-transparencia .
 docker run -d -p 8000:8000 \
   -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave \
   -e MCP_SEGREDO_URL=um-valor-longo-e-aleatorio \
   -e MCP_ALLOWED_HOSTS=mcp.seudominio.com.br \
-  mcp-portal-transparencia
+  ghcr.io/gersonfreire/mcp-portal-transparencia:latest
+```
+
+Confira se subiu com `curl http://127.0.0.1:8000/health`. Para fixar uma versão, troque `latest`
+pela versão da release (por exemplo, `:0.9.1`). A imagem roda em modo HTTP por padrão; para o modo
+stdio local, rode com `-i -e MCP_TRANSPORT=stdio` e sem `-p`, repassando a chave com
+`-e PORTAL_TRANSPARENCIA_API_KEY=sua-chave`.
+
+Quem preferir construir a própria imagem a partir do código:
+
+```bash
+docker build -t mcp-portal-transparencia .
 ```
 
 Gere valores aleatórios com `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
