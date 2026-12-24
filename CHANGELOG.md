@@ -9,6 +9,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Ferramentas de comparação entre períodos (`comparar_gastos_orgao` e
+  `comparar_periodos_municipio`): gastos de um órgão entre dois anos
+  (empenhado, liquidado e pago) e transferências/benefícios de um município
+  entre dois meses (só totais, sem listar beneficiários), com variação
+  absoluta e percentual por indicador. Período aberto, consulta que falhou ou
+  página faltante vem em alertas e omite o percentual, que também não é
+  calculado sobre base zero. Aceitam `formato="markdown"` ou `"csv"`, com
+  seção de comparação, e o número máximo de requisições é limitado e
+  documentado. Novo roteiro pronto "Comparar períodos".
 - Seção "Projetos irmãos" nos dois READMEs, citando o
   [preco-na-bomba-mcp](https://github.com/gersonfreire/preco-na-bomba-mcp) —
   os preços de combustíveis e GLP da pesquisa semanal da ANP — como projeto

@@ -55,7 +55,8 @@ Como usar:
   parâmetros, URL, data/hora e registros), incluindo as que falharam numa ferramenta que junta
   várias. Cite a fonte a partir dele ao apresentar um número.
 - Nas ferramentas de lista e nas combinadas (dossie_fornecedor, verificar_sancoes,
-  resumir_consulta, panorama_municipio), formato="markdown" ou "csv" devolve o resultado
+  resumir_consulta, panorama_municipio, comparar_gastos_orgao,
+  comparar_periodos_municipio), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
   ou planilha com
   números crus (coluna "secao" nas combinadas).
@@ -225,6 +226,39 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
                 motivos.append("os recursos recebidos têm mais registros do que os somados")
         parametros = {"cnpj": res.get("cnpj"), "consultado_em": res.get("consultado_em")}
         return "Portal da Transparência — dossiê do fornecedor", parametros, secoes, motivos
+    if "comparacao" in res and "periodos" in res:  # comparar_gastos_orgao / comparar_periodos_municipio
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        secoes.append(("Comparação entre períodos", list(res.get("comparacao") or [])))
+        for rotulo, chave in (("Período inicial", "inicial"), ("Período final", "final")):
+            periodo = (res.get("periodos") or {}).get(chave) or {}
+            if "erro" in periodo:
+                secoes.append((rotulo, [{"erro": periodo["erro"]}]))
+                continue
+            secoes.append((rotulo, _linhas_escalares(
+                periodo, ("totais", "transferencias", "beneficios"))))
+            if periodo.get("totais"):
+                secoes.append((f"{rotulo} — totais",
+                               [{"campo": k, "valor": v} for k, v in periodo["totais"].items()]))
+            transf = periodo.get("transferencias") or {}
+            if transf:
+                secoes.append((f"{rotulo} — transferências",
+                               [{"erro": transf["erro"]}] if "erro" in transf
+                               else _linhas_escalares(transf, ("por_tipo", "por_orgao"))))
+            benef = periodo.get("beneficios") or {}
+            if benef:
+                linhas = []
+                for programa, parte in (benef.get("programas") or {}).items():
+                    if "erro" in parte:
+                        linhas.append({"programa": programa, "erro": parte["erro"]})
+                    else:
+                        linhas.append({"programa": programa, "valor": parte.get("valor"),
+                                       "quantidade_beneficiados": parte.get("quantidade_beneficiados")})
+                secoes.append((f"{rotulo} — benefícios por programa", linhas))
+        motivos.extend(res.get("parcial_motivos") or [])
+        return (res.get("titulo_comparacao") or "Portal da Transparência — comparação entre períodos",
+                res.get("parametros") or {}, secoes, motivos)
     if "municipio" in res and "transferencias" in res and "beneficios" in res:  # panorama_municipio
         secoes = []
         if res.get("alertas"):
@@ -287,7 +321,8 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
             if combinada is None:
                 raise ErroPortal(
                     "Os formatos markdown e csv valem para consultas de lista e para "
-                    "dossie_fornecedor, verificar_sancoes, resumir_consulta e panorama_municipio. "
+                    "dossie_fornecedor, verificar_sancoes, resumir_consulta, panorama_municipio, "
+                    "comparar_gastos_orgao e comparar_periodos_municipio. "
                     "Use formato='json' nesta consulta."
                 )
             titulo_combinado, parametros_combinados, secoes, motivos_combinados = combinada
@@ -461,9 +496,7 @@ async def listar_endpoints(
     termo: Annotated[str | None, Field(description="Palavras para filtrar (ex.: 'contrato', 'bolsa municipio').")] = None,
     grupo: Annotated[str | None, Field(description="Filtra pelo grupo (ex.: 'Sanções', 'Despesas').")] = None,
 ) -> dict[str, Any]:
-    """Lista as consultas do catálogo da API de Dados (caminho, grupo e resumo), com filtro por
-    palavras (termo) ou grupo; sem filtro, traz também a contagem por grupo. Use para descobrir qual
-    consulta existe, antes de descrever_endpoint ou consultar_endpoint. Não traz dados do Portal.
+    """Lista as consultas do catálogo (caminho, grupo e resumo), com filtro por palavras (termo) ou grupo; sem filtro, traz a contagem por grupo. Use para descobrir qual consulta existe, antes de descrever_endpoint ou consultar_endpoint. Não traz dados do Portal.
     Ex.: "Que consultas existem sobre bolsa família?"
     """
     eps = catalogo.buscar(termo, grupo)
@@ -481,9 +514,7 @@ async def listar_endpoints(
 async def descrever_endpoint(
     caminho: Annotated[str, Field(description="Caminho, ex.: /api-de-dados/contratos ou contratos/cpf-cnpj.")],
 ) -> dict[str, Any]:
-    """Mostra a ficha de uma consulta do catálogo: resumo, descrição, se é descontinuada ou restrita
-    (180/min) e cada parâmetro com nome exato, obrigatoriedade, tipo e formato. Use antes de
-    consultar_endpoint ou resumir_consulta, que exigem os nomes da API. Não consulta dados. Ex.:
+    """Mostra a ficha de uma consulta: resumo, descrição, se é descontinuada ou restrita (180/min) e cada parâmetro com nome exato, obrigatoriedade, tipo e formato. Use antes de consultar_endpoint ou resumir_consulta. Não consulta dados. Ex.:
     "Quais parâmetros a consulta de viagens exige?"
     """
     try:
@@ -503,8 +534,7 @@ async def consultar_endpoint(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Chama qualquer consulta GET documentada do catálogo, validando caminho e parâmetros; parametros
-    usa os nomes exatos da API (veja descrever_endpoint), paginas junta até 20 páginas. Aceita
+    """Chama qualquer GET documentado do catálogo, validando caminho e parâmetros; parametros usa os nomes exatos da API (veja descrever_endpoint), paginas junta até 20 páginas. Aceita
     markdown/csv. Use só para o que nenhuma dedicada cobre: as dedicadas convertem datas e meses. Ex.: "Consulte os documentos da emenda de código X."
     """
     return await cliente().get_paginas(caminho, parametros or {}, paginas)
@@ -575,10 +605,9 @@ async def listar_sancoes(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Consulta um cadastro de sanções da CGU por vez (ceis, cnep, cepim, ceaf, acordos-leniencia),
+    """Consulta um cadastro de sanções da CGU (ceis, cnep, cepim, ceaf, acordos-leniencia),
     com filtros por documento, nome, órgão e período; uf só no CEPIM, situacao só nos acordos.
-    Aceita markdown/csv. Use para explorar um cadastro ou buscar por nome; para checar um
-    documento em todos, verificar_sancoes. Ex.: "Empresas no CEIS por decisão do órgão X?"
+    Aceita markdown/csv. Use para explorar um cadastro ou buscar por nome; para checar um documento em todos, verificar_sancoes. Ex.: "Empresas no CEIS por decisão do órgão X?"
     """
     doc = fmt.documento(cpf_cnpj, "cpf_cnpj")
     filtros = _filtros_sancao(cadastro, doc, nome, orgao, fmt.data(data_inicial, "data_inicial"),
@@ -639,7 +668,7 @@ async def listar_contratos(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista contratos do Poder Executivo Federal por código SIAFI do órgão, unidade gestora e período.
+    """Lista contratos federais por código SIAFI do órgão, unidade gestora e período.
     Aceita markdown/csv. Use para ver o que um órgão contratou num período. Não filtra por
     fornecedor (use contratos_do_fornecedor) nem detalha um contrato (use consultar_contrato). Ex.:
     "Contratos do Ministério da Saúde em 2026?"
@@ -672,8 +701,7 @@ async def consultar_contrato(
         Field(description="Detalhes extras a buscar junto."),
     ] = None,
 ) -> dict[str, Any]:
-    """Detalha um contrato pelo ID das listas de contratos; com incluir, busca junto itens contratados,
-    termos aditivos, apostilamentos e documentos relacionados. Use quando a pergunta é sobre um
+    """Detalha um contrato pelo ID; com incluir, busca junto itens, termos aditivos, apostilamentos e documentos. Use quando a pergunta é sobre um
     contrato específico. Não procura por órgão, fornecedor ou período e não aceita markdown/csv.
     Ex.: "Itens e aditivos do contrato 12345?"
     """
@@ -760,10 +788,8 @@ async def despesas_por_orgao(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Mostra a despesa executada por órgão num ano (empenhado, liquidado e pago), por órgão superior
-    ou órgão/entidade vinculada (códigos SIAFI). Aceita markdown/csv. Use para quanto um órgão
-    gastou no ano, por fase. Não lista documentos nem favorecidos: use despesas_por_favorecido ou
-    recursos_recebidos. Ex.: "Quanto o MEC pagou em 2025?"
+    """Mostra a despesa por órgão num ano (empenhado, liquidado e pago), por órgão superior ou entidade vinculada (SIAFI). Aceita markdown/csv. Use para quanto um órgão
+    gastou no ano, por fase. Não lista documentos nem favorecidos: use despesas_por_favorecido ou recursos_recebidos. Ex.: "Quanto o MEC pagou em 2025?"
     """
     return await _listar("/api-de-dados/despesas/por-orgao",
                          {"ano": ano, "orgaoSuperior": orgao_superior, "orgao": orgao}, pagina, paginas)
@@ -779,8 +805,7 @@ async def despesas_por_favorecido(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista os documentos de despesa de um favorecido (CPF, CNPJ ou código SIAFI) num ano, numa fase
-    por vez: 1 empenho, 2 liquidação, 3 pagamento (padrão). Aceita markdown/csv. Use para o detalhe
+    """Lista documentos de despesa de um favorecido (CPF, CNPJ ou SIAFI) num ano, numa fase: 1 empenho, 2 liquidação, 3 pagamento (padrão). Aceita markdown/csv. Use para o detalhe
     documento a documento. Consulta restrita da API: 180/min. Para totais por mês,
     recursos_recebidos. Ex.: "Pagamentos que esta empresa recebeu em 2026?"
     """
@@ -810,9 +835,8 @@ async def recursos_recebidos(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista recursos federais recebidos por favorecidos entre mes_inicio e mes_fim, com filtros por
-    favorecido, UF, município e órgão superior. Aceita markdown/csv. Use para quanto um favorecido
-    ou município recebeu num período. Não detalha empenho, liquidação e pagamento:
+    """Lista recursos federais recebidos entre mes_inicio e mes_fim, com filtros por
+    favorecido, UF, município e órgão superior. Aceita markdown/csv. Use para quanto um favorecido ou município recebeu num período. Não detalha empenho, liquidação e pagamento:
     despesas_por_favorecido. Ex.: "Quanto esta empresa recebeu no 1º
     semestre de 2026?"
     """
@@ -834,8 +858,7 @@ async def transferencias(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista as transferências da União para estados, municípios e outros entes num mês, com filtros
-    por órgão, UF, município e tipo. Aceita markdown/csv. Use para o repasse federal a um ente.
+    """Lista transferências da União para estados, municípios e outros entes num mês, com filtros por órgão, UF, município e tipo. Aceita markdown/csv. Use para o repasse federal a um ente.
     Não cobre convênios (listar_convenios) nem benefícios (beneficios_por_municipio). Ex.: "Quanto a União transferiu para Vitória-ES em 10/2026?"
     """
     return await _listar("/api-de-dados/despesas/transferencias", {
@@ -856,8 +879,7 @@ async def listar_emendas(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista emendas parlamentares com valores empenhados, liquidados e pagos, por ano, autor, número,
-    código, tipo e função orçamentária. Aceita markdown/csv. Use para acompanhar as emendas de um
+    """Lista emendas parlamentares (empenhado, liquidado e pago) por ano, autor, número, código, tipo e função. Aceita markdown/csv. Use para acompanhar as emendas de um
     parlamentar. Não filtra por município nem traz os documentos (consultar_endpoint). Ex.: "Emendas do deputado X em 2026: quanto foi pago?"
     """
     return await _listar("/api-de-dados/emendas", {
@@ -881,8 +903,7 @@ async def listar_servidores(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista servidores do Poder Executivo Federal (cadastro, cargo e lotação), por CPF, nome, órgão de
-    lotação ou exercício (códigos SIAPE, diferentes dos do SIAFI), tipo e situação. Aceita
+    """Lista servidores federais (cadastro, cargo e lotação), por CPF, nome, órgão de lotação ou exercício (SIAPE, diferente do SIAFI), tipo e situação. Aceita
     markdown/csv. Use para saber quem é e onde trabalha um servidor. Não traz valores: use
     remuneracao_servidor. Ex.: "Onde está lotado este servidor?"
     """
@@ -900,8 +921,7 @@ async def remuneracao_servidor(
     pagina: Pagina = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Mostra a remuneração de um servidor federal num mês, por CPF ou ID do Portal (um dos dois é
-    obrigatório). Aceita markdown/csv. Use para quanto um servidor recebeu num mês. Não traz cargo e
+    """Mostra a remuneração de um servidor federal num mês, por CPF ou ID do Portal. Aceita markdown/csv. Use para quanto um servidor recebeu num mês. Não traz cargo e
     lotação (listar_servidores) nem vários meses de uma vez: chame de novo para outro mês. Ex.:
     "Remuneração deste servidor em 10/2026?"
     """
@@ -1010,8 +1030,7 @@ async def listar_orgaos(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Procura códigos de órgãos no SIAFI (despesas, contratos, licitações, viagens) ou no SIAPE
-    (servidores), por código ou parte do nome, em páginas. Aceita markdown/csv. Use para conferir um
+    """Procura códigos de órgãos no SIAFI (despesas, contratos, licitações) ou no SIAPE (servidores), por código ou parte do nome, em páginas. Aceita markdown/csv. Use para conferir um
     código ou varrer a lista de um sistema. Para achar pelo nome, nos dois sistemas, prefira
     buscar_orgao. Ex.: "De quem é o código SIAFI 26000?"
     """
@@ -1120,9 +1139,7 @@ async def resumir_consulta(
     limite: Annotated[int, Field(ge=1, le=200, description="Máximo de grupos na resposta.")] = 30,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Busca várias páginas de uma consulta de lista (paginas até 20, padrão 5) e devolve somas e
-    contagens agrupadas por um campo, inclusive aninhado (fornecedor.nome); parametros usa os
-    nomes da API. Aceita markdown/csv. Use para rankings e totais por grupo. As somas cobrem só
+    """Busca páginas de uma consulta de lista (paginas até 20, padrão 5) e devolve somas e contagens agrupadas por um campo, inclusive aninhado (fornecedor.nome); parametros usa os nomes da API. Aceita markdown/csv. Use para rankings e totais por grupo. As somas cobrem só
     os registros lidos. Ex.: "Maiores fornecedores do órgão X em 2026?"
     """
     params = dict(parametros or {})
@@ -1181,7 +1198,7 @@ async def dossie_fornecedor(
     paginas_contratos: Annotated[int, Field(ge=1, le=20, description="Quantas páginas de contratos ler (1 a 20).")] = 5,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Junta numa resposta o que o Portal tem sobre uma empresa pelo CNPJ: cadastro, sanções, contratos
+    """Junta o que o Portal tem sobre uma empresa pelo CNPJ: cadastro, sanções, contratos
     (vigentes, totais, por órgão, recentes) e recursos recebidos no ano, com alertas; se uma parte
     falhar, as outras vêm. Aceita markdown/csv. Não detalha cada contrato; valor de contrato não
     é valor pago. Ex.: "Dossiê desta empresa?"
@@ -1310,9 +1327,8 @@ async def panorama_municipio(
     paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler de transferências e de recursos recebidos (1 a 20).")] = 5,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Junta numa resposta o dinheiro federal de um município num mês: transferências da União,
-    totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e maiores favorecidos, com
-    alertas; municipio aceita código IBGE ou nome com UF. Aceita markdown/csv. Não lista
+    """Junta o dinheiro federal de um município num mês: transferências da União,
+    totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e maiores favorecidos, com alertas; municipio aceita código IBGE ou nome com UF. Aceita markdown/csv. Não lista
     beneficiários e as partes podem se sobrepor: não some os totais. Ex.: "Panorama de
     Vitória-ES em 10/2026?"
     """
@@ -1407,6 +1423,282 @@ async def panorama_municipio(
                       "(o ente municipal aparece entre os favorecidos e benefícios podem transitar "
                       "por transferências): não some os totais das partes. Totais são somas dos "
                       "registros lidos.",
+    }
+
+
+
+# ---------------------------------------------------------------- comparação entre períodos
+
+
+def _linha_comparacao(indicador: str, inicial: float | None, final: float | None,
+                      parcial: bool = False, motivo_parcial: str | None = None) -> dict[str, Any]:
+    """Uma linha de comparação: valores dos dois períodos e a variação entre eles.
+
+    A variação percentual só é calculada sobre base positiva e amostra completa:
+    base zero (ou negativa) e comparação parcial devolvem o percentual como None,
+    com o motivo em observacao, em vez de um número que parece preciso e não é.
+    """
+    linha: dict[str, Any] = {"indicador": indicador, "periodo_inicial": inicial,
+                             "periodo_final": final, "variacao_absoluta": None,
+                             "variacao_percentual": None, "observacao": None}
+    if inicial is None or final is None:
+        linha["observacao"] = "Sem comparação: um dos períodos não pôde ser consultado."
+        return linha
+    linha["variacao_absoluta"] = round(final - inicial, 2)
+    if parcial:
+        linha["observacao"] = motivo_parcial or "Comparação parcial: percentual omitido."
+    elif inicial <= 0:
+        linha["observacao"] = ("Percentual não calculado: o período inicial é zero ou negativo, "
+                               "e variação percentual sobre essa base não faz sentido.")
+    else:
+        linha["variacao_percentual"] = round((final - inicial) / inicial * 100, 2)
+    return linha
+
+
+@ferramenta
+async def comparar_gastos_orgao(
+    ano_inicial: Annotated[int, Field(ge=2000, le=2100, description="Ano inicial (base da comparação).")],
+    ano_final: Annotated[int, Field(ge=2000, le=2100, description="Ano final (comparado com o inicial).")],
+    orgao_superior: OrgaoSiafi = None,
+    orgao: Annotated[str | None, Field(description="Órgão/entidade vinculada (código SIAFI).")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler de cada ano (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Compara a despesa de um órgão (código SIAFI em orgao_superior ou orgao) entre dois anos:
+    empenhado, liquidado e pago de cada ano, com variação absoluta e percentual. Ano aberto,
+    falha ou página faltante vem em alertas e o percentual é omitido se parcial. Aceita
+    markdown/csv. Ex.: "O MEC gastou mais em 2025 ou em 2024?"
+    """
+    if ano_inicial == ano_final:
+        raise ErroPortal("Informe dois anos diferentes para comparar.")
+    if not orgao_superior and not orgao:
+        raise ErroPortal("Informe orgao_superior ou orgao (código SIAFI; use buscar_orgao pelo nome).")
+    hoje = dt.datetime.now(FUSO).date()
+    c = cliente()
+
+    async def ano_parte(ano: int) -> dict[str, Any]:
+        r = await c.get_paginas("/api-de-dados/despesas/por-orgao",
+                                {"ano": ano, "orgaoSuperior": orgao_superior, "orgao": orgao,
+                                 "pagina": 1}, paginas)
+        itens = valores.converter(r.get("itens") or [])
+        return {"ano": ano, "registros": len(itens),
+                "pode_haver_mais": r.get("proxima_pagina") is not None,
+                "totais": valores.totais(itens)}
+
+    inicial, final = await asyncio.gather(_secao(ano_parte(ano_inicial)), _secao(ano_parte(ano_final)))
+    alertas: list[str] = []
+    motivos: list[str] = []
+    for rotulo, ano, parte in (("inicial", ano_inicial, inicial), ("final", ano_final, final)):
+        if "erro" in parte:
+            parte["ano"] = ano
+            alertas.append(f"Não foi possível consultar o ano {rotulo} ({ano}): {parte['erro']}")
+            motivos.append(f"a consulta do ano {ano} falhou ({parte['erro']})")
+            continue
+        if parte.get("pode_haver_mais"):
+            alertas.append(f"Foram lidos {parte['registros']} registros de {ano}; pode haver mais "
+                           "(aumente paginas). Os totais cobrem só os registros lidos.")
+            motivos.append(f"a consulta de {ano} tem mais páginas do que as lidas")
+        if parte.get("registros") == 0:
+            alertas.append(f"Nenhum registro de despesa para o órgão em {ano}: o ano pode ainda "
+                           "não estar publicado ou o código pode estar errado.")
+            motivos.append(f"o ano {ano} voltou sem registros")
+        if ano == hoje.year:
+            alertas.append(f"O ano {ano} ainda está aberto: a execução é parcial e não é "
+                           "comparável a um ano fechado.")
+            motivos.append(f"o ano {ano} ainda está aberto")
+        elif ano > hoje.year:
+            alertas.append(f"O ano {ano} ainda não começou ou não foi publicado.")
+            motivos.append(f"o ano {ano} ainda não foi publicado")
+    parcial = bool(motivos)
+    motivo = ("Comparação parcial (" + "; ".join(motivos) + "): percentual omitido."
+              if motivos else None)
+    campos = sorted({*(inicial.get("totais") or {}), *(final.get("totais") or {})},
+                    key=lambda campo: ({"empenhado": 0, "liquidado": 1, "pago": 2}.get(campo, 3), campo))
+    comparacao = [
+        _linha_comparacao(campo, (inicial.get("totais") or {}).get(campo) if "erro" not in inicial else None,
+                          (final.get("totais") or {}).get(campo) if "erro" not in final else None,
+                          parcial, motivo)
+        for campo in campos
+    ] or [_linha_comparacao("despesa do órgão", None, None)]
+    return {
+        "titulo_comparacao": "Portal da Transparência — comparação de gastos do órgão entre anos",
+        "parametros": {"orgao_superior": orgao_superior, "orgao": orgao,
+                       "ano_inicial": ano_inicial, "ano_final": ano_final},
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": parcial,
+        "parcial_motivos": motivos,
+        "periodos": {"inicial": inicial, "final": final},
+        "comparacao": comparacao,
+        "requisicoes": {"consultas": 2, "paginas_por_consulta": paginas, "maximo": 2 * paginas,
+                        "observacao": "Uma consulta por ano, com até paginas páginas cada; o "
+                                      "limitador do servidor respeita o limite por minuto da chave."},
+        "observacao": "Totais são somas dos registros lidos de cada ano, os mesmos de "
+                      "despesas_por_orgao com os mesmos parâmetros e páginas. A API não sinaliza "
+                      "mudança de metodologia entre anos nem revisão de valores já publicados: "
+                      "confira na fonte antes de publicar a variação.",
+    }
+
+
+@ferramenta
+async def comparar_periodos_municipio(
+    municipio: Annotated[str, Field(description="Código IBGE de 7 dígitos ou nome do município, com a UF no fim se quiser ('Vitória, ES').")],
+    mes_inicial: Annotated[str, Field(description="Mês inicial, base da comparação (AAAAMM, AAAA-MM ou MM/AAAA).")],
+    mes_final: Annotated[str, Field(description="Mês final, comparado com o inicial (AAAAMM, AAAA-MM ou MM/AAAA).")],
+    uf: Annotated[str | None, Field(description="Sigla da UF, para desambiguar nomes repetidos.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler das transferências de cada mês (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Compara transferências da União e totais de benefícios (Novo Bolsa Família, BPC, Pé-de-Meia
+    e Gás do Povo) de um município entre dois meses, com variação absoluta e percentual por
+    indicador. Falha, página faltante ou mês aberto vem em alertas e o percentual é omitido se
+    parcial. Aceita markdown/csv. Não lista beneficiários. Ex.: "Vitória-ES recebeu mais em
+    10/2026 ou em 10/2025?"
+    """
+    mun = _resolver_municipio(municipio, uf)
+    codigo = mun["codigo_ibge"]
+    mes_ini = fmt.mes_ano_int(mes_inicial, "mes_inicial")
+    mes_fim = fmt.mes_ano_int(mes_final, "mes_final")
+    if mes_ini == mes_fim:
+        raise ErroPortal("Informe dois meses diferentes para comparar.")
+    hoje = dt.datetime.now(FUSO).date()
+    mes_atual = hoje.year * 100 + hoje.month
+    c = cliente()
+
+    async def transferencias_parte(mes: int) -> dict[str, Any]:
+        r = await c.get_paginas("/api-de-dados/despesas/transferencias",
+                                {"mesAno": mes, "codigoIbge": codigo, "pagina": 1}, paginas)
+        itens = valores.converter(r.get("itens") or [])
+        return {"registros": len(itens), "pode_haver_mais": r.get("proxima_pagina") is not None,
+                "total": valores.totais(itens).get("valor", 0.0),
+                "por_tipo": _agrupar_rotulo(itens, "tipoTransferencia")}
+
+    async def programa_parte(programa: str, mes: int) -> dict[str, Any]:
+        r = await c.get_paginas(_PROGRAMAS[programa],
+                                {"mesAno": mes, "codigoIbge": codigo, "pagina": 1}, 1)
+        itens = valores.converter(r.get("itens") or [])
+        return {
+            "valor": round(sum(i["valor"] for i in itens if isinstance(i, dict)
+                               and isinstance(i.get("valor"), (int, float))), 2),
+            "quantidade_beneficiados": sum(i["quantidadeBeneficiados"] for i in itens
+                                           if isinstance(i, dict)
+                                           and isinstance(i.get("quantidadeBeneficiados"), (int, float))),
+        }
+
+    async def mes_parte(mes: int) -> dict[str, Any]:
+        transf, *programas = await asyncio.gather(
+            _secao(transferencias_parte(mes)),
+            *(_secao(programa_parte(p, mes)) for p in _PROGRAMAS_PANORAMA))
+        por_programa = dict(zip(_PROGRAMAS_PANORAMA, programas))
+        return {
+            "mes_ano": mes,
+            "transferencias": transf,
+            "beneficios": {
+                "programas": por_programa,
+                "total": round(sum(p["valor"] for p in programas if "valor" in p), 2),
+                "quantidade_beneficiados": sum(p["quantidade_beneficiados"] for p in programas
+                                               if "quantidade_beneficiados" in p),
+            },
+        }
+
+    inicial, final = await asyncio.gather(mes_parte(mes_ini), mes_parte(mes_fim))
+    alertas: list[str] = []
+    motivos_gerais: list[str] = []
+    for rotulo, mes, parte in (("inicial", mes_ini, inicial), ("final", mes_fim, final)):
+        transf = parte["transferencias"]
+        if "erro" in transf:
+            alertas.append(f"Não foi possível consultar as transferências de {mes}: {transf['erro']}")
+        elif transf.get("pode_haver_mais"):
+            alertas.append(f"Foram lidas {transf['registros']} transferências de {mes}; pode haver "
+                           "mais (aumente paginas). O total cobre só os registros lidos.")
+        elif transf.get("registros") == 0:
+            alertas.append(f"Nenhuma transferência para {mun['nome']}-{mun['uf']} em {mes}: o mês "
+                           "pode ainda não estar publicado.")
+        for programa, prog in parte["beneficios"]["programas"].items():
+            if "erro" in prog:
+                alertas.append(f"Não foi possível consultar o programa {programa} em {mes}: "
+                               f"{prog['erro']} O total de benefícios desse mês não o inclui.")
+        if mes == mes_atual:
+            alertas.append(f"O mês {mes} ainda está aberto: os valores são parciais e não são "
+                           "comparáveis a um mês fechado.")
+            motivos_gerais.append(f"o mês {mes} ainda está aberto")
+        elif mes > mes_atual:
+            alertas.append(f"O mês {mes} ainda não começou ou não foi publicado.")
+            motivos_gerais.append(f"o mês {mes} ainda não foi publicado")
+
+    def motivos_de(parte_ini: dict[str, Any], parte_fim: dict[str, Any], chave: str) -> list[str]:
+        motivos = list(motivos_gerais)
+        for mes, parte in ((mes_ini, parte_ini), (mes_fim, parte_fim)):
+            if chave == "transferencias":
+                transf = parte["transferencias"]
+                if "erro" in transf:
+                    motivos.append(f"a consulta às transferências de {mes} falhou")
+                elif transf.get("pode_haver_mais"):
+                    motivos.append(f"as transferências de {mes} têm mais páginas do que as lidas")
+            elif chave == "beneficios":
+                for programa, prog in parte["beneficios"]["programas"].items():
+                    if "erro" in prog:
+                        motivos.append(f"o programa {programa} falhou em {mes}")
+            else:
+                if "erro" in parte["beneficios"]["programas"][chave]:
+                    motivos.append(f"o programa {chave} falhou em {mes}")
+        return motivos
+
+    def linha(indicador: str, valor_ini: float | None, valor_fim: float | None, chave: str) -> dict[str, Any]:
+        motivos = motivos_de(inicial, final, chave)
+        motivo = ("Comparação parcial (" + "; ".join(motivos) + "): percentual omitido."
+                  if motivos else None)
+        return _linha_comparacao(indicador, valor_ini, valor_fim, bool(motivos), motivo)
+
+    def total_transf(parte: dict[str, Any]) -> float | None:
+        transf = parte["transferencias"]
+        return None if "erro" in transf else transf["total"]
+
+    comparacao = [
+        linha("transferências da União (total)", total_transf(inicial), total_transf(final),
+              "transferencias"),
+        linha("benefícios sociais (total)", inicial["beneficios"]["total"],
+              final["beneficios"]["total"], "beneficios"),
+        linha("benefícios sociais (quantidade de beneficiados)",
+              inicial["beneficios"]["quantidade_beneficiados"],
+              final["beneficios"]["quantidade_beneficiados"], "beneficios"),
+    ]
+    for programa in _PROGRAMAS_PANORAMA:
+        prog_ini = inicial["beneficios"]["programas"][programa]
+        prog_fim = final["beneficios"]["programas"][programa]
+        comparacao.append(linha(
+            f"{programa} (valor)",
+            None if "erro" in prog_ini else prog_ini["valor"],
+            None if "erro" in prog_fim else prog_fim["valor"], programa))
+        comparacao.append(linha(
+            f"{programa} (quantidade de beneficiados)",
+            None if "erro" in prog_ini else prog_ini["quantidade_beneficiados"],
+            None if "erro" in prog_fim else prog_fim["quantidade_beneficiados"], programa))
+    motivos_todos = sorted({m for chave in ("transferencias", "beneficios")
+                            for m in motivos_de(inicial, final, chave)})
+    return {
+        "titulo_comparacao": "Portal da Transparência — comparação do município entre meses",
+        "parametros": {"municipio": f"{mun['nome']}-{mun['uf']} ({codigo})",
+                       "mes_inicial": mes_ini, "mes_final": mes_fim},
+        "municipio": {"nome": mun["nome"], "uf": mun["uf"], "codigo_ibge": codigo},
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": bool(motivos_todos),
+        "parcial_motivos": motivos_todos,
+        "periodos": {"inicial": inicial, "final": final},
+        "comparacao": comparacao,
+        "requisicoes": {"consultas_por_mes": 1 + len(_PROGRAMAS_PANORAMA),
+                        "paginas_transferencias": paginas,
+                        "maximo": 2 * (paginas + len(_PROGRAMAS_PANORAMA)),
+                        "observacao": "Por mês: uma consulta de transferências (até paginas "
+                                      "páginas) e uma por programa; o limitador do servidor "
+                                      "respeita o limite por minuto da chave."},
+        "observacao": "Só totais, sem listar beneficiários; uma mesma pessoa pode estar em mais "
+                      "de um programa, então as quantidades não somam pessoas únicas. Totais são "
+                      "somas dos registros lidos de cada mês, os mesmos de transferencias e "
+                      "beneficios_por_municipio com os mesmos parâmetros. A API não sinaliza "
+                      "mudança de metodologia entre meses nem revisão de valores já publicados: "
+                      "confira na fonte antes de publicar a variação.",
     }
 
 

@@ -20,14 +20,17 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 30 ferramentas de consulta somente leitura, sendo 27 dedicadas e 3 genéricas que cobrem as 133
+- 32 ferramentas de consulta somente leitura, sendo 29 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
-  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 32 ferramentas expostas.
-- 3 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão e
-  dinheiro federal no município.
+  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 34 ferramentas expostas.
+- 4 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
+  dinheiro federal no município e comparar períodos.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
 - Panorama do município: transferências da União, totais de benefícios sociais e maiores
   favorecidos de um município num mês, numa só resposta.
+- Comparação entre períodos: gastos de um órgão entre dois anos e transferências/benefícios de
+  um município entre dois meses, com variação absoluta e percentual e os limites da comparação
+  explícitos (período aberto, falha ou página faltante omite o percentual).
 - Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
 - Cada resposta de consulta traz o bloco `fonte`: as consultas feitas à API (endpoint,
   parâmetros, URL, data/hora e registros), incluindo as que falharam — dá para citar e repetir
@@ -107,6 +110,8 @@ parâmetros (sem a chave) e o erro recebido.
 | `consultar_pessoa_fisica` | Registro de um CPF ou NIS |
 | `dossie_fornecedor` | Junta numa resposta o cadastro, as sanções, os contratos (vigentes, por órgão, mais recentes) e os recursos recebidos no ano de um CNPJ, com alertas |
 | `panorama_municipio` | Junta numa resposta as transferências da União, os totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e os maiores favorecidos de um município num mês (código IBGE ou nome com UF), com alertas |
+| `comparar_gastos_orgao` | Compara empenhado, liquidado e pago de um órgão entre dois anos, com variação absoluta e percentual |
+| `comparar_periodos_municipio` | Compara transferências e totais de benefícios de um município entre dois meses, com variação absoluta e percentual |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
 | `listar_contratos` | Contratos por órgão, UG e período |
@@ -141,10 +146,11 @@ as ferramentas certas.
 | Investigar fornecedor | CNPJ e, se quiser, o ano | Dossiê da empresa, detalhe das sanções e órgãos com que mais contrata |
 | Gastos de um órgão | Nome ou código do órgão e, se quiser, o ano | Despesa empenhada, liquidada e paga, maiores fornecedores e cartão de pagamento |
 | Dinheiro federal no município | Código IBGE (7 dígitos) e mês | Transferências da União, totais de benefícios sociais e maiores favorecidos |
+| Comparar períodos | Órgão ou município e dois períodos | Variação entre dois anos de um órgão ou dois meses de um município, com os limites da comparação |
 
 ### Exemplos de perguntas
 
-Depois de conectar, dá para perguntar em linguagem comum. Três exemplos, um por roteiro
+Depois de conectar, dá para perguntar em linguagem comum. Quatro exemplos, um por roteiro
 pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
 
 - **Fornecedor:** "Investigue o CNPJ 00.000.000/0001-00: ele tem sanções no CEIS ou no
@@ -155,6 +161,9 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
 - **Dinheiro federal no município:** "Quanto a União transferiu para o município de
   código IBGE 3205309 em novembro de 2026, e quanto foi de benefícios sociais?" — usa o
   roteiro *Dinheiro federal no município*.
+- **Comparar períodos:** "O Ministério da Educação gastou mais em 2025 ou em 2024? E
+  Vitória-ES recebeu mais transferências em outubro de 2026 ou de 2025?" — usa o roteiro
+  *Comparar períodos*.
 
 As respostas vêm da API de Dados do Portal da Transparência no momento da pergunta; o
 servidor não copia nem guarda a base. Se uma consulta voltar vazia ou parcial, a resposta
@@ -182,7 +191,8 @@ fica escondida. Com o que o bloco informa dá para repetir a consulta fora do se
 própria chave.
 
 Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
-`resumir_consulta` e `panorama_municipio`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
+`resumir_consulta`, `panorama_municipio`, `comparar_gastos_orgao` e
+`comparar_periodos_municipio`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
 da consulta, fonte, totais e a tabela de registros — cola direto num documento. Nas combinadas,
@@ -197,6 +207,14 @@ no topo trazem a fonte e podem ser apagadas ou ignoradas na leitura (ex.:
 pode haver mais páginas (`proxima_pagina`) ou o limite de tamanho da resposta
 (`PORTAL_TRANSPARENCIA_MAX_CARACTERES`, padrão 60.000 caracteres) corta registros, a resposta traz
 `parcial: true` e o aviso vai dentro do próprio conteúdo, dizendo quantos registros entraram.
+Comparação entre períodos: `comparar_gastos_orgao` faz uma consulta por ano (até `paginas`
+páginas cada, no máximo 40 requisições) e `comparar_periodos_municipio` faz, por mês, uma
+consulta de transferências (até `paginas` páginas) e uma por programa (no máximo 48
+requisições); o limitador do servidor respeita o limite por minuto da chave. A variação
+percentual não é calculada sobre base zero nem sobre amostra parcial (período aberto, consulta
+que falhou ou página faltante): nesses casos ela vem vazia, com o motivo, e a variação absoluta
+continua disponível sobre os registros lidos.
+
 Nenhum relatório é guardado no servidor, e a chave nunca aparece no conteúdo exportado.
 `beneficios_por_municipio` também aceita o parâmetro: exporta só os totais do programa no
 município e mês (valor e quantidade de beneficiários), nunca a lista de beneficiários.

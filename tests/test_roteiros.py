@@ -12,7 +12,7 @@ def _texto(nome, **args):
 
 def test_roteiros_aparecem_no_menu():
     prompts = {p.name: p for p in rodar(server.mcp.list_prompts())}
-    assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio"}
+    assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio", "comparar_periodos"}
     assert prompts["investigar_fornecedor"].title == "Investigar fornecedor"
     obrigatorios = {a.name for a in prompts["investigar_fornecedor"].arguments if a.required}
     assert obrigatorios == {"cnpj"}
@@ -37,10 +37,17 @@ def test_dinheiro_federal_no_municipio_converte_mes():
     assert "sem listar beneficiários" in texto
 
 
+def test_comparar_periodos_roteiro():
+    texto = _texto("comparar_periodos", alvo="Vitória, ES", periodo_inicial="10/2025", periodo_final="10/2026")
+    assert "comparar_periodos_municipio" in texto and "comparar_gastos_orgao" in texto
+    assert "não calcule o percentual" in texto
+
+
 @pytest.mark.parametrize("nome,args", [
     ("investigar_fornecedor", {"cnpj": "123"}),
     ("gastos_de_um_orgao", {"orgao": "saúde", "ano": "26"}),
     ("dinheiro_federal_no_municipio", {"codigo_ibge": "32053", "mes_ano": "2026-10"}),
+    ("comparar_periodos", {"alvo": "MEC", "periodo_inicial": "2025", "periodo_final": "2025"}),
 ])
 def test_roteiros_recusam_dados_invalidos(nome, args):
     with pytest.raises(Exception):

@@ -77,6 +77,23 @@ def roteiro_dinheiro_federal_no_municipio(codigo_ibge: str, mes_ano: str) -> str
 Os benefícios trazem dados de pessoas: mostre só totais, sem listar beneficiários. {AVISO_FINAL}"""
 
 
+def roteiro_comparar_periodos(alvo: str, periodo_inicial: str, periodo_final: str) -> str:
+    nome = (alvo or "").strip()
+    if not nome:
+        raise ValueError("Informe o órgão ou o município a comparar.")
+    inicial = (periodo_inicial or "").strip()
+    final = (periodo_final or "").strip()
+    if not inicial or not final or inicial == final:
+        raise ValueError("Informe dois períodos diferentes: dois anos (órgão) ou dois meses (município).")
+    return f"""Compare "{nome}" entre {inicial} e {final}, segundo o Portal da Transparência.
+
+1. Se "{nome}" for um município (nome, nome com UF ou código IBGE) e os períodos forem meses, chame comparar_periodos_municipio com municipio="{nome}", mes_inicial="{inicial}" e mes_final="{final}". Ela compara transferências da União e totais de benefícios, só com totais, sem listar beneficiários.
+2. Se "{nome}" for um órgão federal e os períodos forem anos, chame buscar_orgao com nome="{nome}" e sistema="siafi" se ainda não tiver o código; se vierem vários órgãos, pergunte qual é antes de seguir. Depois chame comparar_gastos_orgao com o código em orgao_superior (ou orgao, se for entidade vinculada), ano_inicial e ano_final como números.
+3. Responda com os valores dos dois períodos e a variação absoluta e percentual de cada indicador, como vieram da ferramenta. Se o percentual vier vazio ou houver alertas (período aberto, falha, página faltante, base zero), diga o motivo e não calcule o percentual por conta própria.
+
+{AVISO_FINAL}"""
+
+
 def registrar(mcp: MCPServer) -> None:
     mcp.prompt(
         name="investigar_fornecedor",
@@ -93,3 +110,8 @@ def registrar(mcp: MCPServer) -> None:
         title="Dinheiro federal no município",
         description="Transferências da União, benefícios sociais e maiores favorecidos de um município num mês.",
     )(roteiro_dinheiro_federal_no_municipio)
+    mcp.prompt(
+        name="comparar_periodos",
+        title="Comparar períodos",
+        description="Variação entre dois anos de um órgão ou dois meses de um município, com os limites da comparação.",
+    )(roteiro_comparar_periodos)
