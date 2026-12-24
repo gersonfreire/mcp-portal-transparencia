@@ -18,7 +18,7 @@ def test_lista_ferramentas_somente_leitura():
 def test_descricoes_das_ferramentas_enxutas_e_com_exemplo():
     tools = rodar(server.mcp.list_tools())
     descricoes = {t.name: " ".join((t.description or "").split()) for t in tools}
-    assert len(descricoes) == 29
+    assert len(descricoes) == 30
     assert all("Ex.:" in d for d in descricoes.values())
     assert all(len(d) <= 400 for d in descricoes.values())
     assert sum(len(d) for d in descricoes.values()) <= 10_000
@@ -239,3 +239,86 @@ def test_buscar_municipio_inexistente_e_uf_invalida():
     assert res["quantidade"] == 0 and res["municipios"] == []
     res = chamar("buscar_municipio", nome="Vitória", uf="XX")
     assert "UF inválida" in res["_erro"]
+
+
+def _programar_panorama(gravador, falhar_bpc=False, falhar_transferencias=False):
+    def transf(r):
+        if falhar_transferencias:
+            return httpx.Response(500, text="falhou")
+        if r.url.params["pagina"] != "1":
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=[
+            {"valor": "1.000,00", "tipoTransferencia": {"nome": "FPM"}, "orgao": {"nome": "MINISTERIO A"}},
+            {"valor": "500,00", "tipoTransferencia": {"nome": "SUS"}, "orgao": {"nome": "MINISTERIO B"}},
+            {"valor": 250.0, "tipoTransferencia": {"nome": "FPM"}, "orgao": {"nome": "MINISTERIO A"}},
+        ])
+    gravador.respostas["/api-de-dados/despesas/transferencias"] = transf
+    programas = {
+        "novo-bolsa-familia": [{"tipo": "BOLSA", "valor": "2.000,00", "quantidadeBeneficiados": 10}],
+        "bpc": [{"tipo": "BPC", "valor": "1.500,00", "quantidadeBeneficiados": 3}],
+        "pe-de-meia": [{"tipo": "PE DE MEIA", "valor": "300,00", "quantidadeBeneficiados": 5}],
+        "gas-do-povo": [],
+    }
+    for programa, itens in programas.items():
+        caminho = f"/api-de-dados/{programa}-por-municipio"
+        if programa == "bpc" and falhar_bpc:
+            gravador.respostas[caminho] = lambda r: httpx.Response(500, text="falhou")
+        else:
+            gravador.respostas[caminho] = (lambda itens: lambda r: httpx.Response(200, json=itens))(itens)
+
+    def recursos(r):
+        if r.url.params["pagina"] != "1":
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=[
+            {"nomePessoa": "PREFEITURA", "valor": "900,00"},
+            {"nomePessoa": "EMPRESA X", "valor": "100,00"},
+            {"nomePessoa": "PREFEITURA", "valor": 100.0},
+        ])
+    gravador.respostas["/api-de-dados/despesas/recursos-recebidos"] = recursos
+
+
+def test_panorama_municipio_pelo_nome(cliente, gravador):
+    _programar_panorama(gravador)
+    res = chamar("panorama_municipio", municipio="Vitória, ES", mes_ano="10/2026")
+    assert res["municipio"] == {"nome": "Vitória", "uf": "ES", "codigo_ibge": "3205309"}
+    assert res["mes_ano"] == 202610
+    transf = res["transferencias"]
+    assert transf["total"] == 1750.0 and transf["registros"] == 3
+    assert transf["por_tipo"][0] == {"tipoTransferencia": "FPM", "quantidade": 2, "valor": 1250.0}
+    assert transf["por_orgao"][0]["orgao"] == "MINISTERIO A"
+    benef = res["beneficios"]
+    assert benef["total"] == 3800.0 and benef["quantidade_beneficiados"] == 18
+    assert benef["programas"]["novo-bolsa-familia"]["valor"] == 2000.0
+    assert benef["programas"]["gas-do-povo"]["valor"] == 0.0
+    fav = res["maiores_favorecidos"]
+    assert fav["total"] == 1100.0
+    assert fav["maiores"][0] == {"nomePessoa": "PREFEITURA", "quantidade": 2, "valor": 1000.0}
+    assert res["alertas"] == []
+    assert "não some os totais" in res["observacao"]
+    assert res["fonte"]["consultas"] and not res["fonte"].get("falhas")
+    params = [c.url.params for c in gravador.chamadas if c.url.path.endswith("despesas/transferencias")][0]
+    assert params["mesAno"] == "202610" and params["codigoIbge"] == "3205309"
+    params = [c.url.params for c in gravador.chamadas if c.url.path.endswith("recursos-recebidos")][0]
+    assert params["mesAnoInicio"] == "10/2026" and params["mesAnoFim"] == "10/2026"
+    assert params["codigoIBGE"] == "3205309"
+
+
+def test_panorama_municipio_falha_parcial(cliente, gravador):
+    _programar_panorama(gravador, falhar_bpc=True, falhar_transferencias=True)
+    res = chamar("panorama_municipio", municipio="3205309", mes_ano="2026-10")
+    assert "erro" in res["transferencias"]  # uma parte falha, as outras vêm
+    assert "erro" in res["beneficios"]["programas"]["bpc"]
+    assert res["beneficios"]["total"] == 2300.0  # sem o BPC
+    assert res["maiores_favorecidos"]["total"] == 1100.0
+    assert any("transferências" in a for a in res["alertas"])
+    assert any("bpc" in a for a in res["alertas"])
+    assert res["fonte"]["falhas"] >= 2
+
+
+def test_panorama_municipio_ambiguo_e_inexistente(cliente):
+    res = chamar("panorama_municipio", municipio="Santa Maria", mes_ano="2026-10")
+    assert "ambíguo" in res["_erro"] and "UF" in res["_erro"]
+    res = chamar("panorama_municipio", municipio="Cidade Que Não Existe", uf="ES", mes_ano="2026-10")
+    assert "não encontrado" in res["_erro"]
+    res = chamar("panorama_municipio", municipio="9999999", mes_ano="2026-10")
+    assert "não encontrado" in res["_erro"]

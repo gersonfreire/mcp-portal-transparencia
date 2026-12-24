@@ -15,10 +15,12 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 29 read-only query tools (26 dedicated, 3 generic) covering all **133 GET queries** in the API
+- 30 read-only query tools (27 dedicated, 3 generic) covering all **133 GET queries** in the API
   catalog, plus 3 ready-made prompts: investigate a supplier, agency spending, and federal money
   in a municipality.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
+- Municipality panorama: federal transfers, social benefit totals (Novo Bolsa Família, BPC,
+  Pé-de-Meia, Gás do Povo) and top recipients for a municipality in a month, in one answer.
 - Money values arrive as numbers (`1234.56`, not `"1.234,56"`), with totals on every list.
 - `stdio` transport for local clients and `streamable-http` for remote connectors.
 - Respects the portal's rate limits, joins pages, and returns clear error messages (in Portuguese).

@@ -245,3 +245,47 @@ def test_beneficios_por_municipio_exporta_totais(cliente, gravador):
     assert linhas[0] == "municipio.nomeIBGE,valor,quantidadeBeneficiados"
     assert linhas[1] == "Vitória,9876.54,100"
     assert CHAVE not in res["conteudo"]
+
+
+def _programar_panorama(gravador, falhar_bpc=False):
+    gravador.respostas["/api-de-dados/despesas/transferencias"] = _so_primeira_pagina([
+        {"valor": "1.000,00", "tipoTransferencia": {"nome": "FPM"}, "orgao": {"nome": "MINISTERIO A"}},
+    ])
+    for programa in ("novo-bolsa-familia", "bpc", "pe-de-meia", "gas-do-povo"):
+        caminho = f"/api-de-dados/{programa}-por-municipio"
+        if programa == "bpc" and falhar_bpc:
+            gravador.respostas[caminho] = lambda r: httpx.Response(500, json={})
+        else:
+            gravador.respostas[caminho] = _so_primeira_pagina(
+                [{"tipo": programa.upper(), "valor": "100,00", "quantidadeBeneficiados": 2}])
+    gravador.respostas["/api-de-dados/despesas/recursos-recebidos"] = _so_primeira_pagina(
+        [{"nomePessoa": "PREFEITURA", "valor": "900,00"}])
+
+
+def test_panorama_markdown_por_secoes(cliente, gravador):
+    _programar_panorama(gravador)
+    res = chamar("panorama_municipio", municipio="Vitória, ES", mes_ano="2026-10", formato="markdown")
+    conteudo = res["conteudo"]
+    assert conteudo.startswith("# Portal da Transparência — panorama do município")
+    assert "Vitória-ES (3205309)" in conteudo
+    assert "## Transferências da União — por tipo (1)" in conteudo and "FPM" in conteudo
+    assert "## Benefícios sociais — totais por programa (4)" in conteudo
+    assert "novo-bolsa-familia" in conteudo and "gas-do-povo" in conteudo
+    assert "## Maiores favorecidos (1)" in conteudo and "PREFEITURA" in conteudo
+    assert "## Fonte" in conteudo and "/api-de-dados/despesas/transferencias" in conteudo
+    assert res["parcial"] is False
+    assert CHAVE not in json.dumps(res, ensure_ascii=False)
+
+
+def test_panorama_csv_com_falha_parcial_no_conteudo(cliente, gravador):
+    _programar_panorama(gravador, falhar_bpc=True)
+    res = chamar("panorama_municipio", municipio="3205309", mes_ano="2026-10", formato="csv")
+    assert res["parcial"] is True
+    assert "bpc" in res["aviso"] and "falhou" in res["aviso"]
+    assert "# Aviso:" in res["conteudo"]
+    linhas = [linha for linha in res["conteudo"].splitlines() if not linha.startswith("#")]
+    leitor = list(csv.DictReader(io.StringIO("\n".join(linhas))))
+    secoes = {linha["secao"] for linha in leitor}
+    assert "Benefícios sociais — totais por programa" in secoes
+    assert any(linha["programa"] == "bpc" and linha["erro"] for linha in leitor)
+    assert CHAVE not in res["conteudo"]

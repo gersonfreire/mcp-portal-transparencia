@@ -20,12 +20,14 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 29 ferramentas de consulta somente leitura, sendo 26 dedicadas e 3 genéricas que cobrem as 133
+- 30 ferramentas de consulta somente leitura, sendo 27 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
-  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 31 ferramentas expostas.
+  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 32 ferramentas expostas.
 - 3 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão e
   dinheiro federal no município.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
+- Panorama do município: transferências da União, totais de benefícios sociais e maiores
+  favorecidos de um município num mês, numa só resposta.
 - Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
 - Cada resposta de consulta traz o bloco `fonte`: as consultas feitas à API (endpoint,
   parâmetros, URL, data/hora e registros), incluindo as que falharam — dá para citar e repetir
@@ -104,6 +106,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `consultar_pessoa_juridica` | Registro de um CNPJ |
 | `consultar_pessoa_fisica` | Registro de um CPF ou NIS |
 | `dossie_fornecedor` | Junta numa resposta o cadastro, as sanções, os contratos (vigentes, por órgão, mais recentes) e os recursos recebidos no ano de um CNPJ, com alertas |
+| `panorama_municipio` | Junta numa resposta as transferências da União, os totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e os maiores favorecidos de um município num mês (código IBGE ou nome com UF), com alertas |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
 | `listar_contratos` | Contratos por órgão, UG e período |
@@ -178,8 +181,8 @@ que falharam aparecem na lista com o erro, e o bloco traz o total em `falhas`: f
 fica escondida. Com o que o bloco informa dá para repetir a consulta fora do servidor, com a
 própria chave.
 
-Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes` e
-`resumir_consulta`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
+Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
+`resumir_consulta` e `panorama_municipio`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
 da consulta, fonte, totais e a tabela de registros — cola direto num documento. Nas combinadas,
