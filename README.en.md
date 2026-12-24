@@ -1,6 +1,6 @@
 # Portal da Transparência MCP Server
 
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/mcp-portal-transparencia/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/mcp-portal-transparencia)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/mcp-portal-transparencia/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/mcp-portal-transparencia) [![M8ven Score](https://m8ven.ai/badge/mcp/gersonfreire-mcp-portal-transparencia-9aamyj?v=3a94649b62dce44ff82a1f2ee4960cb3)](https://m8ven.ai/mcp/gersonfreire-mcp-portal-transparencia-9aamyj?s=readme)
 
 <!-- mcp-name: io.github.gersonfreire/mcp-portal-transparencia -->
 
