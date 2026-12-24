@@ -598,6 +598,61 @@ docs/
 tests/           testes com a API simulada (e test_api_real.py, com a API real)
 ```
 
+## Projetos irmãos
+
+Este projeto faz dupla com o
+[preco-na-bomba-mcp](https://github.com/gersonfreire/preco-na-bomba-mcp):
+preço pago pelo Estado de um lado, preço de mercado do outro, ligados pelo
+**CNPJ** do fornecedor/revenda.
+
+| Projeto | Responde |
+|---|---|
+| **Portal da Transparência** (este) | Quanto o governo federal pagou, a quem, e com que sanções (CGU) |
+| **[Preço na Bomba](https://github.com/gersonfreire/preco-na-bomba-mcp)** | Quanto custa no mercado, por posto, cidade e semana (ANP) |
+
+Com os dois conectores instalados lado a lado, dá para responder perguntas que
+nenhum dos dois responde sozinho:
+
+- "Esse posto vende para o governo? Está sancionado?"
+- "O preço que o órgão pagou pelo diesel está acima do preço da bomba na
+  cidade?"
+- "A cidade está cara para abastecer — e para o governo comprar?"
+
+Nas respostas do Preço na Bomba com posto ou revenda, o bloco
+`cruzamento_sugerido` traz o CNPJ e as consultas sugeridas neste projeto
+(dossiê do fornecedor, sanções e contratos). Nenhum servidor chama o outro:
+quem cruza é o assistente, com os dois instalados.
+
+### Instalação conjunta
+
+O Preço na Bomba não pede chave, mas lê uma base local gerada a partir dos
+arquivos semanais da ANP. Gere a base uma vez (e de novo quando quiser a
+semana mais recente):
+
+```bash
+uvx --from preco-na-bomba-mcp preco-na-bomba-atualizar --destino /caminho/para/precos.db
+```
+
+Depois, no mesmo cliente em que este servidor já está configurado (por
+exemplo, no `claude_desktop_config.json`), os dois lado a lado:
+
+```json
+{
+  "mcpServers": {
+    "portal-transparencia": {
+      "command": "uvx",
+      "args": ["mcp-portal-transparencia"],
+      "env": { "PORTAL_TRANSPARENCIA_API_KEY": "sua-chave" }
+    },
+    "preco-na-bomba": {
+      "command": "uvx",
+      "args": ["preco-na-bomba-mcp"],
+      "env": { "PRECO_NA_BOMBA_BASE": "/caminho/para/precos.db" }
+    }
+  }
+}
+```
+
 ## Projetos relacionados
 
 Este não é o único servidor MCP para a API do Portal da Transparência. Outros projetos abertos
