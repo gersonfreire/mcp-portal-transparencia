@@ -16,34 +16,21 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 10. Imagem Docker pronta (issue #54) | Adoção | 3 | 2 |
-| 2 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
-| 3 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
+| 1 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
+| 2 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
+| 3 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
 | 4 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
 | 5 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
 
-Em resumo: primeiro a frente rápida de adoção (imagem Docker); no meio, cache e panorama do
-município; por último, o que depende de teste manual em cada cliente e a comparação entre
-períodos, o item maior da lista. O item 19 (imagem Docker também no Docker Hub) entrou depois
-da classificação e aguarda valor e complexidade para entrar na tabela.
+Em resumo: primeiro o cache de respostas e o panorama do município; depois a imagem também no
+Docker Hub, frente rápida de adoção que depende da conta e do token no registro; por último, o
+que depende de teste manual em cada cliente e a comparação entre períodos, o item maior da
+lista.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
-
-### 10. Imagem Docker pronta (issue #54)
-
-**Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** adoção
-
-O `Dockerfile` já existe. Falta publicar a imagem no GitHub Container Registry a cada release, para
-rodar o modo HTTP com um só comando (`docker run`), sem instalar Python.
-
-- Nova rotina no GitHub Actions disparada pela release, com a tag da versão e `latest`.
-- Imagem para amd64 e arm64.
-- README com o comando `docker run` e as variáveis obrigatórias.
-- Pronto quando: a release publica a imagem e o comando do README sobe o servidor respondendo em
-  `/health`.
 
 ### 7. Cache de respostas (issue #51)
 
@@ -78,6 +65,24 @@ período, como `dossie_fornecedor` faz para um CNPJ.
 - Pronto quando: a ferramenta responde com as três partes e seus totais, com testes de cada parte
   e de falha parcial.
 
+### 19. Imagem Docker também no Docker Hub
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** adoção
+
+A imagem Docker é publicada no GitHub Container Registry (GHCR) a cada release (item 10,
+issue #54). Publicar também no Docker Hub, o registro público padrão de imagens Docker,
+gratuito para imagens públicas, facilita encontrar e baixar a imagem para quem procura por lá
+primeiro, sem depender de conta no GitHub.
+
+- Conta no Docker Hub e repositório público da imagem.
+- Token de acesso do Docker Hub guardado como segredo do repositório no GitHub, sem credencial
+  no código.
+- Ajuste da rotina `docker.yml` para publicar a mesma imagem, com as mesmas tags (versão e
+  `latest`) e arquiteturas (amd64 e arm64), nos dois registros.
+- READMEs atualizados com os dois endereços da imagem.
+- Pronto quando: a release publica a imagem no GHCR e no Docker Hub, e o comando de cada
+  README sobe o servidor respondendo em `/health`.
+
 ### 18. Testar VS Code, Cursor e Codex de verdade (issue #47)
 
 **Valor para o usuário:** 3/5 · **Complexidade:** 3/5 · **Tipo:** validação
@@ -96,28 +101,22 @@ município só em totais — com variação absoluta e percentual e avisos quand
 parcial. Pronto quando os totais conferem com as consultas individuais e o número de requisições
 à API é limitado e documentado.
 
-### 19. Imagem Docker também no Docker Hub
-
-**Valor para o usuário:** aguardando classificação · **Complexidade:** aguardando classificação ·
-**Tipo:** adoção
-
-A imagem Docker é publicada no GitHub Container Registry (GHCR) a cada release (item 10,
-issue #54). Publicar também no Docker Hub, o registro público padrão de imagens Docker,
-gratuito para imagens públicas, facilita encontrar e baixar a imagem para quem procura por lá
-primeiro, sem depender de conta no GitHub.
-
-- Conta no Docker Hub e repositório público da imagem.
-- Token de acesso do Docker Hub guardado como segredo do repositório no GitHub, sem credencial
-  no código.
-- Ajuste da rotina `docker.yml` para publicar a mesma imagem, com as mesmas tags (versão e
-  `latest`) e arquiteturas (amd64 e arm64), nos dois registros.
-- READMEs atualizados com os dois endereços da imagem.
-- Pronto quando: a release publica a imagem no GHCR e no Docker Hub, e o comando de cada
-  README sobe o servidor respondendo em `/health`.
-
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 10. Imagem Docker pronta (issue #54)
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** adoção
+
+O `Dockerfile` já existe. Falta publicar a imagem no GitHub Container Registry a cada release, para
+rodar o modo HTTP com um só comando (`docker run`), sem instalar Python.
+
+- Nova rotina no GitHub Actions disparada pela release, com a tag da versão e `latest`.
+- Imagem para amd64 e arm64.
+- README com o comando `docker run` e as variáveis obrigatórias.
+- Pronto quando: a release publica a imagem e o comando do README sobe o servidor respondendo em
+  `/health`.
 
 ### 15. Endurecimento da cadeia de publicação (issue #25)
 
@@ -338,6 +337,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.10.0 | Imagem Docker pronta publicada a cada release no GHCR (amd64 e arm64) |
 | 0.9.1 | Endurecimento da cadeia de publicação: atestações no PyPI, SBOM na release, ações fixadas por SHA e selo OpenSSF Scorecard |
 | 0.9.0 | Exportação em Markdown e CSV nas ferramentas combinadas (dossiê, sanções e resumo) |
 | 0.8.0 | Código IBGE pelo nome do município (`buscar_municipio`), com a lista do IBGE no pacote |

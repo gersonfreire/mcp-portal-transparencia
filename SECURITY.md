@@ -4,8 +4,8 @@
 
 | Versão | Suporte |
 | ------ | ------- |
-| 0.9.x  | Sim     |
-| < 0.9  | Não     |
+| 0.10.x | Sim     |
+| < 0.10 | Não     |
 
 ## Como relatar uma vulnerabilidade
 
