@@ -133,3 +133,115 @@ def test_consultar_endpoint_exporta_lista_e_item_unico(cliente, gravador):
                  parametros={"cnpj": "12345678000199"}, formato="markdown")
     assert res["registros"] == 1 and "EMPRESA X" in res["conteudo"]
     assert CHAVE not in json.dumps(res, ensure_ascii=False)
+
+
+def _so_primeira_pagina(itens):
+    return lambda r: httpx.Response(200, json=itens if r.url.params.get("pagina") == "1" else [])
+
+
+def test_verificar_sancoes_markdown_por_cadastro(cliente, gravador):
+    gravador.respostas["/api-de-dados/ceis"] = _so_primeira_pagina(
+        [{"id": 1, "nomeSancionado": "EMPRESA X"}])
+    res = chamar("verificar_sancoes", cpf_cnpj="12.345.678/0001-90", formato="markdown")
+    assert res["formato"] == "markdown"
+    conteudo = res["conteudo"]
+    assert conteudo.startswith("# Portal da Transparência — verificação de sanções")
+    assert "| documento | 12345678000190 |" in conteudo
+    assert "## Sanções — CEIS (1)" in conteudo and "EMPRESA X" in conteudo
+    assert "## Sanções — CNEP (0)" in conteudo
+    assert "## Fonte" in conteudo and "/api-de-dados/ceis" in conteudo
+    assert CHAVE not in json.dumps(res, ensure_ascii=False)
+
+
+def test_verificar_sancoes_csv_com_coluna_secao_e_falha_parcial(cliente, gravador):
+    gravador.respostas["/api-de-dados/ceis"] = _so_primeira_pagina(
+        [{"id": 1, "nomeSancionado": "EMPRESA X"}])
+    gravador.respostas["/api-de-dados/cnep"] = lambda r: httpx.Response(500, json={})
+    res = chamar("verificar_sancoes", cpf_cnpj="12345678000190", formato="csv")
+    assert res["parcial"] is True
+    assert "CNEP" in res["aviso"] and "falhou" in res["aviso"]
+    assert "# Aviso:" in res["conteudo"] and "CNEP" in res["conteudo"]
+    linhas = [linha for linha in res["conteudo"].splitlines() if not linha.startswith("#")]
+    leitor = list(csv.DictReader(io.StringIO("\n".join(linhas))))
+    assert leitor[0]["secao"] == "Sanções — CEIS" and leitor[0]["nomeSancionado"] == "EMPRESA X"
+    assert any(linha["secao"] == "Sanções — CNEP" and linha["erro"] for linha in leitor)
+    assert CHAVE not in res["conteudo"]
+
+
+def test_resumir_consulta_markdown_e_csv(cliente, gravador):
+    gravador.respostas["/api-de-dados/contratos"] = _so_primeira_pagina([
+        {"fornecedor": {"nome": "A"}, "valorInicial": "1.000,00"},
+        {"fornecedor": {"nome": "A"}, "valorInicial": "500,00"},
+        {"fornecedor": {"nome": "B"}, "valorInicial": "10,00"},
+    ])
+    res = chamar("resumir_consulta", endpoint="/contratos", agrupar_por="fornecedor.nome",
+                 formato="markdown")
+    conteudo = res["conteudo"]
+    assert conteudo.startswith("# Portal da Transparência — resumo agrupado")
+    assert "## Grupos (2)" in conteudo and "1500.0" in conteudo
+    assert "## Totais gerais dos registros lidos" in conteudo
+    assert "## Fonte" in conteudo
+    assert CHAVE not in json.dumps(res, ensure_ascii=False)
+
+    res = chamar("resumir_consulta", endpoint="/contratos", agrupar_por="fornecedor.nome",
+                 formato="csv")
+    linhas = [linha for linha in res["conteudo"].splitlines() if not linha.startswith("#")]
+    leitor = list(csv.DictReader(io.StringIO("\n".join(linhas))))
+    assert leitor[0]["secao"] == "Grupos" and leitor[0]["fornecedor.nome"] == "A"
+
+
+def _programar_dossie(gravador, falhar_contratos=False):
+    gravador.respostas["/api-de-dados/pessoa-juridica"] = lambda r: httpx.Response(
+        200, json={"cnpj": "12345678000199", "razaoSocial": "EMPRESA X"})
+    gravador.respostas["/api-de-dados/ceis"] = _so_primeira_pagina(
+        [{"id": 9, "nomeSancionado": "EMPRESA X"}])
+    if falhar_contratos:
+        gravador.respostas["/api-de-dados/contratos/cpf-cnpj"] = lambda r: httpx.Response(500, json={})
+    else:
+        gravador.respostas["/api-de-dados/contratos/cpf-cnpj"] = _so_primeira_pagina([{
+            "id": 7, "numero": "1/2026", "objeto": "Compra", "dataAssinatura": "2026-01-10",
+            "dataFimVigencia": "2099-01-10", "valorFinalCompra": "2.000,00",
+            "unidadeGestora": {"orgaoMaximo": {"nome": "MEC"}},
+        }])
+    gravador.respostas["/api-de-dados/despesas/recursos-recebidos"] = _so_primeira_pagina(
+        [{"nomeOrgaoSuperior": "MEC", "valor": "3.000,00"}])
+
+
+def test_dossie_markdown_por_secoes(cliente, gravador):
+    _programar_dossie(gravador)
+    res = chamar("dossie_fornecedor", cnpj="12.345.678/0001-99", formato="markdown")
+    conteudo = res["conteudo"]
+    assert conteudo.startswith("# Portal da Transparência — dossiê do fornecedor")
+    assert "## Alertas" in conteudo and "CEIS" in conteudo
+    assert "## Cadastro (1)" in conteudo and "EMPRESA X" in conteudo
+    assert "## Sanções — CEIS (1)" in conteudo
+    assert "## Contratos — resumo" in conteudo and "## Contratos — mais recentes (1)" in conteudo
+    assert "## Recursos recebidos — por órgão superior (1)" in conteudo
+    assert "## Fonte" in conteudo and "/api-de-dados/pessoa-juridica" in conteudo
+    assert CHAVE not in json.dumps(res, ensure_ascii=False)
+
+
+def test_dossie_csv_com_falha_parcial_no_conteudo(cliente, gravador):
+    _programar_dossie(gravador, falhar_contratos=True)
+    res = chamar("dossie_fornecedor", cnpj="12345678000199", formato="csv")
+    assert res["parcial"] is True
+    assert "contratos" in res["aviso"] and "falhou" in res["aviso"]
+    assert "# Aviso:" in res["conteudo"]
+    linhas = [linha for linha in res["conteudo"].splitlines() if not linha.startswith("#")]
+    leitor = list(csv.DictReader(io.StringIO("\n".join(linhas))))
+    secoes = {linha["secao"] for linha in leitor}
+    assert "Cadastro" in secoes and "Contratos" in secoes
+    assert any(linha["secao"] == "Contratos" and linha["erro"] for linha in leitor)
+    assert CHAVE not in res["conteudo"]
+
+
+def test_beneficios_por_municipio_exporta_totais(cliente, gravador):
+    gravador.respostas["/api-de-dados/novo-bolsa-familia-por-municipio"] = lambda r: httpx.Response(
+        200, json=[{"municipio": {"nomeIBGE": "Vitória"}, "valor": "9.876,54",
+                    "quantidadeBeneficiados": 100}])
+    res = chamar("beneficios_por_municipio", programa="novo-bolsa-familia", mes_ano="202610",
+                 codigo_ibge="3205309", formato="csv")
+    linhas = [linha for linha in res["conteudo"].splitlines() if not linha.startswith("#")]
+    assert linhas[0] == "municipio.nomeIBGE,valor,quantidadeBeneficiados"
+    assert linhas[1] == "Vitória,9876.54,100"
+    assert CHAVE not in res["conteudo"]

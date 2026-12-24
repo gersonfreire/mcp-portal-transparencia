@@ -28,8 +28,9 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 - Cada resposta de consulta traz o bloco `fonte`: as consultas feitas à API (endpoint,
   parâmetros, URL, data/hora e registros), incluindo as que falharam — dá para citar e repetir
   a consulta fora do servidor.
-- Listas exportáveis em Markdown e CSV (`formato="markdown"` ou `"csv"`), com fonte e parâmetros
-  no próprio conteúdo e aviso quando a exportação é parcial.
+- Listas e respostas combinadas (dossiê, sanções, resumo agrupado) exportáveis em Markdown e
+  CSV (`formato="markdown"` ou `"csv"`), com fonte e parâmetros no próprio conteúdo e aviso
+  quando a exportação é parcial.
 - Transportes `stdio` (Claude Desktop, Claude Code) e HTTP `streamable-http` (conector personalizado).
 - Respeita os limites de requisição do Portal, junta páginas e devolve erros em português claro.
 - Por padrão, a chave da API vem de variável de ambiente e nada é gravado em disco.
@@ -167,20 +168,25 @@ que falharam aparecem na lista com o erro, e o bloco traz o total em `falhas`: f
 fica escondida. Com o que o bloco informa dá para repetir a consulta fora do servidor, com a
 própria chave.
 
-Exportação: as ferramentas de lista aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
+Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes` e
+`resumir_consulta`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
-da consulta, fonte, totais e a tabela de registros — cola direto num documento. O CSV tem
+da consulta, fonte, totais e a tabela de registros — cola direto num documento. Nas combinadas,
+cada parte da resposta vira uma seção com a própria tabela (alertas, cadastro, cada cadastro de
+sanções, contratos, recursos; grupos e totais no resumo), e falha de uma parte aparece como seção
+com o erro e no aviso de parcialidade. O CSV tem
 cabeçalho estável (objetos aninhados viram colunas com ponto, como `orgao.nome`), separador
-vírgula e números crus, sem formatação de moeda (decimal em ponto); as linhas começadas por `#`
+vírgula e números crus, sem formatação de moeda (decimal em ponto); nas combinadas é uma tabela
+só, com a coluna `secao` dizendo de onde cada registro veio. As linhas começadas por `#`
 no topo trazem a fonte e podem ser apagadas ou ignoradas na leitura (ex.:
 `pandas.read_csv(..., comment="#")`). A exportação traz os registros das páginas lidas: quando
 pode haver mais páginas (`proxima_pagina`) ou o limite de tamanho da resposta
 (`PORTAL_TRANSPARENCIA_MAX_CARACTERES`, padrão 60.000 caracteres) corta registros, a resposta traz
 `parcial: true` e o aviso vai dentro do próprio conteúdo, dizendo quantos registros entraram.
 Nenhum relatório é guardado no servidor, e a chave nunca aparece no conteúdo exportado.
-`beneficios_por_municipio` fica fora da exportação nesta versão: benefícios seguem só nos totais
-da resposta normal.
+`beneficios_por_municipio` também aceita o parâmetro: exporta só os totais do programa no
+município e mês (valor e quantidade de beneficiários), nunca a lista de beneficiários.
 
 ## 1. Obter a chave da API (gratuita)
 

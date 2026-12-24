@@ -7,6 +7,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Exportação em Markdown e CSV nas ferramentas combinadas: `dossie_fornecedor`,
+  `verificar_sancoes` e `resumir_consulta` aceitam `formato="markdown"` ou `"csv"`, com uma
+  seção por parte da resposta (no CSV, uma tabela só com a coluna `secao`), fonte, parâmetros
+  e falhas parciais dentro do próprio conteúdo. `beneficios_por_municipio` também aceita o
+  parâmetro, exportando só os totais do programa no município e mês.
+
 ## [0.8.0] - 2026-12-23
 
 ### Adicionado

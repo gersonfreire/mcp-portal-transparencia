@@ -54,8 +54,10 @@ Como usar:
 - Toda resposta de consulta traz o bloco "fonte": as consultas feitas à API (endpoint,
   parâmetros, URL, data/hora e registros), incluindo as que falharam numa ferramenta que junta
   várias. Cite a fonte a partir dele ao apresentar um número.
-- Nas ferramentas de lista, formato="markdown" ou "csv" devolve o resultado exportável no campo
-  "conteudo": relatório com título, parâmetros, fonte e tabela, ou planilha com números crus.
+- Nas ferramentas de lista e nas combinadas (dossie_fornecedor, verificar_sancoes,
+  resumir_consulta), formato="markdown" ou "csv" devolve o resultado exportável no campo
+  "conteudo": relatório com título, parâmetros, fonte e tabelas por seção, ou planilha com
+  números crus (coluna "secao" nas combinadas).
   Exportação parcial (mais páginas por ler ou corte pelo limite de tamanho) vem sinalizada no
   próprio conteúdo e no campo "parcial".
 - Para achar o código de um órgão pelo nome, use buscar_orgao. Para o código IBGE de um
@@ -133,6 +135,97 @@ def _pos_processar(res: dict[str, Any]) -> dict[str, Any]:
     return res
 
 
+
+def _linhas_escalares(dados: dict[str, Any], excluir: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    """Campos simples de uma parte da resposta como linhas campo/valor."""
+    return [{"campo": k, "valor": v} for k, v in dados.items()
+            if k not in excluir and not isinstance(v, (dict, list))]
+
+
+def _secoes_sancoes(resultado: dict[str, Any], motivos: list[str]) -> list[tuple[str, list[Any]]]:
+    secoes: list[tuple[str, list[Any]]] = []
+    for cadastro, parte in resultado.items():
+        nome = f"Sanções — {cadastro.upper()}"
+        if not isinstance(parte, dict) or "erro" in parte:
+            erro = parte.get("erro", "") if isinstance(parte, dict) else ""
+            secoes.append((nome, [{"erro": erro}]))
+            motivos.append(f"a consulta ao cadastro {cadastro.upper()} falhou ({erro})")
+            continue
+        secoes.append((nome, list(parte.get("itens") or [])))
+        if parte.get("pode_haver_mais"):
+            motivos.append(f"o cadastro {cadastro.upper()} pode ter mais registros do que os lidos")
+    return secoes
+
+
+def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[tuple[str, list[Any]]], list[str]] | None:
+    """Seções exportáveis das ferramentas que juntam várias consultas.
+
+    Devolve (título, parâmetros, seções, motivos de parcialidade) para
+    dossie_fornecedor, verificar_sancoes e resumir_consulta; None para o
+    resto. Falha de uma parte vira motivo e seção com o erro, nunca some.
+    """
+    motivos: list[str] = []
+    if "linhas" in res and "totais_gerais" in res:  # resumir_consulta
+        if res.get("proxima_pagina"):
+            motivos.append("há mais páginas: as somas cobrem só os registros lidos "
+                           f"({res.get('registros_lidos')})")
+        secoes = [("Grupos", list(res.get("linhas") or []))]
+        if res.get("totais_gerais"):
+            secoes.append(("Totais gerais dos registros lidos",
+                           _linhas_escalares(res["totais_gerais"])))
+        parametros = {"endpoint": res.get("endpoint"), "registros_lidos": res.get("registros_lidos"),
+                      "paginas_lidas": res.get("paginas_lidas")}
+        return "Portal da Transparência — resumo agrupado", parametros, secoes, motivos
+    if "resultado" in res and "cadastros_consultados" in res:  # verificar_sancoes
+        secoes = _secoes_sancoes(res.get("resultado") or {}, motivos)
+        parametros = {"documento": res.get("documento"), "tipo": res.get("tipo"),
+                      "encontrado_em": ", ".join(res.get("encontrado_em") or []) or "nenhum cadastro"}
+        return "Portal da Transparência — verificação de sanções", parametros, secoes, motivos
+    if "cadastro" in res and "contratos" in res and "recursos_recebidos" in res:  # dossie_fornecedor
+        secoes: list[tuple[str, list[Any]]] = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        cadastro = res.get("cadastro") or {}
+        if "erro" in cadastro:
+            secoes.append(("Cadastro", [{"erro": cadastro["erro"]}]))
+            motivos.append(f"a consulta ao cadastro falhou ({cadastro['erro']})")
+        elif cadastro.get("dados") is not None:
+            dados = cadastro["dados"]
+            secoes.append(("Cadastro", [dados] if isinstance(dados, dict) else list(dados)))
+        sancoes = res.get("sancoes") or {}
+        if "erro" in sancoes:
+            secoes.append(("Sanções", [{"erro": sancoes["erro"]}]))
+            motivos.append(f"a verificação de sanções falhou ({sancoes['erro']})")
+        else:
+            secoes += _secoes_sancoes(sancoes.get("resultado") or {}, motivos)
+        contratos = res.get("contratos") or {}
+        if "erro" in contratos:
+            secoes.append(("Contratos", [{"erro": contratos["erro"]}]))
+            motivos.append(f"a consulta aos contratos falhou ({contratos['erro']})")
+        else:
+            resumo = _linhas_escalares(contratos, ("por_orgao", "mais_recentes"))
+            if contratos.get("totais"):
+                resumo += [{"campo": f"totais.{k}", "valor": v} for k, v in contratos["totais"].items()]
+            secoes.append(("Contratos — resumo", resumo))
+            secoes.append(("Contratos — por órgão", list(contratos.get("por_orgao") or [])))
+            secoes.append(("Contratos — mais recentes", list(contratos.get("mais_recentes") or [])))
+            if contratos.get("pode_haver_mais"):
+                motivos.append(f"foram lidos {contratos.get('lidos')} contratos e pode haver mais")
+        recursos = res.get("recursos_recebidos") or {}
+        if "erro" in recursos:
+            secoes.append(("Recursos recebidos", [{"erro": recursos["erro"]}]))
+            motivos.append(f"a consulta aos recursos recebidos falhou ({recursos['erro']})")
+        else:
+            secoes.append(("Recursos recebidos — resumo",
+                           _linhas_escalares(recursos, ("por_orgao_superior",))))
+            secoes.append(("Recursos recebidos — por órgão superior",
+                           list(recursos.get("por_orgao_superior") or [])))
+            if recursos.get("pode_haver_mais"):
+                motivos.append("os recursos recebidos têm mais registros do que os somados")
+        parametros = {"cnpj": res.get("cnpj"), "consultado_em": res.get("consultado_em")}
+        return "Portal da Transparência — dossiê do fornecedor", parametros, secoes, motivos
+    return None
+
 def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
     """Monta a resposta exportável (Markdown ou CSV) de uma consulta de lista.
 
@@ -141,6 +234,9 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
     resposta cortou registros — o aviso vai dentro do próprio conteúdo.
     """
     itens = res.get("itens")
+    secoes: list[tuple[str, list[Any]]] | None = None
+    titulo_combinado = parametros_combinados = None
+    motivos_combinados: list[str] = []
     if not isinstance(itens, list):
         dados = res.get("dados")
         if isinstance(dados, list):
@@ -148,10 +244,15 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
         elif isinstance(dados, dict):
             itens = [dados]
         else:
-            raise ErroPortal(
-                "Os formatos markdown e csv valem para consultas de lista. "
-                "Use formato='json' nesta consulta."
-            )
+            combinada = _secoes_combinadas(res)
+            if combinada is None:
+                raise ErroPortal(
+                    "Os formatos markdown e csv valem para consultas de lista e para "
+                    "dossie_fornecedor, verificar_sancoes e resumir_consulta. "
+                    "Use formato='json' nesta consulta."
+                )
+            titulo_combinado, parametros_combinados, secoes, motivos_combinados = combinada
+            itens = [item for _, parte in secoes for item in parte]
     fonte = res.get("fonte")
     endpoint = res.get("endpoint")
     titulo = "Portal da Transparência — relatório da consulta"
@@ -163,8 +264,10 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
     parametros = res.get("parametros")
     if not parametros and fonte and fonte.get("consultas"):
         parametros = fonte["consultas"][0].get("parametros")
-    motivos: list[str] = []
-    if res.get("proxima_pagina"):
+    motivos: list[str] = list(motivos_combinados)
+    if fonte and fonte.get("falhas") and not motivos_combinados:
+        motivos.append(f"consultas que falharam: {fonte['falhas']}")
+    if res.get("proxima_pagina") and secoes is None:
         motivos.append(
             f"pode haver mais registros: a consulta tem próxima página ({res['proxima_pagina']}) "
             "e a exportação traz só as páginas lidas"
@@ -184,6 +287,16 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
         aviso = ". ".join(p[:1].upper() + p[1:] for p in partes)
         if aviso:
             aviso += "."
+        if secoes is not None:
+            cortadas: list[tuple[str, list[Any]]] = []
+            restantes = quantos
+            for nome, parte in secoes:
+                cortadas.append((nome, parte[:restantes]))
+                restantes -= min(restantes, len(parte))
+            if formato == "csv":
+                return exportacao.para_csv_secoes(cortadas, fonte, aviso or None), aviso
+            return exportacao.para_markdown_secoes(
+                titulo_combinado, parametros_combinados, cortadas, fonte, aviso or None), aviso
         if formato == "csv":
             return exportacao.para_csv(itens[:quantos], fonte, aviso or None), aviso
         totais = res.get("totais") if quantos == len(itens) else None
@@ -438,11 +551,12 @@ async def listar_sancoes(
 @ferramenta
 async def verificar_sancoes(
     cpf_cnpj: Annotated[str, Field(description="CPF ou CNPJ a verificar.")],
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Verifica de uma vez se um CPF ou CNPJ exato aparece nos cadastros de sanções: CEIS e CNEP
     sempre, mais CEPIM e acordos de leniência (CNPJ) ou CEAF (CPF), até 3 páginas de cada um,
-    sinalizando se pode haver mais. Use para checagem rápida de um documento. Não busca por nome e
-    pode trazer sanções já encerradas: confira os itens. Ex.: "Este CNPJ tem alguma sanção?"
+    sinalizando se pode haver mais. Aceita markdown/csv. Use para checagem rápida de um documento.
+    Não busca por nome e pode trazer sanções já encerradas. Ex.: "Este CNPJ tem alguma sanção?"
     """
     return await _consultar_sancoes(fmt.documento(cpf_cnpj, "cpf_cnpj"))
 
@@ -844,10 +958,11 @@ async def beneficios_por_municipio(
     mes_ano: Annotated[str, Field(description="Mês de referência (AAAAMM, AAAA-MM ou MM/AAAA).")],
     codigo_ibge: Annotated[str, Field(description="Código IBGE do município, 7 dígitos (ex.: Brasília-DF 5300108).")],
     pagina: Pagina = 1,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Mostra os totais de um programa social num município e mês (valor e quantidade de
-    beneficiários); programa, mês e código IBGE de 7 dígitos são obrigatórios e o programa atual é
-    novo-bolsa-familia. Use para o tamanho de um programa numa cidade. Não lista beneficiários nem
+    beneficiários); programa, mês e código IBGE são obrigatórios e o programa atual é
+    novo-bolsa-familia. Aceita markdown/csv. Use para o tamanho de um programa numa cidade. Não lista beneficiários nem
     soma programas ou meses: uma chamada por programa e mês. Ex.: "Novo Bolsa Família em Vitória-ES
     em 10/2026?"
     """
@@ -974,11 +1089,12 @@ async def resumir_consulta(
     parametros: Annotated[dict[str, Any] | None, Field(description="Parâmetros da API, com os nomes e formatos dela.")] = None,
     paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas buscar antes de somar (1 a 20).")] = 5,
     limite: Annotated[int, Field(ge=1, le=200, description="Máximo de grupos na resposta.")] = 30,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Busca várias páginas de uma consulta de lista (paginas até 20, padrão 5) e devolve somas dos
     campos de valor e contagens agrupadas por um campo, inclusive aninhado (fornecedor.nome);
-    parametros usa os nomes e formatos da API. Use para rankings e totais por grupo. As somas cobrem
-    só os registros lidos; não aceita markdown/csv. Ex.: "Maiores fornecedores do órgão X em 2026?"
+    parametros usa os nomes e formatos da API. Aceita markdown/csv. Use para rankings e totais por
+    grupo. As somas cobrem só os registros lidos. Ex.: "Maiores fornecedores do órgão X em 2026?"
     """
     params = dict(parametros or {})
     params.setdefault("pagina", 1)
@@ -1034,12 +1150,12 @@ async def dossie_fornecedor(
     cnpj: Annotated[str, Field(description="CNPJ da empresa, com ou sem pontuação.")],
     ano: Annotated[int | None, Field(ge=2010, le=2100, description="Ano dos recursos recebidos. Padrão: ano atual.")] = None,
     paginas_contratos: Annotated[int, Field(ge=1, le=20, description="Quantas páginas de contratos ler (1 a 20).")] = 5,
+    formato: Formato = "json",
 ) -> dict[str, Any]:
     """Junta numa resposta o que o Portal tem sobre uma empresa pelo CNPJ: cadastro, sanções, contratos
     (vigentes, totais, por órgão, mais recentes) e recursos recebidos no ano, com alertas; se uma
-    parte falhar, as outras vêm. Use para a visão completa de um fornecedor. Não detalha cada
-    contrato, não aceita markdown/csv e valor de contrato não é valor pago. Ex.: "Dossiê desta
-    empresa?"
+    parte falhar, as outras vêm. Aceita markdown/csv. Use para a visão completa de um fornecedor.
+    Não detalha cada contrato e valor de contrato não é valor pago. Ex.: "Dossiê desta empresa?"
     """
     doc = fmt.so_digitos(cnpj)
     if not doc or len(doc) != 14:
