@@ -40,6 +40,14 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   (`Authorization: Bearer`) ou caminho secreto, salvo dispensa explícita de quem opera. Token e
   caminho secreto são compartilhados por quem os conhece — não são contas por usuário nem OAuth.
 
+## ⭐ Se você baixar ou usar, deixe uma estrela
+
+Se este projeto for útil para você, **dê uma estrela no repositório no GitHub**:
+<https://github.com/gersonfreire/mcp-portal-transparencia>
+
+É rápido, não custa nada e ajuda outras pessoas a encontrar o projeto — e quem mantém a saber
+que ele está sendo usado.
+
 ## Estado do projeto e validação
 
 A versão atual é a **0.8.0**, de 23/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
