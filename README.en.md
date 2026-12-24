@@ -36,7 +36,7 @@ If this project is useful to you, **please give the GitHub repository a star**:
 It takes a second, costs nothing, and helps other people find the project — and lets the
 maintainer know it is being used.
 
-Version 0.11.0 (2026-12-24). Young, fast-moving project: there is no published continuous-use
+Version 0.12.0 (2026-12-24). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 
