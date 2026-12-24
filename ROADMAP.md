@@ -16,33 +16,21 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 17. Exportação nas ferramentas combinadas (issue #46) | Recurso | 4 | 3 |
-| 2 | 15. Endurecimento da cadeia de publicação (issue #25) | Confiança | 3 | 2 |
-| 3 | 10. Imagem Docker pronta (issue #54) | Adoção | 3 | 2 |
-| 4 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
-| 5 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
-| 6 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
-| 7 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
+| 1 | 15. Endurecimento da cadeia de publicação (issue #25) | Confiança | 3 | 2 |
+| 2 | 10. Imagem Docker pronta (issue #54) | Adoção | 3 | 2 |
+| 3 | 7. Cache de respostas (issue #51) | Desempenho | 3 | 3 |
+| 4 | 8. Panorama do município (issue #52) | Recurso | 4 | 4 |
+| 5 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
+| 6 | 12. Comparação entre períodos (issue #22) | Recurso | 4 | 5 |
 
-Em resumo: primeiro a exportação nas ferramentas combinadas, maior valor por esforço; depois as
-frentes rápidas de confiança e adoção (cadeia de publicação e imagem Docker); no meio, cache e
-panorama do município; por último, o que depende de teste manual em cada cliente e a comparação
-entre períodos, o item maior da lista.
+Em resumo: primeiro as frentes rápidas de confiança e adoção (cadeia de publicação e imagem
+Docker); no meio, cache e panorama do município; por último, o que depende de teste manual em
+cada cliente e a comparação entre períodos, o item maior da lista.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
-
-### 17. Exportação nas ferramentas combinadas (issue #46)
-
-**Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso
-
-Estender o parâmetro `formato` da exportação em Markdown e CSV (issue #23) a
-`dossie_fornecedor`, `verificar_sancoes` e `resumir_consulta`, avaliando também
-`beneficios_por_municipio`, com fonte, parâmetros e falhas parciais dentro do relatório. Pronto
-quando o dossiê exportado cola direto num documento com a fonte junto e a chave nunca aparece no
-conteúdo.
 
 ### 15. Endurecimento da cadeia de publicação (issue #25)
 
@@ -120,6 +108,16 @@ parcial. Pronto quando os totais conferem com as consultas individuais e o núme
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 17. Exportação nas ferramentas combinadas (issue #46)
+
+**Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+Estender o parâmetro `formato` da exportação em Markdown e CSV (issue #23) a
+`dossie_fornecedor`, `verificar_sancoes` e `resumir_consulta`, avaliando também
+`beneficios_por_municipio`, com fonte, parâmetros e falhas parciais dentro do relatório. Pronto
+quando o dossiê exportado cola direto num documento com a fonte junto e a chave nunca aparece no
+conteúdo.
 
 ### 9. Achar o código IBGE pelo nome do município (issue #53)
 
@@ -321,6 +319,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.9.0 | Exportação em Markdown e CSV nas ferramentas combinadas (dossiê, sanções e resumo) |
 | 0.8.0 | Código IBGE pelo nome do município (`buscar_municipio`), com a lista do IBGE no pacote |
 | 0.7.1 | Descrições das ferramentas mais ricas: quando usar, quando não usar e exemplo |
 | 0.7.0 | Exportação de relatório em Markdown e CSV, com a fonte junto |
