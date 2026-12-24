@@ -24,6 +24,14 @@ benefits, agencies, and records of individuals and companies.
   mode, each user can optionally enter their own key on a server page, outside the conversation,
   kept only in memory for the session.
 
+## ⭐ If you download or use it, please star the repository
+
+If this project is useful to you, **please give the GitHub repository a star**:
+<https://github.com/gersonfreire/mcp-portal-transparencia>
+
+It takes a second, costs nothing, and helps other people find the project — and lets the
+maintainer know it is being used.
+
 Version 0.8.0 (2026-12-23). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
