@@ -56,6 +56,13 @@ Se este projeto for útil para você, **dê uma estrela no repositório no GitHu
 É rápido, não custa nada e ajuda outras pessoas a encontrar o projeto — e quem mantém a saber
 que ele está sendo usado.
 
+Para quem usa pelo conector e nunca passa por aqui, o servidor inclui esse pedido uma única vez
+por sessão — na quinta resposta com sucesso, num campo separado (`apoio_ao_projeto`), fora dos
+dados e do bloco `fonte`, e nunca dentro de uma exportação em Markdown ou CSV. A exibição à
+pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado nos clientes reais
+(issue #47). Quem opera o servidor ou não quer o aviso desliga com
+`PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA=0`.
+
 ## Estado do projeto e validação
 
 A versão atual é a **0.13.0**, de 24/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
@@ -547,6 +554,7 @@ Nunca cole a chave na conversa: o link é o único lugar para ela. Se o link ven
 | `PORTAL_TRANSPARENCIA_MAX_PAGINAS` | `20` | Teto do parâmetro `paginas` |
 | `PORTAL_TRANSPARENCIA_VALORES_NUMERICOS` | `1` | `0` mantém os valores em reais como texto, como a API envia |
 | `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` | — | Tempo de guarda do cache de respostas, em segundos, para todas as consultas; `0` desliga. Sem a variável, vale a tabela por tipo de dado (órgãos 24 h; restritas, sanções, servidores e documento de pessoa 2 min; demais 10 min) |
+| `PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA` | `1` | `0` desliga o pedido de estrela no GitHub que aparece uma vez por sessão, na quinta resposta com sucesso, fora dos dados e do bloco `fonte` |
 
 Veja `.env.example`.
 
