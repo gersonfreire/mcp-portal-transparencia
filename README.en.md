@@ -89,11 +89,12 @@ version by replacing `latest` with the release version. For local stdio instead,
 
 ## 3. Client configuration
 
-Tested by the project: **Claude Desktop** and **Claude Code**. The VS Code, Cursor, and Codex
-snippets below follow each client's official documentation but have **not been tested yet** —
-reports are welcome in the issues. In all snippets, `uvx` must be on the PATH the client sees,
-and the key is read from your environment where the client supports it, so it never lands in a
-file you might commit.
+Tested by the project: **Claude Desktop**, **Claude Code**, and **Codex** (codex-cli
+0.164.0-alpha.9, tested on 2026-12-24; see the Codex section for the exact scope). The VS Code
+and Cursor snippets below follow each client's official documentation but have **not been
+tested yet** — reports are welcome in the issues. In all snippets, `uvx` must be on the PATH
+the client sees, and the key is read from your environment where the client supports it, so it
+never lands in a file you might commit.
 
 ### Claude Desktop (stdio, tested)
 
@@ -154,7 +155,14 @@ In `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
 }
 ```
 
-### Codex (stdio, not tested yet)
+### Codex (stdio, tested)
+
+Tested on 2026-12-24 with codex-cli 0.164.0-alpha.9 and the `config.toml` configuration below,
+exactly as published: Codex started the server (version 0.13.0, via `uvx`), listed all 32
+tools, and answered the local `buscar_municipio` query (Vitória/ES → IBGE code 3205309),
+which needs no key; a query that needs a key (`listar_orgaos`) returned the clear
+key-not-configured error. The test used Codex's own MCP client, with no real key and no
+authenticated model session — a full conversation with the model has not been verified yet.
 
 ```bash
 codex mcp add portal-transparencia --env PORTAL_TRANSPARENCIA_API_KEY=your-key -- uvx mcp-portal-transparencia

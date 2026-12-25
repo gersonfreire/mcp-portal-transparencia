@@ -340,24 +340,26 @@ claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave --
 
 Clientes efetivamente testados pelo projeto:
 
-| Cliente | Transporte | Chave por usuário (link seguro) | Limitações conhecidas |
-|---|---|---|---|
-| Claude Desktop | stdio | Não se aplica (chave no ambiente) | — |
-| Claude Code | stdio | Não se aplica (chave no ambiente) | — |
-| Claude (conector personalizado) | HTTP `streamable-http` | Sim, com `MCP_CHAVE_POR_USUARIO=1` | Depende de o cliente abrir o link de configuração fora da conversa |
+| Cliente | Transporte | Versão e data do teste | Chave por usuário (link seguro) | Limitações conhecidas |
+|---|---|---|---|---|
+| Claude Desktop | stdio | a registrar | Não se aplica (chave no ambiente) | — |
+| Claude Code | stdio | a registrar | Não se aplica (chave no ambiente) | — |
+| Claude (conector personalizado) | HTTP `streamable-http` | a registrar | Sim, com `MCP_CHAVE_POR_USUARIO=1` | Depende de o cliente abrir o link de configuração fora da conversa |
+| Codex | stdio | codex-cli 0.164.0-alpha.9, 24/12/2026 | Não se aplica (chave no ambiente) | Teste sem chave e sem sessão autenticada do modelo (ver abaixo) |
 
-A versão de cada cliente e a data do teste ainda não estão registradas nesta tabela —
-pendência a preencher no próximo teste de cada cliente, sem estimar de memória.
+A versão e a data do teste dos clientes Claude ainda não estão registradas nesta tabela —
+pendência a preencher no próximo teste de cada um, sem estimar de memória.
 
-VS Code, Cursor e Codex têm configuração pronta abaixo, seguindo a documentação oficial
-de cada um, mas ainda **não foram testados** e por isso não entram na tabela. Se você
-usar um deles, conte o resultado nas issues: é assim que um cliente entra na tabela.
+VS Code e Cursor têm configuração pronta abaixo, seguindo a documentação oficial de cada
+um, mas ainda **não foram testados** e por isso não entram na tabela. Se você usar um
+deles, conte o resultado nas issues: é assim que um cliente entra na tabela.
 
 ### Outros clientes (VS Code, Cursor e Codex)
 
-As configurações abaixo seguem a documentação oficial de cada cliente, mas ainda **não
-foram testadas** — se usar, conte o resultado nas issues. Em todas, o `uvx` precisa estar no PATH que o cliente enxerga, e a chave é
-lida do ambiente onde o cliente permite, para não parar em arquivo que possa ser versionado.
+Em todas as configurações abaixo, o `uvx` precisa estar no PATH que o cliente enxerga, e a
+chave é lida do ambiente onde o cliente permite, para não parar em arquivo que possa ser
+versionado. As do VS Code e do Cursor seguem a documentação oficial de cada cliente, mas
+ainda **não foram testadas** — se usar, conte o resultado nas issues.
 
 **VS Code (stdio, não testado).** O VS Code atual lê o formato portátil `mcpServers` de
 `~/.copilot/mcp-config.json` (todos os espaços de trabalho) ou de `.mcp.json` na raiz do projeto
@@ -394,7 +396,13 @@ chave `"servers"` em vez de `"mcpServers"`; esse formato está depreciado no VS 
 }
 ```
 
-**Codex (stdio, não testado).**
+**Codex (stdio, testado).** Testado em 24/12/2026 com o codex-cli 0.164.0-alpha.9 e a
+configuração `config.toml` abaixo, exatamente como publicada: o Codex subiu o servidor
+(versão 0.13.0, via `uvx`), listou as 32 ferramentas e respondeu à consulta local
+`buscar_municipio` (Vitória/ES → código IBGE 3205309), que não exige chave; uma consulta
+que exige chave (`listar_orgaos`) respondeu o erro claro de chave não configurada. O teste
+foi feito pelo cliente MCP do próprio Codex, sem chave real e sem sessão autenticada do
+modelo — uma conversa completa com o modelo ainda não foi verificada.
 
 ```bash
 codex mcp add portal-transparencia --env PORTAL_TRANSPARENCIA_API_KEY=sua-chave -- uvx mcp-portal-transparencia
