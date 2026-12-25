@@ -5,6 +5,18 @@ Todas as mudanças relevantes deste projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Alterado
+
+- Compatibilidade: Codex testado de verdade em 24/12/2026 (codex-cli 0.164.0-alpha.9),
+  seguindo exatamente a configuração `config.toml` publicada no README — o Codex subiu o
+  servidor 0.13.0 via `uvx`, listou as 32 ferramentas, respondeu à consulta local
+  `buscar_municipio` sem chave e devolveu o erro claro de chave não configurada numa
+  consulta que exige chave. O teste foi pelo cliente MCP do próprio Codex, sem chave real e
+  sem sessão autenticada do modelo. VS Code e Cursor seguem marcados como não testados, e a
+  versão/data dos clientes Claude continua a registrar (issue #47).
+
 ## [0.14.0] - 2026-12-24
 
 ### Adicionado
