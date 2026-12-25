@@ -19,13 +19,12 @@ nas issues continuarem valendo.
 | 1 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
 | 2 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
 | 3 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
-| 4 | 21. Pedido de estrela na resposta do conector | Adoção | 2 | 2 |
-| 5 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
+| 4 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
 
 Em resumo: primeiro a imagem também no Docker Hub, frente rápida de adoção que depende da
-conta e do token no registro; em seguida o teste manual em cada cliente e duas frentes
-rápidas, doações pelo Patreon e o pedido de estrela na resposta do conector; por último, os
-recursos gratuitos e pagos com OAuth, que dependem de um serviço hospedado.
+conta e do token no registro; em seguida o teste manual em cada cliente e as doações pelo
+Patreon; por último, os recursos gratuitos e pagos com OAuth, que dependem de um serviço
+hospedado.
 
 ## Itens abertos, em ordem de prioridade
 
@@ -73,24 +72,6 @@ apoiar a manutenção com um valor mensal, sem que nenhuma funcionalidade depend
 - Pronto quando: o botão Sponsor aparece no repositório, leva à página do Patreon e os
   READMEs trazem o mesmo link.
 
-### 21. Pedido de estrela na resposta do conector
-
-**Valor para o usuário:** 2/5 · **Complexidade:** 2/5 · **Tipo:** adoção
-
-Incluir, se possível, um aviso curto com o link do repositório pedindo uma estrela no
-GitHub em respostas do servidor MCP, para quem usa o conector saber onde apoiar o projeto.
-
-- Frequência baixa: nunca em toda resposta (por exemplo, só na primeira resposta da sessão
-  ou de tempos em tempos), para não virar ruído.
-- O aviso não pode poluir o dado retornado nem se misturar ao bloco `fonte`, que é a
-  trilha de auditoria da consulta.
-- Possibilidade de desligar por variável de ambiente, para quem opera o servidor ou usa o
-  modo local não ser incomodado.
-- Verificar antes se os clientes exibem esse tipo de aviso ao usuário; se o aviso só
-  chegar ao modelo e não à pessoa, o item perde o sentido e deve ser repensado.
-- Pronto quando: o aviso aparece com a frequência definida, some com a variável de
-  desligar e os testes provam que dado e bloco `fonte` ficam intactos.
-
 ### 20. Recursos gratuitos e pagos com autenticação OAuth
 
 **Valor para o usuário:** 3/5 · **Complexidade:** 5/5 · **Tipo:** sustentação
@@ -118,6 +99,24 @@ outras pessoas, e é esse serviço que o item pressupõe.
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 21. Pedido de estrela na resposta do conector
+
+**Valor para o usuário:** 2/5 · **Complexidade:** 2/5 · **Tipo:** adoção
+
+Incluir, se possível, um aviso curto com o link do repositório pedindo uma estrela no
+GitHub em respostas do servidor MCP, para quem usa o conector saber onde apoiar o projeto.
+
+- Frequência baixa: nunca em toda resposta (por exemplo, só na primeira resposta da sessão
+  ou de tempos em tempos), para não virar ruído.
+- O aviso não pode poluir o dado retornado nem se misturar ao bloco `fonte`, que é a
+  trilha de auditoria da consulta.
+- Possibilidade de desligar por variável de ambiente, para quem opera o servidor ou usa o
+  modo local não ser incomodado.
+- Verificar antes se os clientes exibem esse tipo de aviso ao usuário; se o aviso só
+  chegar ao modelo e não à pessoa, o item perde o sentido e deve ser repensado.
+- Pronto quando: o aviso aparece com a frequência definida, some com a variável de
+  desligar e os testes provam que dado e bloco `fonte` ficam intactos.
 
 ### 12. Comparação entre períodos (issue #22)
 
@@ -393,6 +392,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.14.0 | Pedido de estrela no GitHub na resposta do conector, uma vez por sessão e desligável |
 | 0.13.0 | Comparação entre períodos (`comparar_gastos_orgao` e `comparar_periodos_municipio`) e seção "Projetos irmãos" citando o preco-na-bomba-mcp |
 | 0.12.0 | Panorama do município (`panorama_municipio`): transferências, benefícios em totais e maiores favorecidos |
 | 0.11.0 | Cache de respostas de consultas repetidas, só em memória e separado por chave de API |
