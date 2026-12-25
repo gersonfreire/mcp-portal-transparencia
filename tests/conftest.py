@@ -47,9 +47,11 @@ def cliente(gravador):
                       limitador=LimitadorRequisicoes(fator=1.0, dormir=_sem_espera), dormir=_sem_espera)
     server.definir_cliente(c)
     server._listas_de_orgaos.clear()
+    server._respostas_por_sessao.clear()
     yield c
     server.definir_cliente(None)
     server._listas_de_orgaos.clear()
+    server._respostas_por_sessao.clear()
 
 
 def rodar(coro):

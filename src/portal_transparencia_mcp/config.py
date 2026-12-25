@@ -33,6 +33,13 @@ def _int(nome: str, padrao: int) -> int:
         return padrao
 
 
+def _ligado(nome: str, padrao: bool = True) -> bool:
+    bruto = os.environ.get(nome)
+    if bruto is None:
+        return padrao
+    return bruto.strip().lower() not in ("0", "false", "nao", "não", "no", "off")
+
+
 @dataclass(frozen=True)
 class Config:
     chave: str | None
@@ -47,6 +54,9 @@ class Config:
     # Tempo de guarda do cache de respostas, em segundos. None = variável não definida,
     # vale a tabela de classes de cache.py; 0 desliga o cache.
     cache_segundos: int | None = None
+    # Pedido de estrela no GitHub, uma vez por sessão, fora do dado e do bloco fonte.
+    # PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA=0 desliga.
+    pedido_estrela: bool = True
 
     @classmethod
     def do_ambiente(cls) -> "Config":
@@ -63,7 +73,7 @@ class Config:
             fator_limite=min(max(_float("PORTAL_TRANSPARENCIA_FATOR_LIMITE", 0.9), 0.1), 1.0),
             max_caracteres=max(_int("PORTAL_TRANSPARENCIA_MAX_CARACTERES", 60_000), 5_000),
             max_paginas=max(_int("PORTAL_TRANSPARENCIA_MAX_PAGINAS", 20), 1),
-            valores_numericos=os.environ.get("PORTAL_TRANSPARENCIA_VALORES_NUMERICOS", "1").strip().lower()
-            not in ("0", "false", "nao", "não", "no"),
+            valores_numericos=_ligado("PORTAL_TRANSPARENCIA_VALORES_NUMERICOS"),
             cache_segundos=cache_segundos,
+            pedido_estrela=_ligado("PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA"),
         )
