@@ -16,20 +16,76 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
-| 2 | 18. Testar VS Code, Cursor e Codex de verdade (issue #47) | Validação | 3 | 3 |
-| 3 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
-| 4 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
+| 1 | 23. Emendas parlamentares: autor, destino e execução (issue #91) | Recurso | 5 | 3 |
+| 2 | 24. Dossiê da licitação ponta a ponta (issue #92) | Recurso | 4 | 3 |
+| 3 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
+| 4 | 25. Execução orçamentária: previsto × executado (issue #93) | Recurso | 4 | 4 |
+| 5 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
+| 6 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
 
-Em resumo: primeiro a imagem também no Docker Hub, frente rápida de adoção que depende da
-conta e do token no registro; em seguida o teste manual em cada cliente e as doações pelo
-Patreon; por último, os recursos gratuitos e pagos com OAuth, que dependem de um serviço
-hospedado.
+Em resumo: primeiro as emendas parlamentares com autor, destino e execução,
+a pergunta cidadã mais completa que o catálogo já permite responder; em
+seguida o dossiê da licitação ponta a ponta; depois a imagem também no
+Docker Hub, frente rápida de adoção que depende da conta e do token no
+registro; então a execução orçamentária com denominador comparável, as
+doações pelo Patreon e, por último, os recursos gratuitos e pagos com
+OAuth, que dependem de um serviço hospedado.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
+
+### 23. Emendas parlamentares: autor, destino e execução (issue #91)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+O catálogo tem oito consultas de emendas parlamentares, mas a ferramenta dedicada atual,
+`listar_emendas`, cobre só parte da pergunta mais comum: quem indicou, para onde foi, quanto
+foi empenhado, liquidado e pago e se a emenda virou convênio ou parceria. Hoje responder isso
+exige conhecer os endpoints genéricos e cruzar respostas manualmente, com risco de somar
+registros duplicados ou confundir valor indicado com valor executado. A consulta dedicada junta
+indicação, destino e execução, deixando explícito em que etapa cada valor está.
+
+- Ferramenta dedicada com filtros combináveis por ano, autor, tipo de emenda, UF/município de
+  destino e favorecido, conforme os parâmetros reais das consultas do catálogo.
+- Totais separados por etapa — indicado, empenhado, liquidado e pago — sem apresentar um como
+  se fosse o outro e sem somar a mesma emenda duas vezes quando ela aparecer em mais de uma
+  consulta relacionada.
+- Quando houver relação disponível, mostrar convênios, parcerias e documentos ligados à emenda,
+  com falha parcial declarada se uma parte falhar.
+- Ranking opcional por autor, município ou favorecido sobre os registros efetivamente lidos,
+  declarando páginas lidas e parcialidade.
+- Exportação Markdown/CSV, bloco `fonte`, roteiro pronto e exemplos nos dois READMEs.
+- Pronto quando: os totais conferem com as consultas individuais equivalentes nos mesmos
+  filtros e páginas, nenhuma resposta chama valor indicado de valor pago nem omite que a soma
+  cobre só os registros lidos quando a paginação for parcial, e falha numa consulta relacionada
+  não derruba as demais.
+
+### 24. Dossiê da licitação ponta a ponta (issue #92)
+
+**Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+As consultas de licitações permitem chegar à licitação, aos itens, aos participantes, aos
+contratos relacionados e aos empenhos, mas cada parte vem separada. Para entender uma compra
+pública — o que foi pedido, quem participou, quem venceu, por quanto e o que já foi empenhado —
+a pessoa precisa montar a sequência sozinha e pode concluir errado a partir de uma parte
+isolada. O `dossie_licitacao` junta tudo numa resposta única e auditável, sem inferir
+irregularidade a partir de sinais isolados.
+
+- Entrada por id da licitação ou por processo, resolvendo a licitação antes de buscar as partes
+  relacionadas.
+- Seções para dados da licitação, itens licitados, participantes, contratos relacionados e
+  empenhos, cada uma com total e quantidade quando aplicável.
+- Alertas descritivos e verificáveis, como participante único, contrato sem empenho localizado
+  nas páginas lidas ou diferença entre valor estimado e contratado quando os dois campos
+  existirem — sempre com o dado que sustenta o alerta e sem linguagem acusatória.
+- Falha parcial por seção, exportação Markdown/CSV por seções, bloco `fonte` com todas as
+  consultas feitas e roteiro pronto de investigação de compra.
+- Limite de requisições e de páginas documentado na resposta e nos READMEs.
+- Pronto quando: uma licitação conhecida devolve as cinco seções ou declara, por seção, por que
+  ela veio vazia ou falhou, os totais conferem com as consultas individuais nos mesmos
+  parâmetros e páginas, e nenhum alerta afirma fraude, favorecimento ou prejuízo.
 
 ### 19. Imagem Docker também no Docker Hub
 
@@ -49,14 +105,30 @@ primeiro, sem depender de conta no GitHub.
 - Pronto quando: a release publica a imagem no GHCR e no Docker Hub, e o comando de cada
   README sobe o servidor respondendo em `/health`.
 
-### 18. Testar VS Code, Cursor e Codex de verdade (issue #47)
+### 25. Execução orçamentária: previsto × executado (issue #93)
 
-**Valor para o usuário:** 3/5 · **Complexidade:** 3/5 · **Tipo:** validação
+**Valor para o usuário:** 4/5 · **Complexidade:** 4/5 · **Tipo:** recurso
 
-Testar de verdade os três clientes que hoje estão marcados como não testados, registrando versão e
-data de cada teste, e preencher a pendência de versão e data dos clientes já testados. Pronto
-quando a tabela de compatibilidade só marcar como testado o que foi efetivamente testado, com
-versão e data, e nenhuma configuração publicada prometer cliente não testado.
+`despesas_por_orgao` mostra quanto um órgão empenhou, liquidou e pagou, e
+`comparar_gastos_orgao` compara anos. Falta a pergunta seguinte: isso é muito ou pouco diante do
+orçamento previsto para aquele órgão, função, programa ou ação? Sem o denominador, valores
+absolutos enganam; com denominador errado, enganam mais. A consulta de execução orçamentária
+confronta orçamento da despesa e despesa executada no mesmo recorte, declarando quando as duas
+bases não forem comparáveis.
+
+- Ferramenta por ano e órgão, com recortes opcionais por função, subfunção, programa e ação
+  quando as consultas oficiais permitirem o mesmo recorte dos dois lados.
+- Valores de orçamento, empenhado, liquidado e pago, com percentuais de execução por etapa e
+  saldo apenas quando a comparação for válida.
+- Recusa explícita do percentual quando os recortes não coincidirem, quando o orçamento vier
+  zerado ou ausente, ou quando uma das consultas falhar ou vier parcial — mantendo os valores
+  absolutos lidos e o motivo.
+- Quebra opcional pelas maiores ações ou programas do recorte, com parcialidade declarada.
+- Exportação Markdown/CSV, bloco `fonte`, método documentado e exemplos que diferenciem
+  orçamento autorizado, empenho, liquidação e pagamento.
+- Pronto quando: percentual só aparece com numerador e denominador do mesmo ano e recorte, os
+  demais casos trazem a não comparabilidade com motivos e sem percentual inventado, e o ano
+  corrente é marcado como execução em andamento.
 
 ### 22. Doações pelo Patreon ligadas ao GitHub
 
@@ -99,6 +171,21 @@ outras pessoas, e é esse serviço que o item pressupõe.
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 18. Testar VS Code, Cursor e Codex de verdade (issue #47)
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 3/5 · **Tipo:** validação
+
+Testar de verdade os três clientes que hoje estão marcados como não testados, registrando versão e
+data de cada teste, e preencher a pendência de versão e data dos clientes já testados. Pronto
+quando a tabela de compatibilidade só marcar como testado o que foi efetivamente testado, com
+versão e data, e nenhuma configuração publicada prometer cliente não testado.
+
+*(Concluído com o fechamento da issue #47 em 25/12/2026: Codex testado de verdade, com versão
+e data registrados na tabela de compatibilidade; VS Code e Cursor seguem marcados como não
+testados, como limitação registrada, porque não sobem o servidor sem sessão logada. Versão e
+data dos clientes já testados seguem a registrar no próximo teste de cada um, sem estimar de
+memória.)*
 
 ### 21. Pedido de estrela na resposta do conector
 
