@@ -59,15 +59,13 @@ primeiro, sem depender de conta no GitHub.
 Configurar doações pelo Patreon e ligá-las ao repositório, para quem usa o conector poder
 apoiar a manutenção com um valor mensal, sem que nenhuma funcionalidade dependa disso.
 
-- Conta no Patreon e página do projeto, com os níveis de apoio definidos. *(pendente: passo
-  do mantenedor, descrito nos READMEs)*
+- ~~Conta no Patreon do mantenedor.~~ Confirmada pelo mantenedor em 26/12/2026.
 - ~~Arquivo `.github/FUNDING.yml` apontando para o Patreon, para o botão Sponsor aparecer no
-  repositório.~~ Preparado: o campo `patreon` está documentado e comentado até a página
-  existir, para nenhum link quebrado aparecer; ativar é descomentar uma linha.
-- ~~Link de doação também nos READMEs (português e inglês).~~ Feito, com a ressalva honesta
-  de que a página ainda está em preparação e o passo a passo da conta.
-- Pronto quando: o botão Sponsor aparece no repositório, leva à página do Patreon e os
-  READMEs trazem o mesmo link.
+  repositório.~~ Feito: campo `patreon: gersonfreire` ativo.
+- ~~Link de doação também nos READMEs (português e inglês).~~ Feito, com o link ativo.
+- Pronto quando: depois do commit na `main`, o botão Sponsor aparece no repositório, leva à
+  página do Patreon e os READMEs trazem o mesmo link. *(conferência pendente após a
+  publicação desta alteração)*
 
 ### 20. Recursos gratuitos e pagos com autenticação OAuth
 

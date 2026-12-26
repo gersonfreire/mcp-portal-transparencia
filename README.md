@@ -71,31 +71,12 @@ pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado no
 (issue #47). Quem opera o servidor ou não quer o aviso desliga com
 `PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA=0`.
 
-## Apoie a manutenção (Patreon, em preparação)
+## Apoie a manutenção pelo Patreon
 
-Quem quiser apoiar a manutenção com um valor mensal poderá fazê-lo pelo Patreon, no endereço
-pretendido <https://www.patreon.com/gersonfreire>. **Ressalva honesta: a conta e a página ainda
-não existem**, então esse endereço ainda não é um link de apoio ativo e o botão Sponsor ainda
-não aparece no repositório. O arquivo `.github/FUNDING.yml` já está preparado com o campo
-`patreon` documentado e comentado; ele só é ativado depois que a página estiver publicada e
-conferida. Nenhuma funcionalidade depende de apoio: o servidor continua gratuito e completo
-para quem não apoiar, e a estrela acima segue sendo a forma imediata de ajudar.
-
-**Conta no Patreon (mantenedor).** Falta só a conta, uma única vez:
-
-1. Criar a conta no [Patreon](https://www.patreon.com/) e a página do projeto — de
-   preferência com o usuário `gersonfreire`, o mesmo do GitHub, para o endereço acima valer.
-   Se o usuário for outro, o endereço e o campo do `FUNDING.yml` acompanham o nome real.
-2. Definir os níveis de apoio mensais e o texto da página, deixando claro que o apoio é
-   voluntário e não libera nenhuma funcionalidade.
-3. Configurar a forma de recebimento na conta e conferir as taxas e regras vigentes do
-   Patreon antes de publicar a página.
-4. Publicar a página e abrir o endereço para conferir que ele leva à página certa.
-5. Descomentar a linha `patreon:` em `.github/FUNDING.yml` (só o nome de usuário, sem a URL)
-   e fazer o commit na `main`; conferir se o botão Sponsor aparece no repositório e leva à
-   página.
-6. Tirar a ressalva de "em preparação" desta seção e da equivalente no
-   [README.en.md](README.en.md), deixando o link de apoio ativo nos dois.
+Quem quiser apoiar a manutenção com um valor mensal pode fazê-lo pelo Patreon:
+<https://www.patreon.com/gersonfreire>. O apoio é voluntário e nenhuma funcionalidade depende
+dele: o servidor continua gratuito e completo para quem não apoiar, e a estrela acima segue
+sendo a forma imediata de ajudar.
 
 ## Estado do projeto e validação
 
