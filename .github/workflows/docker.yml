@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   publicar:
-    name: Construir e publicar no GHCR
+    name: Construir e publicar no GHCR e no Docker Hub
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,7 +30,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Gerar tags e rótulos
+      - name: Gerar tags e rótulos (GHCR)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
@@ -39,7 +39,7 @@ jobs:
             type=semver,pattern={{version}}
             type=raw,value=latest
 
-      - name: Construir e publicar (amd64 e arm64)
+      - name: Construir e publicar no GHCR (amd64 e arm64)
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
@@ -47,5 +47,51 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # O Docker Hub entra quando os segredos DOCKERHUB_USERNAME e
+      # DOCKERHUB_TOKEN existirem no repositório (conta e token de acesso
+      # criados pelo mantenedor; passo a passo no README). Sem eles, este
+      # trecho é pulado com aviso e a publicação no GHCR segue normal.
+      - name: Conferir segredos do Docker Hub
+        id: dockerhub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "configurado=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configurado=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Segredos DOCKERHUB_USERNAME/DOCKERHUB_TOKEN ausentes; imagem publicada só no GHCR nesta release."
+          fi
+
+      - name: Entrar no Docker Hub
+        if: steps.dockerhub.outputs.configurado == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Gerar tags e rótulos (Docker Hub)
+        if: steps.dockerhub.outputs.configurado == 'true'
+        id: meta-dockerhub
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/mcp-portal-transparencia
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+
+      - name: Publicar no Docker Hub (amd64 e arm64)
+        if: steps.dockerhub.outputs.configurado == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-dockerhub.outputs.tags }}
+          labels: ${{ steps.meta-dockerhub.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
