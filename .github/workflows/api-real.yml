@@ -40,7 +40,7 @@ jobs:
           python-version: "3.12"
       - name: Instalar
         if: steps.chave.outputs.tem == 'sim'
-        run: pip install -e ".[dev]"
+        run: pip install --require-hashes -r requirements-dev.txt
       - name: Testar contra a API real
         id: testes
         if: steps.chave.outputs.tem == 'sim'

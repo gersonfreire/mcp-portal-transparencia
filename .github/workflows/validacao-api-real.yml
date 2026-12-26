@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar
-        run: pip install -e ".[dev]"
+        run: pip install --require-hashes -r requirements-dev.txt
       - name: Validar contra a API real
         run: >-
           python scripts/validar_api_real.py
