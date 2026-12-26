@@ -7,6 +7,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `dossie_licitacao` (issue #92): uma licitação pelo id ou pelo número do processo
+  numa resposta só, com dados da licitação, itens licitados, participantes, contratos
+  relacionados e empenhos, cada seção com registros, páginas lidas e totais dos registros
+  lidos. Falha, seção vazia ou mais páginas por ler vêm declarados por seção, sem derrubar as
+  outras. Alertas descritivos e verificáveis — participante único, contrato sem empenho
+  localizado nas páginas lidas e diferença entre valor estimado e contratado quando os dois
+  campos existem — sempre com o dado que os motivou e sem conclusão sobre a compra. O número
+  máximo de requisições é limitado e documentado (3 × `paginas` + 2). Aceita
+  `formato="markdown"` ou `"csv"`, com uma seção por parte. Novo roteiro pronto "Investigar
+  licitação". O servidor passa a 34 ferramentas (31 dedicadas e 3 genéricas) e 6 roteiros.
+
 ## [0.15.0] - 2026-12-25
 
 ### Adicionado

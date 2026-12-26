@@ -13,7 +13,7 @@ def _texto(nome, **args):
 def test_roteiros_aparecem_no_menu():
     prompts = {p.name: p for p in rodar(server.mcp.list_prompts())}
     assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio",
-                   "comparar_periodos", "emendas_parlamentares"}
+                   "comparar_periodos", "emendas_parlamentares", "investigar_licitacao"}
     assert prompts["investigar_fornecedor"].title == "Investigar fornecedor"
     obrigatorios = {a.name for a in prompts["investigar_fornecedor"].arguments if a.required}
     assert obrigatorios == {"cnpj"}
@@ -53,6 +53,14 @@ def test_comparar_periodos_roteiro():
 def test_roteiros_recusam_dados_invalidos(nome, args):
     with pytest.raises(Exception):
         _texto(nome, **args)
+
+
+def test_investigar_licitacao_roteiro():
+    texto = _texto("investigar_licitacao", licitacao="67890")
+    assert "dossie_licitacao" in texto and "id=67890" in texto
+    assert "Valor de contrato não é valor pago" in texto
+    texto = _texto("investigar_licitacao", licitacao="25000.123456/2023-11")
+    assert 'processo="25000123456202311"' in texto
 
 
 def test_emendas_parlamentares_roteiro():
