@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.16.0] - 2026-12-25
+
 ### Adicionado
 
 - Ferramenta `dossie_licitacao` (issue #92): uma licitação pelo id ou pelo número do processo
@@ -355,7 +357,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.15.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.12.0...v0.13.0

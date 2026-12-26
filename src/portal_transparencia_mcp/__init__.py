@@ -1,3 +1,3 @@
 """Servidor MCP para a API de Dados do Portal da Transparência do Governo Federal."""
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"
