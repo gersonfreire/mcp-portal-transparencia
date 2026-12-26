@@ -58,7 +58,7 @@ Whether it reaches the person depends on the client passing it along, which has 
 verified in real clients (issue #47). Operators who do not want it can turn it off with
 `PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA=0`.
 
-Version 0.16.0 (2026-12-25). Young, fast-moving project: there is no published continuous-use
+Version 0.17.0 (2026-12-26). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 
