@@ -7,6 +7,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Publicação da imagem Docker também no Docker Hub (item 19 do roadmap): a rotina
+  `docker.yml` passa a publicar a mesma imagem, com as mesmas tags (versão e `latest`) e
+  arquiteturas (amd64 e arm64), no GHCR e no Docker Hub, entrando neste último com os segredos
+  `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` do repositório. Sem os segredos, o passo do Docker
+  Hub é pulado com aviso no log e a publicação no GHCR segue normal. Os READMEs trazem os dois
+  endereços da imagem e o passo a passo da conta e do token para o mantenedor.
+
 ## [0.17.0] - 2026-12-26
 
 ### Adicionado

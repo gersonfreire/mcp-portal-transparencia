@@ -84,7 +84,11 @@ Or with pip: `pip install mcp-portal-transparencia` (preferably in a virtual env
 
 A ready image is published on every release to the GitHub Container Registry
 (`ghcr.io/gersonfreire/mcp-portal-transparencia`, amd64 and arm64), so no Python install is
-needed. It runs in HTTP mode by default:
+needed. The same image, with the same tags (version and `latest`) and architectures, is also
+published to Docker Hub (`docker.io/gersonfreire/mcp-portal-transparencia`) once the secrets
+described under "Publishing to Docker Hub (maintainer)" below are configured; until then, a
+release publishes to GHCR only and the workflow logs a warning. It runs in HTTP mode by
+default:
 
 ```bash
 docker run -d -p 8000:8000 \
@@ -98,6 +102,21 @@ required: without one of them the server refuses to start when listening beyond 
 version by replacing `latest` with the release version. For local stdio instead, run with
 `-i -e MCP_TRANSPORT=stdio` and no `-p`. Deployment details and security notes are in the
 [full documentation](README.md#3-deploy-http) (Portuguese).
+
+**Publishing to Docker Hub (maintainer).** The `.github/workflows/docker.yml` workflow already
+publishes to both registries; only the account and the token are missing, once:
+
+1. Create the [Docker Hub](https://hub.docker.com/) account — preferably with the username
+   `gersonfreire`, the same as on GitHub, so the address above holds — and a public repository
+   named `mcp-portal-transparencia`.
+2. On Docker Hub, under *Account settings → Personal access tokens*, create an access token
+   with *Read & Write* permission. Copy it right away: it is shown only once.
+3. On GitHub, under *Settings → Secrets and variables → Actions* in this repository, create the
+   `DOCKERHUB_USERNAME` secret (the Docker Hub username) and the `DOCKERHUB_TOKEN` secret (the
+   token from the previous step). No credential goes into the code.
+4. On the next release, the workflow logs in to Docker Hub with those secrets and publishes the
+   image with the same tags as GHCR. Without the secrets, it skips Docker Hub with a warning in
+   the log and the GHCR publish proceeds as usual.
 
 ## 3. Client configuration
 

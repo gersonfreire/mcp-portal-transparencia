@@ -39,12 +39,16 @@ issue #54). Publicar também no Docker Hub, o registro público padrão de image
 gratuito para imagens públicas, facilita encontrar e baixar a imagem para quem procura por lá
 primeiro, sem depender de conta no GitHub.
 
-- Conta no Docker Hub e repositório público da imagem.
-- Token de acesso do Docker Hub guardado como segredo do repositório no GitHub, sem credencial
-  no código.
-- Ajuste da rotina `docker.yml` para publicar a mesma imagem, com as mesmas tags (versão e
-  `latest`) e arquiteturas (amd64 e arm64), nos dois registros.
-- READMEs atualizados com os dois endereços da imagem.
+- Conta no Docker Hub e repositório público da imagem. *(pendente: passo do mantenedor,
+  descrito nos READMEs)*
+- Token de acesso do Docker Hub guardado como segredo do repositório no GitHub
+  (`DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`), sem credencial no código. *(pendente, junto com a
+  conta)*
+- ~~Ajuste da rotina `docker.yml` para publicar a mesma imagem, com as mesmas tags (versão e
+  `latest`) e arquiteturas (amd64 e arm64), nos dois registros.~~ Feito: sem os segredos, o
+  passo do Docker Hub é pulado com aviso e o GHCR publica normal.
+- ~~READMEs atualizados com os dois endereços da imagem.~~ Feito, com o passo a passo da conta
+  e do token.
 - Pronto quando: a release publica a imagem no GHCR e no Docker Hub, e o comando de cada
   README sobe o servidor respondendo em `/health`.
 
