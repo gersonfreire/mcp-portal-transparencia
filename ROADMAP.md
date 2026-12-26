@@ -500,6 +500,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.17.0 | Execução orçamentária: orçamento previsto × empenhado, liquidado e pago (`execucao_orcamentaria`, item 25, issue #93) |
 | 0.16.0 | Dossiê da licitação ponta a ponta: itens, participantes, contratos e empenhos (`dossie_licitacao`, item 24, issue #92) |
 | 0.15.0 | Emendas parlamentares: autor, destino e execução por etapa (`panorama_emendas`, item 23, issue #91) |
 | 0.14.0 | Pedido de estrela no GitHub na resposta do conector, uma vez por sessão e desligável |
