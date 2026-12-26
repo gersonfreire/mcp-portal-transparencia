@@ -11,11 +11,14 @@
 
 Não abra issue pública para falhas de segurança.
 
-Use o relato privado do GitHub: na aba **Security** do repositório, clique em
-**Report a vulnerability**. Descreva o problema, como reproduzi-lo e o impacto possível.
+Use o relato privado do GitHub (vulnerability disclosure):
+<https://github.com/gersonfreire/mcp-portal-transparencia/security/advisories/new>
+— ou, na aba **Security** do repositório, clique em **Report a vulnerability**.
+Descreva o problema, como reproduzi-lo e o impacto possível.
 
-A resposta inicial deve vir em até 7 dias. Se a falha for confirmada, a correção sai em uma nova
-versão e o relato é creditado a quem o enviou, se essa pessoa quiser.
+Prazos (disclosure timeline): a resposta inicial deve vir em até 7 dias. Se a falha for
+confirmada, a correção sai em uma nova versão e o relato é creditado a quem o enviou, se essa
+pessoa quiser. Pedimos que a divulgação pública espere a correção publicada.
 
 ## Modo HTTP
 
@@ -33,6 +36,25 @@ resposta a incidentes para quem opera um servidor público estão em
 - Nunca inclua a chave em código, issues, pull requests ou logs.
 - Se a sua chave vazar, cadastre-se de novo no Portal da Transparência para obter outra e apague a
   antiga de onde ela apareceu.
+
+## Alertas do OpenSSF Scorecard
+
+A aba **Security** mostra os alertas do Scorecard. Os corrigíveis foram tratados:
+dependências das rotinas e da imagem fixadas por versão e hash
+(`requirements.txt` e `requirements-dev.txt`), imagem base fixada por digest,
+análise estática com CodeQL e fuzzing com ClusterFuzzLite nos conversores.
+
+Quatro alertas são critérios da avaliação, não falhas no código, e ficam como
+limitação declarada de um projeto de mantenedor único:
+
+- **Code-Review** e **Branch-Protection**: a `main` exige pull request e bloqueia
+  force push, mas não exige revisor aprovado — com um só mantenedor, exigir
+  revisão travaria o projeto sem acrescentar um segundo olhar de verdade.
+- **Maintained**: mede idade e ritmo de commits do repositório; só o tempo e a
+  manutenção contínua mudam esse número.
+- **CII-Best-Practices**: o projeto não está inscrito no programa de selo
+  OpenSSF Best Practices; inscrever-se é uma decisão do mantenedor, não uma
+  correção de código.
 
 ## Escopo
 
