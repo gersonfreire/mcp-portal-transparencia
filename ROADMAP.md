@@ -17,15 +17,13 @@ nas issues continuarem valendo.
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
 | 1 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
-| 2 | 25. Execução orçamentária: previsto × executado (issue #93) | Recurso | 4 | 4 |
-| 3 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
-| 4 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
+| 2 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
+| 3 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
 
 Em resumo: primeiro a imagem também no Docker Hub, frente rápida de
-adoção que depende da conta e do token no registro; depois a execução
-orçamentária com denominador comparável, as doações pelo Patreon e, por
-último, os recursos gratuitos e pagos com OAuth, que dependem de um
-serviço hospedado.
+adoção que depende da conta e do token no registro; depois as doações
+pelo Patreon e, por último, os recursos gratuitos e pagos com OAuth,
+que dependem de um serviço hospedado.
 
 ## Itens abertos, em ordem de prioridade
 
@@ -49,31 +47,6 @@ primeiro, sem depender de conta no GitHub.
 - READMEs atualizados com os dois endereços da imagem.
 - Pronto quando: a release publica a imagem no GHCR e no Docker Hub, e o comando de cada
   README sobe o servidor respondendo em `/health`.
-
-### 25. Execução orçamentária: previsto × executado (issue #93)
-
-**Valor para o usuário:** 4/5 · **Complexidade:** 4/5 · **Tipo:** recurso
-
-`despesas_por_orgao` mostra quanto um órgão empenhou, liquidou e pagou, e
-`comparar_gastos_orgao` compara anos. Falta a pergunta seguinte: isso é muito ou pouco diante do
-orçamento previsto para aquele órgão, função, programa ou ação? Sem o denominador, valores
-absolutos enganam; com denominador errado, enganam mais. A consulta de execução orçamentária
-confronta orçamento da despesa e despesa executada no mesmo recorte, declarando quando as duas
-bases não forem comparáveis.
-
-- Ferramenta por ano e órgão, com recortes opcionais por função, subfunção, programa e ação
-  quando as consultas oficiais permitirem o mesmo recorte dos dois lados.
-- Valores de orçamento, empenhado, liquidado e pago, com percentuais de execução por etapa e
-  saldo apenas quando a comparação for válida.
-- Recusa explícita do percentual quando os recortes não coincidirem, quando o orçamento vier
-  zerado ou ausente, ou quando uma das consultas falhar ou vier parcial — mantendo os valores
-  absolutos lidos e o motivo.
-- Quebra opcional pelas maiores ações ou programas do recorte, com parcialidade declarada.
-- Exportação Markdown/CSV, bloco `fonte`, método documentado e exemplos que diferenciem
-  orçamento autorizado, empenho, liquidação e pagamento.
-- Pronto quando: percentual só aparece com numerador e denominador do mesmo ano e recorte, os
-  demais casos trazem a não comparabilidade com motivos e sem percentual inventado, e o ano
-  corrente é marcado como execução em andamento.
 
 ### 22. Doações pelo Patreon ligadas ao GitHub
 
@@ -148,6 +121,42 @@ empenhos) com totais dos registros lidos, falha parcial declarada por
 seção, alertas descritivos com o dado que os motivou e limite de
 requisições documentado. Exportação Markdown/CSV por seções, roteiro
 pronto e exemplos nos dois READMEs.)*
+
+### 25. Execução orçamentária: previsto × executado (issue #93)
+
+**Valor para o usuário:** 4/5 · **Complexidade:** 4/5 · **Tipo:** recurso
+
+`despesas_por_orgao` mostra quanto um órgão empenhou, liquidou e pagou, e
+`comparar_gastos_orgao` compara anos. Falta a pergunta seguinte: isso é muito ou pouco diante do
+orçamento previsto para aquele órgão, função, programa ou ação? Sem o denominador, valores
+absolutos enganam; com denominador errado, enganam mais. A consulta de execução orçamentária
+confronta orçamento da despesa e despesa executada no mesmo recorte, declarando quando as duas
+bases não forem comparáveis.
+
+- Ferramenta por ano e órgão, com recortes opcionais por função, subfunção, programa e ação
+  quando as consultas oficiais permitirem o mesmo recorte dos dois lados.
+- Valores de orçamento, empenhado, liquidado e pago, com percentuais de execução por etapa e
+  saldo apenas quando a comparação for válida.
+- Recusa explícita do percentual quando os recortes não coincidirem, quando o orçamento vier
+  zerado ou ausente, ou quando uma das consultas falhar ou vier parcial — mantendo os valores
+  absolutos lidos e o motivo.
+- Quebra opcional pelas maiores ações ou programas do recorte, com parcialidade declarada.
+- Exportação Markdown/CSV, bloco `fonte`, método documentado e exemplos que diferenciem
+  orçamento autorizado, empenho, liquidação e pagamento.
+- Pronto quando: percentual só aparece com numerador e denominador do mesmo ano e recorte, os
+  demais casos trazem a não comparabilidade com motivos e sem percentual inventado, e o ano
+  corrente é marcado como execução em andamento.
+
+*(Entregue pela ferramenta `execucao_orcamentaria`: orçamento da despesa
+(LOA e atualizado) confrontado com empenhado, liquidado e pago, percentual
+por etapa sobre o orçamento atualizado e saldo após o empenho só quando ano
+e recorte coincidem, sem página faltante nem falha. Recorte funcional vem
+`comparavel: false`, com motivos e sem percentual — a consulta de despesas
+por funcional-programática não filtra órgão —, orçamento atualizado zero ou
+ausente também recusa o percentual mantendo os absolutos, e o ano corrente
+é marcado como execução em andamento. Maiores ações e programas dos
+registros lidos, exportação Markdown/CSV por seções e exemplos nos dois
+READMEs.)*
 
 ### 23. Emendas parlamentares: autor, destino e execução (issue #91)
 

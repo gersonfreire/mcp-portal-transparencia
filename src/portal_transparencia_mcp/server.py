@@ -56,7 +56,7 @@ Como usar:
   várias. Cite a fonte a partir dele ao apresentar um número.
 - Nas ferramentas de lista e nas combinadas (dossie_fornecedor, dossie_licitacao,
   verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
-  comparar_gastos_orgao, comparar_periodos_municipio), formato="markdown" ou "csv" devolve o resultado
+  comparar_gastos_orgao, comparar_periodos_municipio, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
   ou planilha com
   números crus (coluna "secao" nas combinadas).
@@ -331,6 +331,40 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
         motivos.extend(res.get("parcial_motivos") or [])
         return ("Portal da Transparência — emendas parlamentares",
                 res.get("parametros") or {}, secoes, motivos)
+    if "comparavel" in res and "orcamento" in res and "despesas" in res:  # execucao_orcamentaria
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        resumo = [
+            {"campo": "ano", "valor": res.get("ano")},
+            {"campo": "execucao_em_andamento", "valor": res.get("execucao_em_andamento")},
+            {"campo": "comparavel", "valor": res.get("comparavel")},
+            {"campo": "saldo_apos_empenho", "valor": res.get("saldo_apos_empenho")},
+        ]
+        resumo += [{"campo": f"percentual_{etapa}", "valor": valor}
+                   for etapa, valor in (res.get("percentuais_sobre_orcamento_atualizado")
+                                        or {}).items()]
+        resumo += [{"campo": "motivo_nao_comparavel", "valor": m}
+                   for m in res.get("motivos_nao_comparavel") or []]
+        secoes.append(("Resumo", resumo))
+        for chave, rotulo in (("orcamento", "Orçamento da despesa"),
+                              ("despesas", "Despesas por etapa")):
+            parte = res.get(chave) or {}
+            if "erro" in parte:
+                secoes.append((rotulo, [{"erro": parte["erro"]}]))
+                continue
+            linhas = _linhas_escalares(parte, ("totais", "maiores_acoes", "maiores_programas"))
+            linhas += [{"campo": k, "valor": v} for k, v in (parte.get("totais") or {}).items()]
+            secoes.append((rotulo, linhas))
+        orcamento = res.get("orcamento") or {}
+        if orcamento.get("maiores_acoes"):
+            secoes.append(("Maiores ações do orçamento lido", list(orcamento["maiores_acoes"])))
+        if orcamento.get("maiores_programas"):
+            secoes.append(("Maiores programas do orçamento lido",
+                           list(orcamento["maiores_programas"])))
+        motivos.extend(res.get("parcial_motivos") or [])
+        return ("Portal da Transparência — execução orçamentária",
+                res.get("parametros") or {}, secoes, motivos)
     if "municipio" in res and "transferencias" in res and "beneficios" in res:  # panorama_municipio
         secoes = []
         if res.get("alertas"):
@@ -394,8 +428,8 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
                 raise ErroPortal(
                     "Os formatos markdown e csv valem para consultas de lista e para "
                     "dossie_fornecedor, dossie_licitacao, verificar_sancoes, resumir_consulta, "
-                    "panorama_municipio, panorama_emendas, comparar_gastos_orgao e "
-                    "comparar_periodos_municipio. "
+                    "panorama_municipio, panorama_emendas, comparar_gastos_orgao, "
+                    "comparar_periodos_municipio e execucao_orcamentaria. "
                     "Use formato='json' nesta consulta."
                 )
             titulo_combinado, parametros_combinados, secoes, motivos_combinados = combinada
@@ -653,8 +687,8 @@ async def consultar_endpoint(
 async def consultar_pessoa_juridica(
     cnpj: Annotated[str, Field(description="CNPJ, com ou sem pontuação.")],
 ) -> dict[str, Any]:
-    """Consulta o registro de uma empresa pelo CNPJ (14 dígitos, com ou sem pontuação). Use para
-    identificar a pessoa jurídica antes de cruzar contratos ou sanções. Não traz contratos, sanções
+    """Consulta o registro de uma empresa pelo CNPJ (14 dígitos). Antes de cruzar contratos
+    ou sanções. Não traz contratos, sanções
     nem valores recebidos: use dossie_fornecedor, contratos_do_fornecedor ou verificar_sancoes. Ex.:
     "Quem é a empresa deste CNPJ?"
     """
@@ -793,8 +827,8 @@ async def contratos_do_fornecedor(
     paginas: Paginas = 1,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Lista os contratos federais de um fornecedor pelo CPF ou CNPJ, em páginas (paginas junta até
-    20). Aceita markdown/csv. Use para com quem e por quanto uma empresa contratou com a União; o
+    """Lista os contratos federais de um fornecedor pelo CPF ou CNPJ. Aceita markdown/csv.
+    Use para com quem e por quanto uma empresa contratou com a União; o
     valor é o do contrato, não o pago. Para o panorama completo, dossie_fornecedor. Ex.: "Que contratos federais esta empresa tem?"
     """
     return await _listar("/api-de-dados/contratos/cpf-cnpj", {"cpfCnpj": fmt.documento(cpf_cnpj, "cpf_cnpj")}, pagina, paginas)
@@ -1415,7 +1449,7 @@ async def panorama_emendas(
 ) -> dict[str, Any]:
     """Junta emendas por ano, autor, tipo, destino e favorecido: totais por etapa
     (empenhado, liquidado, pago e restos; a API não traz o valor indicado), ranking e
-    convênios, parcerias e documentos relacionados, com falha parcial declarada.
+    convênios e documentos relacionados, com falha parcial declarada.
     Aceita markdown/csv. Ex.: "Emendas do deputado X em 2026 para o ES: quanto foi pago?"
     """
     if uf_destino and len(uf_destino.strip()) != 2:
@@ -1902,8 +1936,8 @@ async def dossie_fornecedor(
     formato: Formato = "json",
 ) -> dict[str, Any]:
     """Junta o que o Portal tem sobre uma empresa pelo CNPJ: cadastro, sanções, contratos
-    (vigentes, totais, por órgão, recentes) e recursos recebidos no ano, com alertas; se uma parte
-    falhar, as outras vêm. Aceita markdown/csv. Não detalha cada contrato; valor de contrato não
+    (vigentes, totais, por órgão, recentes) e recursos recebidos no ano, com alertas.
+    Aceita markdown/csv. Não detalha cada contrato; valor de contrato não
     é valor pago. Ex.: "Dossiê desta empresa?"
     """
     doc = fmt.so_digitos(cnpj)
@@ -2030,9 +2064,9 @@ async def panorama_municipio(
     paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler de transferências e de recursos recebidos (1 a 20).")] = 5,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Junta o dinheiro federal de um município num mês: transferências da União, totais de
-    Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e maiores favorecidos, com alertas;
-    municipio aceita IBGE ou nome com UF. Aceita markdown/csv. Não lista beneficiários e as
+    """Dinheiro federal de um município num mês: transferências da União, totais de
+    Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e maiores favorecidos, com alertas.
+    Aceita markdown/csv. Não lista beneficiários e as
     partes podem se sobrepor: não some os totais. Ex.: "Panorama de Vitória-ES em 10/2026?"
     """
     mun = _resolver_municipio(municipio, uf)
@@ -2252,8 +2286,8 @@ async def comparar_periodos_municipio(
     paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler das transferências de cada mês (1 a 20).")] = 5,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Compara transferências da União e benefícios (Novo Bolsa Família, BPC, Pé-de-Meia, Gás do
-    Povo) de um município entre dois meses, com variação absoluta e percentual. Falha, página
+    """Compara transferências da União e benefícios sociais de um município entre dois
+    meses, com variação absoluta e percentual. Falha, página
     faltante ou mês aberto vem em alertas e omite o percentual. Aceita markdown/csv. Não lista
     beneficiários. Ex.: "Vitória-ES recebeu mais em 10/2026 ou em 10/2025?"
     """
@@ -2404,6 +2438,220 @@ async def comparar_periodos_municipio(
     }
 
 
+
+# ---------------------------------------------------------------- execução orçamentária
+
+# Campos da consulta de orçamento da despesa (OrcamentoDespesaDTO do Swagger
+# oficial): LOA é o orçamento inicial aprovado; atualizado é o autorizado após
+# créditos e remanejamentos, e é o denominador da execução. valExecutado é o
+# campo da própria consulta de orçamento e não é liquidado nem pago.
+_CAMPOS_ORCAMENTO = (
+    ("orcamento_inicial_loa", "valLoa"),
+    ("orcamento_atualizado", "valAtualizado"),
+    ("empenhado", "valEmpenhado"),
+    ("executado", "valExecutado"),
+)
+_ETAPAS_DESPESA = ("empenhado", "liquidado", "pago")
+
+
+def _numero_orcamento(valor: Any) -> float | None:
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, (int, float)):
+        return float(valor)
+    if isinstance(valor, str):
+        return valores.texto_para_numero(valor)
+    return None
+
+
+def _soma_campo(itens: list[dict[str, Any]], campo: str) -> float | None:
+    """Soma um campo dos registros lidos; None quando nenhum registro traz o campo."""
+    numeros = [n for i in itens if (n := _numero_orcamento(i.get(campo))) is not None]
+    return round(sum(numeros), 2) if numeros else None
+
+
+def _maiores_orcamento(itens: list[dict[str, Any]], campo: str,
+                       limite: int = 5) -> list[dict[str, Any]]:
+    """Maiores ações/programas do recorte pelo orçamento atualizado dos registros lidos."""
+    grupos: dict[tuple[str, str], dict[str, Any]] = {}
+    for item in itens:
+        bruto = item.get(campo)
+        if isinstance(bruto, dict):
+            codigo = str(bruto.get("codigo") or "")
+            descricao = str(bruto.get("descricao") or bruto.get("nome") or "")
+        else:
+            codigo, descricao = "", str(bruto or "")
+        g = grupos.setdefault((codigo, descricao), {
+            "codigo": codigo or None, "descricao": descricao or None, "registros": 0,
+            "orcamento_atualizado": 0.0, "empenhado": 0.0, "executado": 0.0})
+        g["registros"] += 1
+        for rotulo, campo_valor in (("orcamento_atualizado", "valAtualizado"),
+                                    ("empenhado", "valEmpenhado"),
+                                    ("executado", "valExecutado")):
+            numero = _numero_orcamento(item.get(campo_valor))
+            if numero is not None:
+                g[rotulo] += numero
+    linhas = sorted(grupos.values(), key=lambda g: g["orcamento_atualizado"], reverse=True)
+    for linha in linhas:
+        for rotulo in ("orcamento_atualizado", "empenhado", "executado"):
+            linha[rotulo] = round(linha[rotulo], 2)
+    return linhas[:limite]
+
+
+@ferramenta
+async def execucao_orcamentaria(
+    ano: Annotated[int, Field(ge=2000, le=2100, description="Ano do orçamento e da despesa.")],
+    orgao_superior: OrgaoSiafi = None,
+    orgao: Annotated[str | None, Field(description="Órgão/entidade vinculada (código SIAFI).")] = None,
+    funcao: Annotated[str | None, Field(description="Código da função orçamentária (recorte do orçamento; torna a despesa não comparável).")] = None,
+    subfuncao: Annotated[str | None, Field(description="Código da subfunção orçamentária.")] = None,
+    programa: Annotated[str | None, Field(description="Código do programa orçamentário.")] = None,
+    acao: Annotated[str | None, Field(description="Código da ação orçamentária.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler de cada consulta (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Confronta o orçamento de um órgão num ano (LOA e atualizado) com empenhado,
+    liquidado e pago: percentuais por etapa e saldo só quando ano e recorte coincidem;
+    função/programa/ação torna não comparável. Aceita markdown/csv.
+    Ex.: "O MEC executou quanto do orçamento de 2025?"
+    """
+    if not orgao_superior and not orgao:
+        raise ErroPortal("Informe orgao_superior ou orgao (código SIAFI; use buscar_orgao pelo nome).")
+    hoje = dt.datetime.now(FUSO).date()
+    c = cliente()
+    recorte_funcional = any((funcao, subfuncao, programa, acao))
+
+    async def orcamento_parte() -> dict[str, Any]:
+        r = await c.get_paginas("/api-de-dados/orcamento-despesa", {
+            "ano": ano, "codOrgaoMax": orgao_superior, "codOrgaoSIAFI": orgao,
+            "codFuncao": funcao, "codSubFuncao": subfuncao,
+            "codPrograma": programa, "codAcao": acao, "pagina": 1,
+        }, paginas)
+        itens = [i for i in valores.converter(r.get("itens") or []) if isinstance(i, dict)]
+        return {
+            "registros": len(itens),
+            "paginas_lidas": r.get("paginas_lidas"),
+            "pode_haver_mais": r.get("proxima_pagina") is not None,
+            "totais": {rotulo: _soma_campo(itens, campo) for rotulo, campo in _CAMPOS_ORCAMENTO},
+            "maiores_acoes": _maiores_orcamento(itens, "acao"),
+            "maiores_programas": _maiores_orcamento(itens, "programa"),
+        }
+
+    async def despesas_parte() -> dict[str, Any]:
+        # A consulta de despesa por órgão não filtra função/programa/ação, e a
+        # funcional não filtra órgão: com recorte funcional, a despesa lida é a
+        # do recorte em todos os órgãos e não confronta com o orçamento do órgão.
+        if recorte_funcional:
+            caminho = "/api-de-dados/despesas/por-funcional-programatica"
+            params = {"ano": ano, "funcao": funcao, "subfuncao": subfuncao,
+                      "programa": programa, "acao": acao, "pagina": 1}
+            recorte = "funcional_sem_orgao"
+        else:
+            caminho = "/api-de-dados/despesas/por-orgao"
+            params = {"ano": ano, "orgaoSuperior": orgao_superior, "orgao": orgao, "pagina": 1}
+            recorte = "orgao"
+        r = await c.get_paginas(caminho, params, paginas)
+        itens = [i for i in valores.converter(r.get("itens") or []) if isinstance(i, dict)]
+        return {
+            "recorte": recorte,
+            "registros": len(itens),
+            "paginas_lidas": r.get("paginas_lidas"),
+            "pode_haver_mais": r.get("proxima_pagina") is not None,
+            "totais": {etapa: _soma_campo(itens, etapa) for etapa in _ETAPAS_DESPESA},
+        }
+
+    orcamento, despesas = await asyncio.gather(
+        _secao(orcamento_parte()), _secao(despesas_parte()))
+
+    alertas: list[str] = []
+    motivos: list[str] = []
+    if recorte_funcional:
+        motivos.append(
+            "recorte funcional (função/subfunção/programa/ação) só existe no lado do "
+            "orçamento: a consulta de despesas por funcional-programática não filtra "
+            "órgão, então a despesa lida cobre todos os órgãos e não é comparável ao "
+            "orçamento deste órgão")
+    for rotulo, parte in (("orçamento", orcamento), ("despesas", despesas)):
+        if "erro" in parte:
+            alertas.append(f"Não foi possível consultar {rotulo}: {parte['erro']}")
+            motivos.append(f"a consulta de {rotulo} falhou ({parte['erro']})")
+            continue
+        if parte.get("pode_haver_mais"):
+            alertas.append(f"Foram lidos {parte['registros']} registros de {rotulo}; pode "
+                           "haver mais (aumente paginas). Os totais cobrem só os registros lidos.")
+            motivos.append(f"a consulta de {rotulo} tem mais páginas do que as lidas")
+        if parte.get("registros") == 0:
+            alertas.append(f"Nenhum registro de {rotulo} para o recorte em {ano}: o ano pode "
+                           "ainda não estar publicado ou o código pode estar errado.")
+            motivos.append(f"a consulta de {rotulo} voltou sem registros")
+    base = (orcamento.get("totais") or {}).get("orcamento_atualizado")
+    if "erro" not in orcamento and orcamento.get("registros"):
+        if base is None:
+            motivos.append("o orçamento atualizado não veio nos registros lidos")
+        elif base <= 0:
+            motivos.append("o orçamento atualizado dos registros lidos é zero ou negativo, "
+                           "e percentual sobre essa base não faz sentido")
+    totais_despesas = despesas.get("totais") or {}
+    if "erro" not in despesas and despesas.get("registros"):
+        ausentes = [etapa for etapa in _ETAPAS_DESPESA if totais_despesas.get(etapa) is None]
+        if ausentes:
+            motivos.append("a consulta de despesas não trouxe " + ", ".join(ausentes)
+                           + " nos registros lidos")
+    if ano > hoje.year:
+        alertas.append(f"O ano {ano} ainda não começou ou não foi publicado.")
+        motivos.append(f"o ano {ano} ainda não foi publicado")
+    execucao_em_andamento = ano == hoje.year
+    if execucao_em_andamento:
+        alertas.append(f"O ano {ano} ainda está aberto: é execução em andamento, e o "
+                       "percentual até aqui não é o resultado final do ano.")
+
+    comparavel = not motivos
+    percentuais: dict[str, float | None] = {etapa: None for etapa in _ETAPAS_DESPESA}
+    saldo = None
+    if comparavel:
+        for etapa in _ETAPAS_DESPESA:
+            percentuais[etapa] = round(totais_despesas[etapa] / base * 100, 2)
+        saldo = round(base - totais_despesas["empenhado"], 2)
+    elif motivos:
+        alertas.append("Sem percentual nem saldo: " + "; ".join(motivos) + ".")
+
+    return {
+        "parametros": {"ano": ano, "orgao_superior": orgao_superior, "orgao": orgao,
+                       "funcao": funcao, "subfuncao": subfuncao,
+                       "programa": programa, "acao": acao},
+        "consultado_em": hoje.isoformat(),
+        "ano": ano,
+        "execucao_em_andamento": execucao_em_andamento,
+        "comparavel": comparavel,
+        "motivos_nao_comparavel": motivos,
+        "alertas": alertas,
+        "parcial": not comparavel,
+        "parcial_motivos": motivos,
+        "orcamento": orcamento,
+        "despesas": despesas,
+        "percentuais_sobre_orcamento_atualizado": percentuais,
+        "saldo_apos_empenho": saldo,
+        "requisicoes": {"consultas": 2, "paginas_por_consulta": paginas, "maximo": 2 * paginas,
+                        "observacao": "Uma consulta de orçamento e uma de despesas, com até "
+                                      "paginas páginas cada; o limitador do servidor respeita "
+                                      "o limite por minuto da chave."},
+        "observacao": "Método: o denominador é o orçamento atualizado (autorizado após "
+                      "créditos e remanejamentos), não a LOA inicial, que vem ao lado para "
+                      "contexto. Empenho reserva o dinheiro, liquidação reconhece a entrega "
+                      "e pagamento é a saída do caixa: são etapas diferentes. O campo "
+                      "executado é o da consulta de orçamento e não é liquidado nem pago. "
+                      "Os percentuais usam as etapas da consulta de despesas; o empenhado "
+                      "da consulta de orçamento vem ao lado e pode diferir dela. "
+                      "Percentual e saldo só aparecem quando orçamento e despesa cobrem o "
+                      "mesmo ano e o mesmo recorte, sem página faltante nem falha; nos "
+                      "demais casos comparavel vem falso, com os motivos, e os valores "
+                      "absolutos lidos continuam na resposta. Totais são somas dos registros "
+                      "lidos, os mesmos das consultas individuais com os mesmos parâmetros "
+                      "e páginas. As maiores ações e programas são a quebra dos registros "
+                      "de orçamento lidos, parcial quando há mais páginas.",
+    }
+
+
 @ferramenta
 async def notas_fiscais(
     cnpj_emitente: Annotated[str | None, Field(description="CNPJ do emitente.")] = None,
@@ -2414,8 +2662,8 @@ async def notas_fiscais(
     formato: Formato = "json",
 ) -> dict[str, Any]:
     """Lista notas fiscais eletrônicas emitidas contra órgãos federais, por CNPJ do emitente, código
-    SIAFI do órgão e nome do produto. Aceita markdown/csv. Use para o que uma empresa faturou
-    contra a União. Não filtra por período; para contratos, contratos_do_fornecedor. Ex.: "Notas desta empresa contra órgãos federais?"
+    SIAFI do órgão e nome do produto. Aceita markdown/csv. Não filtra por período; para
+    contratos, contratos_do_fornecedor. Ex.: "Notas desta empresa contra órgãos federais?"
     """
     return await _listar("/api-de-dados/notas-fiscais", {
         "cnpjEmitente": fmt.so_digitos(cnpj_emitente), "codigoOrgao": codigo_orgao, "nomeProduto": nome_produto,
