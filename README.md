@@ -71,6 +71,32 @@ pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado no
 (issue #47). Quem opera o servidor ou não quer o aviso desliga com
 `PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA=0`.
 
+## Apoie a manutenção (Patreon, em preparação)
+
+Quem quiser apoiar a manutenção com um valor mensal poderá fazê-lo pelo Patreon, no endereço
+pretendido <https://www.patreon.com/gersonfreire>. **Ressalva honesta: a conta e a página ainda
+não existem**, então esse endereço ainda não é um link de apoio ativo e o botão Sponsor ainda
+não aparece no repositório. O arquivo `.github/FUNDING.yml` já está preparado com o campo
+`patreon` documentado e comentado; ele só é ativado depois que a página estiver publicada e
+conferida. Nenhuma funcionalidade depende de apoio: o servidor continua gratuito e completo
+para quem não apoiar, e a estrela acima segue sendo a forma imediata de ajudar.
+
+**Conta no Patreon (mantenedor).** Falta só a conta, uma única vez:
+
+1. Criar a conta no [Patreon](https://www.patreon.com/) e a página do projeto — de
+   preferência com o usuário `gersonfreire`, o mesmo do GitHub, para o endereço acima valer.
+   Se o usuário for outro, o endereço e o campo do `FUNDING.yml` acompanham o nome real.
+2. Definir os níveis de apoio mensais e o texto da página, deixando claro que o apoio é
+   voluntário e não libera nenhuma funcionalidade.
+3. Configurar a forma de recebimento na conta e conferir as taxas e regras vigentes do
+   Patreon antes de publicar a página.
+4. Publicar a página e abrir o endereço para conferir que ele leva à página certa.
+5. Descomentar a linha `patreon:` em `.github/FUNDING.yml` (só o nome de usuário, sem a URL)
+   e fazer o commit na `main`; conferir se o botão Sponsor aparece no repositório e leva à
+   página.
+6. Tirar a ressalva de "em preparação" desta seção e da equivalente no
+   [README.en.md](README.en.md), deixando o link de apoio ativo nos dois.
+
 ## Estado do projeto e validação
 
 A versão atual é a **0.17.0**, de 26/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
@@ -465,7 +491,11 @@ ligada (veja abaixo), ele passa a manter sessões.
 
 A imagem pronta é publicada a cada release no GitHub Container Registry
 (`ghcr.io/gersonfreire/mcp-portal-transparencia`, para amd64 e arm64), então não é preciso
-clonar nem instalar Python:
+clonar nem instalar Python. A mesma imagem, com as mesmas tags (versão e `latest`) e
+arquiteturas, também é publicada no Docker Hub
+(`docker.io/gersonfreire/mcp-portal-transparencia`) assim que os segredos descritos em
+"Publicação no Docker Hub (mantenedor)", abaixo, estiverem configurados; até lá, a release
+publica só no GHCR e a rotina avisa no log.
 
 ```bash
 docker run -d -p 8000:8000 \
@@ -487,6 +517,22 @@ docker build -t mcp-portal-transparencia .
 ```
 
 Gere valores aleatórios com `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+
+**Publicação no Docker Hub (mantenedor).** A rotina `.github/workflows/docker.yml` já publica
+nos dois registros; falta só a conta e o token, uma única vez:
+
+1. Crie a conta no [Docker Hub](https://hub.docker.com/) — de preferência com o usuário
+   `gersonfreire`, o mesmo do GitHub, para o endereço acima valer — e um repositório público
+   chamado `mcp-portal-transparencia`.
+2. No Docker Hub, em *Account settings → Personal access tokens*, crie um token de acesso com
+   permissão de leitura e escrita (*Read & Write*). Copie o token na hora: ele só aparece uma
+   vez.
+3. No GitHub, em *Settings → Secrets and variables → Actions* deste repositório, crie os
+   segredos `DOCKERHUB_USERNAME` (o usuário do Docker Hub) e `DOCKERHUB_TOKEN` (o token do
+   passo anterior). Nenhuma credencial vai para o código.
+4. Na release seguinte, a rotina entra no Docker Hub com esses segredos e publica a imagem com
+   as mesmas tags do GHCR. Sem os segredos, ela pula o Docker Hub com um aviso no log e a
+   publicação no GHCR segue normal.
 
 ### Proteção do endpoint
 

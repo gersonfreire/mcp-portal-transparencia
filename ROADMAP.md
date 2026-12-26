@@ -39,12 +39,16 @@ issue #54). Publicar também no Docker Hub, o registro público padrão de image
 gratuito para imagens públicas, facilita encontrar e baixar a imagem para quem procura por lá
 primeiro, sem depender de conta no GitHub.
 
-- Conta no Docker Hub e repositório público da imagem.
-- Token de acesso do Docker Hub guardado como segredo do repositório no GitHub, sem credencial
-  no código.
-- Ajuste da rotina `docker.yml` para publicar a mesma imagem, com as mesmas tags (versão e
-  `latest`) e arquiteturas (amd64 e arm64), nos dois registros.
-- READMEs atualizados com os dois endereços da imagem.
+- Conta no Docker Hub e repositório público da imagem. *(pendente: passo do mantenedor,
+  descrito nos READMEs)*
+- Token de acesso do Docker Hub guardado como segredo do repositório no GitHub
+  (`DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`), sem credencial no código. *(pendente, junto com a
+  conta)*
+- ~~Ajuste da rotina `docker.yml` para publicar a mesma imagem, com as mesmas tags (versão e
+  `latest`) e arquiteturas (amd64 e arm64), nos dois registros.~~ Feito: sem os segredos, o
+  passo do Docker Hub é pulado com aviso e o GHCR publica normal.
+- ~~READMEs atualizados com os dois endereços da imagem.~~ Feito, com o passo a passo da conta
+  e do token.
 - Pronto quando: a release publica a imagem no GHCR e no Docker Hub, e o comando de cada
   README sobe o servidor respondendo em `/health`.
 
@@ -55,10 +59,13 @@ primeiro, sem depender de conta no GitHub.
 Configurar doações pelo Patreon e ligá-las ao repositório, para quem usa o conector poder
 apoiar a manutenção com um valor mensal, sem que nenhuma funcionalidade dependa disso.
 
-- Conta no Patreon e página do projeto, com os níveis de apoio definidos.
-- Arquivo `.github/FUNDING.yml` apontando para o Patreon, para o botão Sponsor aparecer no
-  repositório.
-- Link de doação também nos READMEs (português e inglês).
+- Conta no Patreon e página do projeto, com os níveis de apoio definidos. *(pendente: passo
+  do mantenedor, descrito nos READMEs)*
+- ~~Arquivo `.github/FUNDING.yml` apontando para o Patreon, para o botão Sponsor aparecer no
+  repositório.~~ Preparado: o campo `patreon` está documentado e comentado até a página
+  existir, para nenhum link quebrado aparecer; ativar é descomentar uma linha.
+- ~~Link de doação também nos READMEs (português e inglês).~~ Feito, com a ressalva honesta
+  de que a página ainda está em preparação e o passo a passo da conta.
 - Pronto quando: o botão Sponsor aparece no repositório, leva à página do Patreon e os
   READMEs trazem o mesmo link.
 
