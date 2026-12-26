@@ -7,6 +7,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `execucao_orcamentaria` (issue #93): orçamento da despesa de um órgão num ano
+  (LOA inicial e orçamento atualizado) confrontado com empenhado, liquidado e pago, com
+  percentual por etapa sobre o orçamento atualizado e saldo após o empenho apenas quando ano
+  e recorte coincidem dos dois lados, sem página faltante nem falha. Recorte por função,
+  subfunção, programa ou ação vem `comparavel: false`, com os motivos e sem percentual nem
+  saldo — a consulta de despesas por funcional-programática não filtra órgão —, e orçamento
+  atualizado zero ou ausente também recusa o percentual, mantendo os valores absolutos lidos.
+  O ano corrente é marcado como execução em andamento, as maiores ações e programas do
+  recorte vêm dos registros de orçamento lidos e o campo `executado` da consulta de
+  orçamento não é apresentado como liquidado nem pago. Aceita `formato="markdown"` ou
+  `"csv"`, com seções de resumo, orçamento, despesas e maiores ações/programas. O servidor
+  passa a 35 ferramentas (32 dedicadas e 3 genéricas).
+
 ## [0.16.0] - 2026-12-25
 
 ### Adicionado

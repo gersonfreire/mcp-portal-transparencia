@@ -15,7 +15,7 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 34 read-only query tools (31 dedicated, 3 generic) covering all **133 GET queries** in the API
+- 35 read-only query tools (32 dedicated, 3 generic) covering all **133 GET queries** in the API
   catalog, plus 6 ready-made prompts: investigate a supplier, agency spending, federal money
   in a municipality, parliamentary amendments, investigate a bid, and period comparison.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
@@ -33,6 +33,9 @@ benefits, agencies, and records of individuals and companies.
 - Period comparison: agency spending between two years and municipality transfers/benefits
   between two months, with absolute and percentage change and explicit limits (an open period,
   a failed query, or missing pages omit the percentage).
+- Budget execution: an agency's budget (initial LOA and updated) against committed, accrued,
+  and paid amounts, with a percentage per stage and a balance only when year and scope match.
+  Example: "How much of its updated 2025 budget did the Ministry of Education execute?"
 - Money values arrive as numbers (`1234.56`, not `"1.234,56"`), with totals on every list.
 - `stdio` transport for local clients and `streamable-http` for remote connectors.
 - Respects the portal's rate limits, joins pages, and returns clear error messages (in Portuguese).
@@ -196,6 +199,7 @@ answers may mix Portuguese field names):
 - "Which companies received the most from this agency this year?"
 - "How much federal money went to municipality 3205309 last month, including social benefits?"
 - "Detail bid 67890: items, participants, related contracts, and commitments." (bid dossier)
+- "How much of its updated 2025 budget did the Ministry of Education commit, accrue, and pay?"
 
 ## Response cache
 

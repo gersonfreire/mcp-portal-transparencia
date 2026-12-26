@@ -20,9 +20,9 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 34 ferramentas de consulta somente leitura, sendo 31 dedicadas e 3 genéricas que cobrem as 133
+- 35 ferramentas de consulta somente leitura, sendo 32 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
-  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 36 ferramentas expostas.
+  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 37 ferramentas expostas.
 - 6 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
   dinheiro federal no município, emendas parlamentares, investigar licitação e comparar períodos.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
@@ -37,6 +37,8 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 - Comparação entre períodos: gastos de um órgão entre dois anos e transferências/benefícios de
   um município entre dois meses, com variação absoluta e percentual e os limites da comparação
   explícitos (período aberto, falha ou página faltante omite o percentual).
+- Execução orçamentária: orçamento de um órgão (LOA e atualizado) confrontado com empenhado,
+  liquidado e pago, com percentual por etapa e saldo só quando ano e recorte coincidem.
 - Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
 - Cada resposta de consulta traz o bloco `fonte`: as consultas feitas à API (endpoint,
   parâmetros, URL, data/hora e registros), incluindo as que falharam — dá para citar e repetir
@@ -134,6 +136,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `dossie_licitacao` | Uma licitação pelo id ou processo: itens, participantes, contratos relacionados e empenhos, com totais e alertas descritivos |
 | `listar_convenios` | Convênios e transferências voluntárias |
 | `despesas_por_orgao` | Despesa empenhada, liquidada e paga por órgão no ano |
+| `execucao_orcamentaria` | Orçamento do órgão (LOA e atualizado) × empenhado, liquidado e pago, com percentual por etapa e saldo só no mesmo recorte |
 | `despesas_por_favorecido` | Empenhos, liquidações ou pagamentos a um favorecido (API restrita) |
 | `recursos_recebidos` | Recursos federais recebidos por favorecido num período |
 | `transferencias` | Transferências da União num mês |
@@ -186,6 +189,9 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
 - **Comparar períodos:** "O Ministério da Educação gastou mais em 2025 ou em 2024? E
   Vitória-ES recebeu mais transferências em outubro de 2026 ou de 2025?" — usa o roteiro
   *Comparar períodos*.
+- **Execução orçamentária:** "O Ministério da Educação executou quanto do orçamento
+  atualizado de 2025? Quanto foi empenhado, liquidado e pago, e qual o saldo após o
+  empenho?" — usa `execucao_orcamentaria`.
 
 As respostas vêm da API de Dados do Portal da Transparência no momento da pergunta; o
 servidor não copia nem guarda a base. Se uma consulta voltar vazia ou parcial, a resposta
@@ -214,7 +220,7 @@ própria chave.
 
 Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
 `resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
-`comparar_gastos_orgao` e `comparar_periodos_municipio`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
+`comparar_gastos_orgao`, `comparar_periodos_municipio` e `execucao_orcamentaria`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
 da consulta, fonte, totais e a tabela de registros — cola direto num documento. Nas combinadas,
@@ -236,6 +242,19 @@ requisições); o limitador do servidor respeita o limite por minuto da chave. A
 percentual não é calculada sobre base zero nem sobre amostra parcial (período aberto, consulta
 que falhou ou página faltante): nesses casos ela vem vazia, com o motivo, e a variação absoluta
 continua disponível sobre os registros lidos.
+Execução orçamentária: `execucao_orcamentaria` faz uma consulta de orçamento da despesa e
+uma de despesas (até `paginas` páginas cada, no máximo 40 requisições). O denominador é o
+orçamento atualizado — o autorizado após créditos e remanejamentos —, não a LOA inicial, que
+vem ao lado para contexto: empenho reserva o dinheiro, liquidação reconhece a entrega e
+pagamento é a saída do caixa, e o campo `executado` da consulta de orçamento não é liquidado
+nem pago. Percentual por etapa e saldo após o empenho só aparecem quando orçamento e despesa
+cobrem o mesmo ano e o mesmo recorte, sem página faltante nem falha; com recorte por função,
+subfunção, programa ou ação a resposta vem `comparavel: false`, com os motivos e sem
+percentual, porque a consulta de despesas por funcional-programática não filtra órgão (a
+despesa lida cobre todos os órgãos). Orçamento atualizado zero ou ausente também recusa o
+percentual, mantendo os valores absolutos lidos. O ano corrente é marcado como execução em
+andamento. As maiores ações e programas são a quebra dos registros de orçamento lidos,
+parcial quando há mais páginas.
 Dossiê da licitação: `dossie_licitacao` resolve a licitação pelo id ou processo e lê até
 `paginas` páginas de itens, participantes e empenhos, mais uma consulta de contratos
 relacionados (no máximo 3 × `paginas` + 2 requisições; com o padrão de 5 páginas, 17). Se uma
