@@ -16,47 +16,21 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 24. Dossiê da licitação ponta a ponta (issue #92) | Recurso | 4 | 3 |
-| 2 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
-| 3 | 25. Execução orçamentária: previsto × executado (issue #93) | Recurso | 4 | 4 |
-| 4 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
-| 5 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
+| 1 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
+| 2 | 25. Execução orçamentária: previsto × executado (issue #93) | Recurso | 4 | 4 |
+| 3 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
+| 4 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
 
-Em resumo: primeiro o dossiê da licitação ponta a ponta; depois a imagem
-também no Docker Hub, frente rápida de adoção que depende da conta e do
-token no registro; então a execução orçamentária com denominador
-comparável, as doações pelo Patreon e, por último, os recursos gratuitos
-e pagos com OAuth, que dependem de um serviço hospedado.
+Em resumo: primeiro a imagem também no Docker Hub, frente rápida de
+adoção que depende da conta e do token no registro; depois a execução
+orçamentária com denominador comparável, as doações pelo Patreon e, por
+último, os recursos gratuitos e pagos com OAuth, que dependem de um
+serviço hospedado.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
-
-### 24. Dossiê da licitação ponta a ponta (issue #92)
-
-**Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso
-
-As consultas de licitações permitem chegar à licitação, aos itens, aos participantes, aos
-contratos relacionados e aos empenhos, mas cada parte vem separada. Para entender uma compra
-pública — o que foi pedido, quem participou, quem venceu, por quanto e o que já foi empenhado —
-a pessoa precisa montar a sequência sozinha e pode concluir errado a partir de uma parte
-isolada. O `dossie_licitacao` junta tudo numa resposta única e auditável, sem inferir
-irregularidade a partir de sinais isolados.
-
-- Entrada por id da licitação ou por processo, resolvendo a licitação antes de buscar as partes
-  relacionadas.
-- Seções para dados da licitação, itens licitados, participantes, contratos relacionados e
-  empenhos, cada uma com total e quantidade quando aplicável.
-- Alertas descritivos e verificáveis, como participante único, contrato sem empenho localizado
-  nas páginas lidas ou diferença entre valor estimado e contratado quando os dois campos
-  existirem — sempre com o dado que sustenta o alerta e sem linguagem acusatória.
-- Falha parcial por seção, exportação Markdown/CSV por seções, bloco `fonte` com todas as
-  consultas feitas e roteiro pronto de investigação de compra.
-- Limite de requisições e de páginas documentado na resposta e nos READMEs.
-- Pronto quando: uma licitação conhecida devolve as cinco seções ou declara, por seção, por que
-  ela veio vazia ou falhou, os totais conferem com as consultas individuais nos mesmos
-  parâmetros e páginas, e nenhum alerta afirma fraude, favorecimento ou prejuízo.
 
 ### 19. Imagem Docker também no Docker Hub
 
@@ -142,6 +116,38 @@ outras pessoas, e é esse serviço que o item pressupõe.
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 24. Dossiê da licitação ponta a ponta (issue #92)
+
+**Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+As consultas de licitações permitem chegar à licitação, aos itens, aos participantes, aos
+contratos relacionados e aos empenhos, mas cada parte vem separada. Para entender uma compra
+pública — o que foi pedido, quem participou, quem venceu, por quanto e o que já foi empenhado —
+a pessoa precisa montar a sequência sozinha e pode concluir errado a partir de uma parte
+isolada. O `dossie_licitacao` junta tudo numa resposta única e auditável, sem inferir
+irregularidade a partir de sinais isolados.
+
+- Entrada por id da licitação ou por processo, resolvendo a licitação antes de buscar as partes
+  relacionadas.
+- Seções para dados da licitação, itens licitados, participantes, contratos relacionados e
+  empenhos, cada uma com total e quantidade quando aplicável.
+- Alertas descritivos e verificáveis, como participante único, contrato sem empenho localizado
+  nas páginas lidas ou diferença entre valor estimado e contratado quando os dois campos
+  existirem — sempre com o dado que sustenta o alerta e sem linguagem acusatória.
+- Falha parcial por seção, exportação Markdown/CSV por seções, bloco `fonte` com todas as
+  consultas feitas e roteiro pronto de investigação de compra.
+- Limite de requisições e de páginas documentado na resposta e nos READMEs.
+- Pronto quando: uma licitação conhecida devolve as cinco seções ou declara, por seção, por que
+  ela veio vazia ou falhou, os totais conferem com as consultas individuais nos mesmos
+  parâmetros e páginas, e nenhum alerta afirma fraude, favorecimento ou prejuízo.
+
+*(Entregue pela ferramenta `dossie_licitacao`: entrada por id ou processo,
+cinco seções (licitação, itens, participantes, contratos relacionados e
+empenhos) com totais dos registros lidos, falha parcial declarada por
+seção, alertas descritivos com o dado que os motivou e limite de
+requisições documentado. Exportação Markdown/CSV por seções, roteiro
+pronto e exemplos nos dois READMEs.)*
 
 ### 23. Emendas parlamentares: autor, destino e execução (issue #91)
 

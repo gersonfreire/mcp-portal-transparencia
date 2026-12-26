@@ -77,6 +77,26 @@ def roteiro_dinheiro_federal_no_municipio(codigo_ibge: str, mes_ano: str) -> str
 Os benefícios trazem dados de pessoas: mostre só totais, sem listar beneficiários. {AVISO_FINAL}"""
 
 
+def roteiro_investigar_licitacao(licitacao: str) -> str:
+    texto = (licitacao or "").strip()
+    if not texto:
+        raise ValueError("Informe o id ou o número do processo da licitação.")
+    digitos = fmt.so_digitos(texto) or ""
+    if texto.isdigit() and len(digitos) <= 10:
+        chamada = f'dossie_licitacao com id={int(digitos)}'
+    elif digitos:
+        chamada = f'dossie_licitacao com processo="{digitos}"'
+    else:
+        raise ValueError("Informe o id ou o número do processo da licitação, só com dígitos.")
+    return f"""Investigue a licitação "{texto}" no Portal da Transparência, do edital ao empenho.
+
+1. Chame {chamada}. Ele traz numa resposta só os dados da licitação, os itens licitados, os participantes, os contratos relacionados e os empenhos, com totais, alertas descritivos e falha parcial por seção.
+2. Se alguma seção falhar, vier vazia ou tiver mais páginas, diga isso; se houver mais páginas, repita com paginas maior antes de apresentar os totais como completos. Se a resolução devolver mais de uma licitação, pergunte qual é antes de seguir.
+3. Responda com: objeto e órgão, quantos itens e participantes, quem venceu pelos contratos relacionados, o valor contratado, quanto já foi empenhado e os alertas do dossiê, sempre com o dado que sustenta cada alerta. Valor de contrato não é valor pago.
+
+{AVISO_FINAL}"""
+
+
 def roteiro_comparar_periodos(alvo: str, periodo_inicial: str, periodo_final: str) -> str:
     nome = (alvo or "").strip()
     if not nome:
@@ -133,6 +153,11 @@ def registrar(mcp: MCPServer) -> None:
         title="Emendas parlamentares",
         description="Emendas de um parlamentar ou bancada num ano: autor, destino, execução por etapa e relacionados.",
     )(roteiro_emendas_parlamentares)
+    mcp.prompt(
+        name="investigar_licitacao",
+        title="Investigar licitação",
+        description="Uma licitação do edital ao empenho: itens, participantes, contratos e empenhos.",
+    )(roteiro_investigar_licitacao)
     mcp.prompt(
         name="comparar_periodos",
         title="Comparar períodos",

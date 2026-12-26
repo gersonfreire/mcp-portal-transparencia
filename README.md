@@ -20,12 +20,14 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 33 ferramentas de consulta somente leitura, sendo 30 dedicadas e 3 genéricas que cobrem as 133
+- 34 ferramentas de consulta somente leitura, sendo 31 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
-  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 35 ferramentas expostas.
-- 5 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
-  dinheiro federal no município, emendas parlamentares e comparar períodos.
+  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 36 ferramentas expostas.
+- 6 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
+  dinheiro federal no município, emendas parlamentares, investigar licitação e comparar períodos.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
+- Dossiê da licitação: dados, itens, participantes, contratos relacionados e empenhos de uma
+  compra pelo id ou processo, com totais, alertas descritivos e falha parcial por seção.
 - Panorama do município: transferências da União, totais de benefícios sociais e maiores
   favorecidos de um município num mês, numa só resposta.
 - Emendas parlamentares: autor, destino e execução por etapa (empenhado, liquidado, pago e
@@ -129,6 +131,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `contratos_do_fornecedor` | Contratos de um CPF/CNPJ |
 | `consultar_contrato` | Detalhe de um contrato, com itens, aditivos, apostilamentos e documentos |
 | `listar_licitacoes` / `consultar_licitacao` | Licitações por órgão e período, ou pelo ID |
+| `dossie_licitacao` | Uma licitação pelo id ou processo: itens, participantes, contratos relacionados e empenhos, com totais e alertas descritivos |
 | `listar_convenios` | Convênios e transferências voluntárias |
 | `despesas_por_orgao` | Despesa empenhada, liquidada e paga por órgão no ano |
 | `despesas_por_favorecido` | Empenhos, liquidações ou pagamentos a um favorecido (API restrita) |
@@ -159,6 +162,7 @@ as ferramentas certas.
 | Gastos de um órgão | Nome ou código do órgão e, se quiser, o ano | Despesa empenhada, liquidada e paga, maiores fornecedores e cartão de pagamento |
 | Dinheiro federal no município | Código IBGE (7 dígitos) e mês | Transferências da União, totais de benefícios sociais e maiores favorecidos |
 | Emendas parlamentares | Parlamentar ou bancada, ano e destino opcionais | Emendas do autor no ano, com execução por etapa, principais destinos e relacionados |
+| Investigar licitação | Id ou número do processo | Itens, participantes, contratos relacionados e empenhos, com totais e alertas |
 | Comparar períodos | Órgão ou município e dois períodos | Variação entre dois anos de um órgão ou dois meses de um município, com os limites da comparação |
 
 ### Exemplos de perguntas
@@ -177,6 +181,8 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
 - **Emendas:** "Quais emendas o deputado Exemplo indicou em 2026 para o Espírito Santo?
   Quanto foi empenhado, liquidado e pago, e o que virou convênio?" — usa o roteiro *Emendas
   parlamentares*.
+- **Licitação:** "Detalhe a licitação 67890: o que foi licitado, quem participou, quem
+  venceu, por quanto e quanto já foi empenhado?" — usa o roteiro *Investigar licitação*.
 - **Comparar períodos:** "O Ministério da Educação gastou mais em 2025 ou em 2024? E
   Vitória-ES recebeu mais transferências em outubro de 2026 ou de 2025?" — usa o roteiro
   *Comparar períodos*.
@@ -207,8 +213,8 @@ fica escondida. Com o que o bloco informa dá para repetir a consulta fora do se
 própria chave.
 
 Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
-`resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `comparar_gastos_orgao` e
-`comparar_periodos_municipio`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
+`resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
+`comparar_gastos_orgao` e `comparar_periodos_municipio`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
 da consulta, fonte, totais e a tabela de registros — cola direto num documento. Nas combinadas,
@@ -230,6 +236,12 @@ requisições); o limitador do servidor respeita o limite por minuto da chave. A
 percentual não é calculada sobre base zero nem sobre amostra parcial (período aberto, consulta
 que falhou ou página faltante): nesses casos ela vem vazia, com o motivo, e a variação absoluta
 continua disponível sobre os registros lidos.
+Dossiê da licitação: `dossie_licitacao` resolve a licitação pelo id ou processo e lê até
+`paginas` páginas de itens, participantes e empenhos, mais uma consulta de contratos
+relacionados (no máximo 3 × `paginas` + 2 requisições; com o padrão de 5 páginas, 17). Se uma
+seção falhar, vier vazia ou tiver mais páginas, a resposta declara isso por seção, e os alertas
+(participante único, contrato sem empenho localizado nas páginas lidas, diferença entre valor
+estimado e contratado) apontam o dado que os motivou, sem concluir nada sobre a compra.
 
 Nenhum relatório é guardado no servidor, e a chave nunca aparece no conteúdo exportado.
 `beneficios_por_municipio` também aceita o parâmetro: exporta só os totais do programa no

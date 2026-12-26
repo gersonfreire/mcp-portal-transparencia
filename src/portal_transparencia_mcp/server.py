@@ -54,9 +54,9 @@ Como usar:
 - Toda resposta de consulta traz o bloco "fonte": as consultas feitas à API (endpoint,
   parâmetros, URL, data/hora e registros), incluindo as que falharam numa ferramenta que junta
   várias. Cite a fonte a partir dele ao apresentar um número.
-- Nas ferramentas de lista e nas combinadas (dossie_fornecedor, verificar_sancoes,
-  resumir_consulta, panorama_municipio, panorama_emendas, comparar_gastos_orgao,
-  comparar_periodos_municipio), formato="markdown" ou "csv" devolve o resultado
+- Nas ferramentas de lista e nas combinadas (dossie_fornecedor, dossie_licitacao,
+  verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
+  comparar_gastos_orgao, comparar_periodos_municipio), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
   ou planilha com
   números crus (coluna "secao" nas combinadas).
@@ -262,6 +262,51 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
         motivos.extend(res.get("parcial_motivos") or [])
         return (res.get("titulo_comparacao") or "Portal da Transparência — comparação entre períodos",
                 res.get("parametros") or {}, secoes, motivos)
+    if "licitacao" in res and "participantes" in res and "empenhos" in res:  # dossie_licitacao
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        resumo = res.get("resumo") or {}
+        if resumo:
+            linhas_resumo = []
+            for chave, valor in resumo.items():
+                if isinstance(valor, dict):
+                    linhas_resumo += [{"campo": f"{chave}.{k}", "valor": v} for k, v in valor.items()]
+                elif not isinstance(valor, list):
+                    linhas_resumo.append({"campo": chave, "valor": valor})
+            secoes.append(("Resumo", linhas_resumo))
+        licitacao = res.get("licitacao") or {}
+        if "erro" in licitacao:
+            secoes.append(("Licitação", [{"erro": licitacao["erro"]}]))
+        elif licitacao.get("candidatos"):
+            secoes.append(("Licitação — candidatos", list(licitacao["candidatos"])))
+        elif isinstance(licitacao.get("dados"), dict):
+            secoes.append(("Licitação", [licitacao["dados"]]))
+        elif licitacao.get("dados") is not None:
+            dados = licitacao["dados"]
+            secoes.append(("Licitação", list(dados) if isinstance(dados, list) else [{"valor": dados}]))
+        else:
+            secoes.append(("Licitação", [{"observacao": licitacao.get("motivo_vazio") or
+                                          "Nenhum registro devolvido nesta seção."}]))
+        for chave, rotulo, campo_itens in (
+                ("itens", "Itens licitados", "itens"),
+                ("participantes", "Participantes", "participantes"),
+                ("contratos", "Contratos relacionados", "contratos"),
+                ("empenhos", "Empenhos", "empenhos")):
+            parte = res.get(chave) or {}
+            if "erro" in parte:
+                secoes.append((rotulo, [{"erro": parte["erro"]}]))
+            elif parte.get("nao_consultado"):
+                secoes.append((rotulo, [{"observacao": parte.get("motivo") or
+                                         "Seção não consultada."}]))
+            elif parte.get(campo_itens):
+                secoes.append((rotulo, list(parte[campo_itens])))
+            else:
+                secoes.append((rotulo, [{"observacao": parte.get("motivo_vazio") or
+                                         "Nenhum registro devolvido nesta seção."}]))
+        motivos.extend(res.get("parcial_motivos") or [])
+        return ("Portal da Transparência — dossiê da licitação",
+                res.get("parametros") or {}, secoes, motivos)
     if "emendas" in res and "totais_por_etapa" in res:  # panorama_emendas
         secoes = []
         if res.get("alertas"):
@@ -348,8 +393,9 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
             if combinada is None:
                 raise ErroPortal(
                     "Os formatos markdown e csv valem para consultas de lista e para "
-                    "dossie_fornecedor, verificar_sancoes, resumir_consulta, panorama_municipio, "
-                    "panorama_emendas, comparar_gastos_orgao e comparar_periodos_municipio. "
+                    "dossie_fornecedor, dossie_licitacao, verificar_sancoes, resumir_consulta, "
+                    "panorama_municipio, panorama_emendas, comparar_gastos_orgao e "
+                    "comparar_periodos_municipio. "
                     "Use formato='json' nesta consulta."
                 )
             titulo_combinado, parametros_combinados, secoes, motivos_combinados = combinada
@@ -809,6 +855,357 @@ async def consultar_licitacao(
     markdown/csv. Ex.: "Detalhe a licitação 67890."
     """
     return await _um("/api-de-dados/licitacoes/{id}", {"id": id})
+
+
+def _codigo_texto(valor: Any) -> str | None:
+    """Código escalar ou de objeto {codigo/id}; texto '250057 - NOME' vira '250057'."""
+    if isinstance(valor, dict):
+        valor = valor.get("codigo", valor.get("id"))
+    if valor is None or str(valor).strip() == "":
+        return None
+    texto = str(valor).strip()
+    if " - " in texto and texto.split(" - ", 1)[0].strip().isdigit():
+        return texto.split(" - ", 1)[0].strip()
+    return texto
+
+
+def _numero_licitacao_api(valor: Any, ano: Any = None) -> str | None:
+    """Número no formato das consultas relacionadas: 00048/2023 -> 482023; 2/2020 -> 22020."""
+    if valor is None or str(valor).strip() == "":
+        return None
+    texto = str(valor).strip()
+    if "/" in texto:
+        numero, _, ano_texto = texto.partition("/")
+        numero_digitos = fmt.so_digitos(numero) or ""
+        ano_digitos = fmt.so_digitos(ano_texto) or ""
+        if numero_digitos and len(ano_digitos) == 4:
+            return f"{int(numero_digitos)}{ano_digitos}"
+    digitos = fmt.so_digitos(texto) or ""
+    if not digitos:
+        return None
+    ano_digitos = fmt.so_digitos(str(ano)) if ano is not None else None
+    if ano_digitos and len(ano_digitos) == 4 and not digitos.endswith(ano_digitos):
+        return f"{int(digitos)}{ano_digitos}"
+    # A consulta aceita o número sem zeros à esquerda (2/2020 vira 22020).
+    return str(int(digitos)) if digitos.isdigit() else digitos
+
+
+def _identificadores_licitacao(dados: dict[str, Any], id_informado: int | None,
+                               codigo_ug: str | None, numero: str | None,
+                               codigo_modalidade: str | None) -> dict[str, Any]:
+    """Identificadores que ligam a licitação às consultas relacionadas.
+
+    Os nomes de campo variam entre as consultas do catálogo, então a leitura
+    aceita as variantes conhecidas e os parâmetros explícitos têm prioridade.
+    """
+    id_licitacao = id_informado
+    if id_licitacao is None:
+        bruto = _codigo_texto(valores.pegar(dados, "id") or valores.pegar(dados, "idLicitacao")
+                              or valores.pegar(dados, "codigoLicitacao"))
+        id_licitacao = int(bruto) if bruto and bruto.isdigit() else None
+    ug = _codigo_texto(codigo_ug) or _codigo_texto(
+        valores.pegar(dados, "codigoUG") or valores.pegar(dados, "codigoUnidadeGestora")
+        or valores.pegar(dados, "unidadeGestora.codigo")
+        or valores.pegar(dados, "unidadeGestoraResponsavel.codigo")
+        or valores.pegar(dados, "unidadeGestora") or valores.pegar(dados, "unidadeGestoraResponsavel"))
+    ano = valores.pegar(dados, "ano") or valores.pegar(dados, "anoLicitacao")
+    numero_api = _numero_licitacao_api(numero, ano) or _numero_licitacao_api(
+        valores.pegar(dados, "numeroLicitacao") or valores.pegar(dados, "numero")
+        or valores.pegar(dados, "numeroCompra") or valores.pegar(dados, "numeroEdital"), ano)
+    modalidade = _codigo_texto(codigo_modalidade) or _codigo_texto(
+        valores.pegar(dados, "codigoModalidade") or valores.pegar(dados, "modalidade.codigo")
+        or valores.pegar(dados, "modalidadeCompra.codigo")
+        or valores.pegar(dados, "modalidadeLicitacao.codigo")
+        or (valores.pegar(dados, "modalidade") if isinstance(valores.pegar(dados, "modalidade"), (int, float))
+            else None)
+        or (valores.pegar(dados, "modalidadeCompra")
+            if isinstance(valores.pegar(dados, "modalidadeCompra"), (int, float)) else None))
+    processo = _codigo_texto(valores.pegar(dados, "numeroProcesso") or valores.pegar(dados, "processo"))
+    return {"id": id_licitacao, "codigo_ug": ug, "numero": numero_api,
+            "codigo_modalidade": modalidade, "processo": processo}
+
+
+async def _secao_lista_licitacao(caminho: str, params: dict[str, Any], paginas: int,
+                                 campo_itens: str, rotulo_vazio: str,
+                                 paginado: bool = True) -> dict[str, Any]:
+    c = cliente()
+    if paginado:
+        r = await c.get_paginas(caminho, {**params, "pagina": 1}, paginas)
+        bruto = r.get("itens") or []
+        paginas_lidas = r.get("paginas_lidas")
+        pode_haver_mais = r.get("proxima_pagina") is not None
+    else:
+        bruto = await c.get(caminho, params)
+        if isinstance(bruto, dict):
+            bruto = bruto.get("itens") or bruto.get("dados") or [bruto]
+        paginas_lidas = 1
+        pode_haver_mais = False
+    itens = valores.converter(bruto if isinstance(bruto, list) else [bruto])
+    secao: dict[str, Any] = {
+        "registros": len(itens),
+        "paginas_lidas": paginas_lidas,
+        "pode_haver_mais": pode_haver_mais,
+        "totais": valores.totais(itens),
+        campo_itens: itens,
+    }
+    quantidades = [float(i[campo]) for i in itens if isinstance(i, dict)
+                   for campo in ("quantidade", "quantidadeLicitada", "qtd")
+                   if isinstance(i.get(campo), (int, float)) and not isinstance(i.get(campo), bool)]
+    if quantidades:
+        secao["quantidade_total"] = round(sum(quantidades), 2)
+    if not itens:
+        secao["motivo_vazio"] = f"Nenhum registro de {rotulo_vazio} foi devolvido pela consulta."
+    return secao
+
+
+def _valor_numerico(item: Any, campos: tuple[str, ...]) -> float | None:
+    if not isinstance(item, dict):
+        return None
+    for campo in campos:
+        valor = valores.pegar(item, campo)
+        if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+            return float(valor)
+    return None
+
+
+def _rotulo_registro(item: Any, campos: tuple[str, ...]) -> str | None:
+    if not isinstance(item, dict):
+        return None
+    for campo in campos:
+        valor = valores.pegar(item, campo)
+        if isinstance(valor, dict):
+            valor = valor.get("nome") or valor.get("descricao") or valor.get("codigo") or valor.get("id")
+        if valor not in (None, ""):
+            return str(valor)
+    return None
+
+
+@ferramenta
+async def dossie_licitacao(
+    id: Annotated[int | None, Field(description="ID da licitação no Portal.")] = None,
+    processo: Annotated[str | None, Field(description="Número do processo da licitação.")] = None,
+    codigo_ug: Annotated[str | None, Field(description="Código da unidade gestora, se o registro não o trouxer.")] = None,
+    numero: Annotated[str | None, Field(description="Número da licitação, como 48/2023, se o registro não o trouxer.")] = None,
+    codigo_modalidade: Annotated[str | None, Field(description="Código da modalidade, se o registro não o trouxer.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler de itens, participantes e empenhos (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Junta uma licitação pelo id ou processo: dados, itens, participantes, contratos e
+    empenhos, com totais, alertas descritivos e falha parcial por seção. Aceita markdown/csv.
+    Ex.: "Dossiê da licitação 67890?"
+    """
+    processo_digitos = fmt.so_digitos(processo) if processo else None
+    if processo and not processo_digitos:
+        raise ErroPortal("Informe o número do processo só com dígitos, como ele aparece no Portal.")
+    numero_api = _numero_licitacao_api(numero)
+    if numero and not numero_api:
+        raise ErroPortal("Informe o número da licitação como 48/2023 ou 482023.")
+    ug_informada = _codigo_texto(codigo_ug)
+    modalidade_informada = _codigo_texto(codigo_modalidade)
+    if id is None and not processo_digitos and not (ug_informada and numero_api and modalidade_informada):
+        raise ErroPortal("Informe o id ou o processo da licitação (ou codigo_ug, numero e "
+                         "codigo_modalidade juntos).")
+    c = cliente()
+    hoje = dt.datetime.now(FUSO).date()
+    alertas: list[str] = []
+    motivos: list[str] = []
+
+    async def resolver() -> dict[str, Any]:
+        if id is not None:
+            bruto = await c.get("/api-de-dados/licitacoes/{id}", {"id": id})
+        elif processo_digitos:
+            bruto = await c.get("/api-de-dados/licitacoes/por-processo", {"processo": processo_digitos})
+        else:
+            bruto = await c.get("/api-de-dados/licitacoes/por-ug-modalidade-numero", {
+                "codigoUG": ug_informada, "numero": numero_api,
+                "codigoModalidade": modalidade_informada})
+        bruto = valores.converter(bruto)
+        if isinstance(bruto, list):
+            registros = [i for i in bruto if isinstance(i, dict)]
+            if len(registros) > 1:
+                return {"candidatos": registros, "registros": len(registros)}
+            if registros:
+                return {"dados": registros[0], "registros": 1}
+            return {"dados": None, "registros": 0,
+                    "motivo_vazio": "Nenhuma licitação foi devolvida para esse identificador."}
+        if isinstance(bruto, dict) and bruto:
+            dados = bruto.get("dados") if isinstance(bruto.get("dados"), dict) else bruto
+            return {"dados": dados, "registros": 1}
+        return {"dados": None, "registros": 0,
+                "motivo_vazio": "Nenhuma licitação foi devolvida para esse identificador."}
+
+    licitacao = await _secao(resolver())
+    dados = licitacao.get("dados") if isinstance(licitacao.get("dados"), dict) else {}
+    identificadores = _identificadores_licitacao(
+        dados, id, ug_informada, numero_api, modalidade_informada)
+    licitacao["identificadores"] = identificadores
+
+    nao_consultado_motivo: str | None = None
+    if "erro" in licitacao:
+        nao_consultado_motivo = f"a licitação não foi resolvida ({licitacao['erro']})"
+        alertas.append(f"Não foi possível resolver a licitação: {licitacao['erro']}")
+        motivos.append("a consulta que resolve a licitação falhou")
+    elif licitacao.get("candidatos"):
+        nao_consultado_motivo = "mais de uma licitação foi devolvida; informe o id de uma delas"
+        rotulos = ", ".join(
+            str(_rotulo_registro(cand, ("id", "numeroProcesso", "numero")) or "?")
+            for cand in licitacao["candidatos"][:10])
+        alertas.append(f"A consulta devolveu {licitacao['registros']} licitações ({rotulos}); "
+                       "nenhuma foi escolhida automaticamente. Informe o id desejado.")
+        motivos.append("a resolução devolveu mais de uma licitação")
+    elif not dados:
+        nao_consultado_motivo = "nenhuma licitação foi devolvida para esse identificador"
+        alertas.append("Nenhuma licitação foi devolvida para esse identificador; confira o id "
+                       "ou o processo.")
+        motivos.append("nenhuma licitação foi devolvida para esse identificador")
+
+    faltantes = [nome for nome, chave in (("codigo_ug", "codigo_ug"), ("numero", "numero"),
+                                          ("codigo_modalidade", "codigo_modalidade"))
+                 if not identificadores.get(chave)]
+    params_relacionados = {"codigoUG": identificadores.get("codigo_ug"),
+                           "numero": identificadores.get("numero"),
+                           "codigoModalidade": identificadores.get("codigo_modalidade")}
+
+    async def itens_parte() -> dict[str, Any]:
+        if nao_consultado_motivo:
+            return {"nao_consultado": True, "motivo": f"Itens não consultados: {nao_consultado_motivo}."}
+        if identificadores.get("id") is None:
+            return {"nao_consultado": True,
+                    "motivo": "Itens não consultados: o registro resolvido não trouxe o id da licitação."}
+        return await _secao_lista_licitacao(
+            "/api-de-dados/licitacoes/itens-licitados", {"id": identificadores["id"]},
+            paginas, "itens", "itens licitados")
+
+    def relacionada(caminho: str, campo_itens: str, rotulo_vazio: str, paginado: bool = True):
+        async def parte() -> dict[str, Any]:
+            if nao_consultado_motivo:
+                return {"nao_consultado": True,
+                        "motivo": f"{rotulo_vazio.capitalize()} não consultados: {nao_consultado_motivo}."}
+            if faltantes:
+                return {"nao_consultado": True,
+                        "motivo": f"{rotulo_vazio.capitalize()} não consultados: o registro da "
+                                  f"licitação não trouxe {', '.join(faltantes)}; informe esse(s) "
+                                  "parâmetro(s) na chamada."}
+            return await _secao_lista_licitacao(
+                caminho, params_relacionados, paginas, campo_itens, rotulo_vazio, paginado)
+        return parte
+
+    itens, participantes, contratos, empenhos = await asyncio.gather(
+        _secao(itens_parte()),
+        _secao(relacionada("/api-de-dados/licitacoes/participantes", "participantes", "participantes")()),
+        _secao(relacionada("/api-de-dados/licitacoes/contratos-relacionados-licitacao",
+                           "contratos", "contratos relacionados", paginado=False)()),
+        _secao(relacionada("/api-de-dados/licitacoes/empenhos", "empenhos", "empenhos")()),
+    )
+    secoes = {"itens": itens, "participantes": participantes,
+              "contratos": contratos, "empenhos": empenhos}
+    rotulos_secao = {"itens": "itens licitados", "participantes": "participantes",
+                     "contratos": "contratos relacionados", "empenhos": "empenhos"}
+    vazias: list[str] = []
+    for chave, parte in secoes.items():
+        rotulo = rotulos_secao[chave]
+        if "erro" in parte:
+            alertas.append(f"Não foi possível consultar {rotulo}: {parte['erro']}")
+            motivos.append(f"a consulta a {rotulo} falhou")
+        elif parte.get("nao_consultado"):
+            alertas.append(parte["motivo"])
+            motivos.append(f"{rotulo} não foram consultados")
+        else:
+            if parte.get("pode_haver_mais"):
+                alertas.append(f"Foram lidos {parte.get('registros')} registros de {rotulo}; "
+                               "pode haver mais (aumente paginas). Os totais cobrem só os "
+                               "registros lidos.")
+                motivos.append(f"a consulta a {rotulo} tem mais páginas do que as lidas")
+            if not parte.get("registros"):
+                vazias.append(rotulo)
+    if vazias:
+        alertas.append("Seções sem registros devolvidos: " + ", ".join(vazias) + ".")
+
+    lista_participantes = participantes.get("participantes") or []
+    if participantes.get("registros") == 1:
+        quem = _rotulo_registro(lista_participantes[0] if lista_participantes else {},
+                                ("nomeParticipante", "participante.nome", "nome", "razaoSocial",
+                                 "cpfCnpjParticipante", "participante.cpfCnpj", "cpfCnpj"))
+        detalhe = f" ({quem})" if quem else ""
+        if participantes.get("pode_haver_mais"):
+            alertas.append(f"Um participante nas páginas lidas{detalhe}; pode haver mais.")
+        else:
+            alertas.append(f"Participante único nos registros devolvidos{detalhe}.")
+    contratos_lista = contratos.get("contratos") or []
+    empenhos_lista = empenhos.get("empenhos") or []
+    if contratos.get("registros") and empenhos.get("registros") == 0:
+        rotulos = ", ".join(str(r) for r in (
+            _rotulo_registro(contrato, ("id", "numero", "numeroContrato"))
+            for contrato in contratos_lista[:5]) if r)
+        detalhe = f" (contratos {rotulos})" if rotulos else ""
+        alertas.append(f"{contratos['registros']} contrato(s) relacionado(s){detalhe} sem empenho "
+                       "localizado nas páginas lidas.")
+    if empenhos.get("registros") and contratos.get("registros") == 0:
+        alertas.append(f"{empenhos['registros']} empenho(s) localizado(s) sem contrato relacionado "
+                       "devolvido pela consulta.")
+
+    valor_estimado = _valor_numerico(dados, (
+        "valorEstimado", "valorEstimadoCompra", "valorTotalEstimado", "valorEstimadoLicitacao"))
+    if valor_estimado is None:
+        estimados_itens = [v for item in (itens.get("itens") or [])
+                           if (v := _valor_numerico(item, (
+                               "valorTotalEstimado", "valorEstimadoTotal", "valorEstimado"))) is not None]
+        valor_estimado = round(sum(estimados_itens), 2) if estimados_itens else None
+    valores_contratados = [v for contrato in contratos_lista
+                           if (v := _valor_numerico(contrato, (
+                               "valorFinalCompra", "valorContrato", "valorInicialCompra", "valor"))) is not None]
+    valor_contratado = round(sum(valores_contratados), 2) if valores_contratados else None
+    diferenca = None
+    if valor_estimado is not None and valor_contratado is not None:
+        diferenca = round(valor_contratado - valor_estimado, 2)
+        if diferenca:
+            percentual = (f" ({diferenca / valor_estimado * 100:.1f}% sobre o estimado)"
+                          if valor_estimado else "")
+            alertas.append(
+                f"Valor estimado de {valor_estimado:.2f} e valor contratado de "
+                f"{valor_contratado:.2f} nos contratos lidos: diferença de {diferenca:.2f}"
+                f"{percentual}.")
+
+    parametros = {k: v for k, v in {
+        "id": id, "processo": processo_digitos, "codigo_ug": ug_informada,
+        "numero": numero_api, "codigo_modalidade": modalidade_informada, "paginas": paginas,
+    }.items() if v is not None}
+    return {
+        "parametros": parametros,
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": bool(motivos),
+        "parcial_motivos": motivos,
+        "resumo": {
+            "itens_registros": itens.get("registros"),
+            "participantes_registros": participantes.get("registros"),
+            "contratos_registros": contratos.get("registros"),
+            "empenhos_registros": empenhos.get("registros"),
+            "totais_itens": itens.get("totais") or {},
+            "totais_contratos": contratos.get("totais") or {},
+            "totais_empenhos": empenhos.get("totais") or {},
+            "valor_estimado": valor_estimado,
+            "valor_contratado": valor_contratado,
+            "diferenca_contratado_estimado": diferenca,
+        },
+        "licitacao": licitacao,
+        "itens": itens,
+        "participantes": participantes,
+        "contratos": contratos,
+        "empenhos": empenhos,
+        "requisicoes": {
+            "paginas_por_consulta": paginas,
+            "maximo": 3 * paginas + 2,
+            "observacao": "Uma consulta para resolver a licitação, até paginas páginas de itens, "
+                          "participantes e empenhos e uma de contratos relacionados; o limitador "
+                          "do servidor respeita o limite por minuto da chave.",
+        },
+        "observacao": "Totais são somas dos registros lidos, os mesmos das consultas individuais "
+                      "com os mesmos parâmetros e páginas. Alertas descrevem os registros "
+                      "devolvidos e apontam o dado que os motivou; não são conclusão sobre a "
+                      "compra. Valor de contrato é o registrado no contrato, não o que foi pago; "
+                      "empenhos são os documentos devolvidos pela consulta da licitação.",
+    }
 
 
 @ferramenta

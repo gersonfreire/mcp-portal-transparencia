@@ -15,10 +15,14 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 33 read-only query tools (30 dedicated, 3 generic) covering all **133 GET queries** in the API
-  catalog, plus 5 ready-made prompts: investigate a supplier, agency spending, federal money
-  in a municipality, parliamentary amendments, and period comparison.
+- 34 read-only query tools (31 dedicated, 3 generic) covering all **133 GET queries** in the API
+  catalog, plus 6 ready-made prompts: investigate a supplier, agency spending, federal money
+  in a municipality, parliamentary amendments, investigate a bid, and period comparison.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
+- Bid dossier: bid details, items, participants, related contracts, and commitments for one
+  purchase by id or process number, with totals, descriptive alerts, and partial failure by
+  section. Example: "Detail bid 67890: what was bid, who took part, who won, for how much, and
+  how much has been committed?"
 - Municipality panorama: federal transfers, social benefit totals (Novo Bolsa Família, BPC,
   Pé-de-Meia, Gás do Povo) and top recipients for a municipality in a month, in one answer.
 - Parliamentary amendments: author, destination, and execution by stage (committed, accrued,
@@ -191,6 +195,7 @@ answers may mix Portuguese field names):
 - "How much did the Ministry of Health spend in 2026, committed vs. paid?"
 - "Which companies received the most from this agency this year?"
 - "How much federal money went to municipality 3205309 last month, including social benefits?"
+- "Detail bid 67890: items, participants, related contracts, and commitments." (bid dossier)
 
 ## Response cache
 
