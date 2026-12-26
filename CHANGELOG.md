@@ -26,7 +26,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   Hub é pulado com aviso no log e a publicação no GHCR segue normal. Os READMEs trazem os dois
   endereços da imagem e o passo a passo da conta e do token para o mantenedor.
 - Apoio pelo Patreon ativado (item 22 do roadmap): arquivo `.github/FUNDING.yml` com o campo
-  `patreon: gersonfreire`, para o botão Sponsor aparecer no repositório. Os READMEs (português
+  `patreon: gersonamorim`, para o botão Sponsor aparecer no repositório. Os READMEs (português
   e inglês) trazem a seção de apoio com o link da página e o registro de que o apoio é
   voluntário e nenhuma funcionalidade depende dele.
 
