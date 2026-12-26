@@ -465,7 +465,11 @@ ligada (veja abaixo), ele passa a manter sessões.
 
 A imagem pronta é publicada a cada release no GitHub Container Registry
 (`ghcr.io/gersonfreire/mcp-portal-transparencia`, para amd64 e arm64), então não é preciso
-clonar nem instalar Python:
+clonar nem instalar Python. A mesma imagem, com as mesmas tags (versão e `latest`) e
+arquiteturas, também é publicada no Docker Hub
+(`docker.io/gersonfreire/mcp-portal-transparencia`) assim que os segredos descritos em
+"Publicação no Docker Hub (mantenedor)", abaixo, estiverem configurados; até lá, a release
+publica só no GHCR e a rotina avisa no log.
 
 ```bash
 docker run -d -p 8000:8000 \
@@ -487,6 +491,22 @@ docker build -t mcp-portal-transparencia .
 ```
 
 Gere valores aleatórios com `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+
+**Publicação no Docker Hub (mantenedor).** A rotina `.github/workflows/docker.yml` já publica
+nos dois registros; falta só a conta e o token, uma única vez:
+
+1. Crie a conta no [Docker Hub](https://hub.docker.com/) — de preferência com o usuário
+   `gersonfreire`, o mesmo do GitHub, para o endereço acima valer — e um repositório público
+   chamado `mcp-portal-transparencia`.
+2. No Docker Hub, em *Account settings → Personal access tokens*, crie um token de acesso com
+   permissão de leitura e escrita (*Read & Write*). Copie o token na hora: ele só aparece uma
+   vez.
+3. No GitHub, em *Settings → Secrets and variables → Actions* deste repositório, crie os
+   segredos `DOCKERHUB_USERNAME` (o usuário do Docker Hub) e `DOCKERHUB_TOKEN` (o token do
+   passo anterior). Nenhuma credencial vai para o código.
+4. Na release seguinte, a rotina entra no Docker Hub com esses segredos e publica a imagem com
+   as mesmas tags do GHCR. Sem os segredos, ela pula o Docker Hub com um aviso no log e a
+   publicação no GHCR segue normal.
 
 ### Proteção do endpoint
 
