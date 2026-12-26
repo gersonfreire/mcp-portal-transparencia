@@ -26,9 +26,9 @@ jobs:
             echo "A tag $TAG não corresponde à versão v$versao do pyproject.toml"
             exit 1
           fi
-      - run: pip install -e ".[dev]" build
+      - run: pip install --require-hashes -r requirements-dev.txt
       - run: pytest -q
-      - run: python -m build
+      - run: python -m build --no-isolation
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pacote
