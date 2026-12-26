@@ -94,6 +94,24 @@ def roteiro_comparar_periodos(alvo: str, periodo_inicial: str, periodo_final: st
 {AVISO_FINAL}"""
 
 
+def roteiro_emendas_parlamentares(autor: str, ano: str | None = None, destino: str | None = None) -> str:
+    nome = (autor or "").strip()
+    if not nome:
+        raise ValueError("Informe o nome do parlamentar ou da bancada.")
+    a = _ano_ou_atual(ano)
+    recorte = (destino or "").strip()
+    destino_texto = f' e destino "{recorte}"' if recorte else ""
+    destino_param = (f', uf_destino="{recorte.upper()}"' if len(recorte) == 2 and recorte.isalpha()
+                     else f', municipio_destino="{recorte}"' if recorte else "")
+    return f"""Mostre as emendas parlamentares de "{nome}" em {a}{destino_texto}, segundo o Portal da Transparência.
+
+1. Chame panorama_emendas com nome_autor="{nome}", ano={a}{destino_param}. Ela traz os totais por etapa (empenhado, liquidado, pago e restos), o ranking e os convênios, parcerias e documentos relacionados, com alertas de falha parcial.
+2. Se houver alertas de mais páginas, repita com paginas maior antes de apresentar os totais como completos. Se uma parte relacionada falhar, diga isso.
+3. Responda com: quantas emendas foram lidas, quanto foi empenhado, liquidado e pago em cada etapa, os principais destinos e o que virou convênio ou parceria. A API não devolve o valor indicado da emenda: não apresente o empenhado como valor indicado nem como valor pago.
+
+{AVISO_FINAL}"""
+
+
 def registrar(mcp: MCPServer) -> None:
     mcp.prompt(
         name="investigar_fornecedor",
@@ -110,6 +128,11 @@ def registrar(mcp: MCPServer) -> None:
         title="Dinheiro federal no município",
         description="Transferências da União, benefícios sociais e maiores favorecidos de um município num mês.",
     )(roteiro_dinheiro_federal_no_municipio)
+    mcp.prompt(
+        name="emendas_parlamentares",
+        title="Emendas parlamentares",
+        description="Emendas de um parlamentar ou bancada num ano: autor, destino, execução por etapa e relacionados.",
+    )(roteiro_emendas_parlamentares)
     mcp.prompt(
         name="comparar_periodos",
         title="Comparar períodos",

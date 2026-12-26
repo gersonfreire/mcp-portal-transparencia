@@ -5,6 +5,22 @@ Todas as mudanças relevantes deste projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Ferramenta `panorama_emendas` (issue #91): emendas parlamentares por ano, autor, número,
+  código, tipo, função/subfunção, destino (UF/município) e favorecido, com totais separados
+  por etapa da execução (empenhado, liquidado, pago e restos), ranking por autor, destino ou
+  tipo e convênios, parcerias e documentos relacionados, com falha parcial declarada. Cada
+  emenda conta uma única vez nos totais, mesmo repetida entre páginas ou consultas. A API não
+  devolve o valor indicado da emenda: ele vem vazio e explicado, nunca substituído por outra
+  etapa. O recorte por destino é feito sobre a localidade do gasto dos registros lidos e o de
+  favorecido por interseção de códigos, porque as consultas do catálogo não combinam esses
+  filtros; os dois recortes vêm declarados na resposta. Aceita `formato="markdown"` ou `"csv"`,
+  com seções por etapa, ranking, emendas e relacionados. Novo roteiro pronto "Emendas
+  parlamentares". O servidor passa a 33 ferramentas (30 dedicadas e 3 genéricas) e 5 roteiros.
+
 ## [0.14.0] - 2026-12-24
 
 ### Alterado
