@@ -58,6 +58,31 @@ Whether it reaches the person depends on the client passing it along, which has 
 verified in real clients (issue #47). Operators who do not want it can turn it off with
 `PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA=0`.
 
+## Support the maintenance (Patreon, in preparation)
+
+Anyone who wants to support the maintenance with a monthly amount will be able to do so on
+Patreon, at the intended address <https://www.patreon.com/gersonfreire>. **Honest caveat: the
+account and the page do not exist yet**, so that address is not an active support link yet and
+the Sponsor button does not appear on the repository yet. The `.github/FUNDING.yml` file is
+already prepared with the `patreon` field documented and commented out; it is only enabled
+after the page is published and checked. No feature depends on support: the server stays free
+and complete for everyone, and the star above remains the immediate way to help.
+
+**Patreon account (maintainer).** Only the account is missing, once:
+
+1. Create the [Patreon](https://www.patreon.com/) account and the project page — preferably
+   with the username `gersonfreire`, the same as on GitHub, so the address above holds. If the
+   username is a different one, the address and the `FUNDING.yml` field follow the real name.
+2. Define the monthly support tiers and the page text, making clear that support is voluntary
+   and unlocks no feature.
+3. Set up payouts on the account and check Patreon's current fees and rules before publishing
+   the page.
+4. Publish the page and open the address to confirm it leads to the right page.
+5. Uncomment the `patreon:` line in `.github/FUNDING.yml` (username only, no URL) and commit
+   it to `main`; check that the Sponsor button appears on the repository and leads to the page.
+6. Remove the "in preparation" caveat from this section and from the equivalent one in
+   [README.md](README.md), leaving the active support link in both.
+
 Version 0.17.0 (2026-12-26). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.

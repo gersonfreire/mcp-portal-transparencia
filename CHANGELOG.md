@@ -15,6 +15,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` do repositório. Sem os segredos, o passo do Docker
   Hub é pulado com aviso no log e a publicação no GHCR segue normal. Os READMEs trazem os dois
   endereços da imagem e o passo a passo da conta e do token para o mantenedor.
+- Preparação do apoio pelo Patreon (item 22 do roadmap): arquivo `.github/FUNDING.yml` com o
+  campo `patreon` documentado e comentado até a conta e a página existirem — sem ele, o botão
+  Sponsor não aparece e nenhum link quebrado é exibido. Os READMEs (português e inglês)
+  ganham a seção de apoio com o endereço pretendido, a ressalva de que a página ainda está em
+  preparação, o registro de que nenhuma funcionalidade depende de apoio e o passo a passo da
+  conta para o mantenedor.
 
 ## [0.17.0] - 2026-12-26
 
