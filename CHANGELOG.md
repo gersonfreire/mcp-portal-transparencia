@@ -9,6 +9,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Correção dos alertas corrigíveis do OpenSSF Scorecard: dependências das rotinas
+  do GitHub Actions e da imagem Docker fixadas por versão e hash
+  (`requirements-dev.txt` e `requirements.txt`, instaladas com
+  `pip install --require-hashes`), imagem base `python:3.12-slim` fixada por
+  digest e pacote rodando do código-fonte copiado na imagem, análise estática
+  com CodeQL (`codeql.yml`) e fuzzing com ClusterFuzzLite sobre os conversores
+  puros (`fuzz/valores_fuzzer.py`). A política de segurança ganha o endereço
+  direto do relato privado e os prazos de divulgação. Os alertas de critério
+  (Code-Review, Maintained, Branch-Protection e CII-Best-Practices) ficam
+  documentados no `SECURITY.md` como limitação de projeto de mantenedor único.
 - Publicação da imagem Docker também no Docker Hub (item 19 do roadmap): a rotina
   `docker.yml` passa a publicar a mesma imagem, com as mesmas tags (versão e `latest`) e
   arquiteturas (amd64 e arm64), no GHCR e no Docker Hub, entrando neste último com os segredos
