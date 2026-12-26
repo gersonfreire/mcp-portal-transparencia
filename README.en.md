@@ -15,12 +15,17 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 32 read-only query tools (29 dedicated, 3 generic) covering all **133 GET queries** in the API
-  catalog, plus 4 ready-made prompts: investigate a supplier, agency spending, federal money
-  in a municipality, and period comparison.
+- 33 read-only query tools (30 dedicated, 3 generic) covering all **133 GET queries** in the API
+  catalog, plus 5 ready-made prompts: investigate a supplier, agency spending, federal money
+  in a municipality, parliamentary amendments, and period comparison.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
 - Municipality panorama: federal transfers, social benefit totals (Novo Bolsa Família, BPC,
   Pé-de-Meia, Gás do Povo) and top recipients for a municipality in a month, in one answer.
+- Parliamentary amendments: author, destination, and execution by stage (committed, accrued,
+  paid, and carryovers) in one answer, with a ranking and related agreements, partnerships, and
+  documents. The API does not return the amount originally indicated, and the answer says so
+  instead of swapping one stage for another. Example: "Which amendments did Representative
+  Example direct to Espírito Santo in 2026, and how much was actually paid?"
 - Period comparison: agency spending between two years and municipality transfers/benefits
   between two months, with absolute and percentage change and explicit limits (an open period,
   a failed query, or missing pages omit the percentage).

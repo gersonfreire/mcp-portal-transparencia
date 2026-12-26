@@ -12,7 +12,8 @@ def _texto(nome, **args):
 
 def test_roteiros_aparecem_no_menu():
     prompts = {p.name: p for p in rodar(server.mcp.list_prompts())}
-    assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio", "comparar_periodos"}
+    assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio",
+                   "comparar_periodos", "emendas_parlamentares"}
     assert prompts["investigar_fornecedor"].title == "Investigar fornecedor"
     obrigatorios = {a.name for a in prompts["investigar_fornecedor"].arguments if a.required}
     assert obrigatorios == {"cnpj"}
@@ -52,3 +53,11 @@ def test_comparar_periodos_roteiro():
 def test_roteiros_recusam_dados_invalidos(nome, args):
     with pytest.raises(Exception):
         _texto(nome, **args)
+
+
+def test_emendas_parlamentares_roteiro():
+    texto = _texto("emendas_parlamentares", autor="Dep. Exemplo", ano="2026", destino="ES")
+    assert "panorama_emendas" in texto and 'uf_destino="ES"' in texto
+    assert "valor indicado" in texto
+    texto = _texto("emendas_parlamentares", autor="Dep. Exemplo", destino="Vitória")
+    assert 'municipio_destino="Vitória"' in texto

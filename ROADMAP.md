@@ -16,51 +16,22 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 23. Emendas parlamentares: autor, destino e execução (issue #91) | Recurso | 5 | 3 |
-| 2 | 24. Dossiê da licitação ponta a ponta (issue #92) | Recurso | 4 | 3 |
-| 3 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
-| 4 | 25. Execução orçamentária: previsto × executado (issue #93) | Recurso | 4 | 4 |
-| 5 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
-| 6 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
+| 1 | 24. Dossiê da licitação ponta a ponta (issue #92) | Recurso | 4 | 3 |
+| 2 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
+| 3 | 25. Execução orçamentária: previsto × executado (issue #93) | Recurso | 4 | 4 |
+| 4 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
+| 5 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
 
-Em resumo: primeiro as emendas parlamentares com autor, destino e execução,
-a pergunta cidadã mais completa que o catálogo já permite responder; em
-seguida o dossiê da licitação ponta a ponta; depois a imagem também no
-Docker Hub, frente rápida de adoção que depende da conta e do token no
-registro; então a execução orçamentária com denominador comparável, as
-doações pelo Patreon e, por último, os recursos gratuitos e pagos com
-OAuth, que dependem de um serviço hospedado.
+Em resumo: primeiro o dossiê da licitação ponta a ponta; depois a imagem
+também no Docker Hub, frente rápida de adoção que depende da conta e do
+token no registro; então a execução orçamentária com denominador
+comparável, as doações pelo Patreon e, por último, os recursos gratuitos
+e pagos com OAuth, que dependem de um serviço hospedado.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
-
-### 23. Emendas parlamentares: autor, destino e execução (issue #91)
-
-**Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
-
-O catálogo tem oito consultas de emendas parlamentares, mas a ferramenta dedicada atual,
-`listar_emendas`, cobre só parte da pergunta mais comum: quem indicou, para onde foi, quanto
-foi empenhado, liquidado e pago e se a emenda virou convênio ou parceria. Hoje responder isso
-exige conhecer os endpoints genéricos e cruzar respostas manualmente, com risco de somar
-registros duplicados ou confundir valor indicado com valor executado. A consulta dedicada junta
-indicação, destino e execução, deixando explícito em que etapa cada valor está.
-
-- Ferramenta dedicada com filtros combináveis por ano, autor, tipo de emenda, UF/município de
-  destino e favorecido, conforme os parâmetros reais das consultas do catálogo.
-- Totais separados por etapa — indicado, empenhado, liquidado e pago — sem apresentar um como
-  se fosse o outro e sem somar a mesma emenda duas vezes quando ela aparecer em mais de uma
-  consulta relacionada.
-- Quando houver relação disponível, mostrar convênios, parcerias e documentos ligados à emenda,
-  com falha parcial declarada se uma parte falhar.
-- Ranking opcional por autor, município ou favorecido sobre os registros efetivamente lidos,
-  declarando páginas lidas e parcialidade.
-- Exportação Markdown/CSV, bloco `fonte`, roteiro pronto e exemplos nos dois READMEs.
-- Pronto quando: os totais conferem com as consultas individuais equivalentes nos mesmos
-  filtros e páginas, nenhuma resposta chama valor indicado de valor pago nem omite que a soma
-  cobre só os registros lidos quando a paginação for parcial, e falha numa consulta relacionada
-  não derruba as demais.
 
 ### 24. Dossiê da licitação ponta a ponta (issue #92)
 
@@ -171,6 +142,41 @@ outras pessoas, e é esse serviço que o item pressupõe.
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
+
+### 23. Emendas parlamentares: autor, destino e execução (issue #91)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+O catálogo tem oito consultas de emendas parlamentares, mas a ferramenta dedicada atual,
+`listar_emendas`, cobre só parte da pergunta mais comum: quem indicou, para onde foi, quanto
+foi empenhado, liquidado e pago e se a emenda virou convênio ou parceria. Hoje responder isso
+exige conhecer os endpoints genéricos e cruzar respostas manualmente, com risco de somar
+registros duplicados ou confundir valor indicado com valor executado. A consulta dedicada junta
+indicação, destino e execução, deixando explícito em que etapa cada valor está.
+
+- Ferramenta dedicada com filtros combináveis por ano, autor, tipo de emenda, UF/município de
+  destino e favorecido, conforme os parâmetros reais das consultas do catálogo.
+- Totais separados por etapa — indicado, empenhado, liquidado e pago — sem apresentar um como
+  se fosse o outro e sem somar a mesma emenda duas vezes quando ela aparecer em mais de uma
+  consulta relacionada.
+- Quando houver relação disponível, mostrar convênios, parcerias e documentos ligados à emenda,
+  com falha parcial declarada se uma parte falhar.
+- Ranking opcional por autor, município ou favorecido sobre os registros efetivamente lidos,
+  declarando páginas lidas e parcialidade.
+- Exportação Markdown/CSV, bloco `fonte`, roteiro pronto e exemplos nos dois READMEs.
+- Pronto quando: os totais conferem com as consultas individuais equivalentes nos mesmos
+  filtros e páginas, nenhuma resposta chama valor indicado de valor pago nem omite que a soma
+  cobre só os registros lidos quando a paginação for parcial, e falha numa consulta relacionada
+  não derruba as demais.
+
+*(Entregue pela ferramenta `panorama_emendas`: filtros por ano, autor, tipo,
+função/subfunção, destino (UF/município, recorte declarado sobre a localidade
+do gasto dos registros lidos) e favorecido (interseção de códigos), totais por
+etapa com cada emenda contada uma vez, ranking por autor/destino/tipo e
+convênios, parcerias e documentos relacionados com falha parcial declarada.
+A API não devolve o valor indicado, então ele vem vazio e explicado, nunca
+substituído pelo empenhado. Exportação Markdown/CSV, roteiro pronto e exemplos
+nos dois READMEs.)*
 
 ### 18. Testar VS Code, Cursor e Codex de verdade (issue #47)
 

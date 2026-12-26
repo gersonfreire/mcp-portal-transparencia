@@ -20,14 +20,18 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 32 ferramentas de consulta somente leitura, sendo 29 dedicadas e 3 genéricas que cobrem as 133
+- 33 ferramentas de consulta somente leitura, sendo 30 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
-  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 34 ferramentas expostas.
-- 4 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
-  dinheiro federal no município e comparar períodos.
+  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 35 ferramentas expostas.
+- 5 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
+  dinheiro federal no município, emendas parlamentares e comparar períodos.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
 - Panorama do município: transferências da União, totais de benefícios sociais e maiores
   favorecidos de um município num mês, numa só resposta.
+- Emendas parlamentares: autor, destino e execução por etapa (empenhado, liquidado, pago e
+  restos) numa só resposta, com ranking e convênios, parcerias e documentos relacionados. A API
+  não devolve o valor indicado da emenda, e a resposta diz isso em vez de trocar uma etapa por
+  outra.
 - Comparação entre períodos: gastos de um órgão entre dois anos e transferências/benefícios de
   um município entre dois meses, com variação absoluta e percentual e os limites da comparação
   explícitos (período aberto, falha ou página faltante omite o percentual).
@@ -131,6 +135,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `recursos_recebidos` | Recursos federais recebidos por favorecido num período |
 | `transferencias` | Transferências da União num mês |
 | `listar_emendas` | Emendas parlamentares |
+| `panorama_emendas` | Emendas por ano, autor, tipo, destino (UF/município) e favorecido: totais por etapa, ranking e convênios, parcerias e documentos relacionados |
 | `listar_servidores` / `remuneracao_servidor` | Servidores federais e remuneração mensal |
 | `listar_viagens` | Viagens a serviço de um órgão |
 | `gastos_cartao_pagamento` | Gastos com CPGF, CPCC e CPDC |
@@ -153,11 +158,12 @@ as ferramentas certas.
 | Investigar fornecedor | CNPJ e, se quiser, o ano | Dossiê da empresa, detalhe das sanções e órgãos com que mais contrata |
 | Gastos de um órgão | Nome ou código do órgão e, se quiser, o ano | Despesa empenhada, liquidada e paga, maiores fornecedores e cartão de pagamento |
 | Dinheiro federal no município | Código IBGE (7 dígitos) e mês | Transferências da União, totais de benefícios sociais e maiores favorecidos |
+| Emendas parlamentares | Parlamentar ou bancada, ano e destino opcionais | Emendas do autor no ano, com execução por etapa, principais destinos e relacionados |
 | Comparar períodos | Órgão ou município e dois períodos | Variação entre dois anos de um órgão ou dois meses de um município, com os limites da comparação |
 
 ### Exemplos de perguntas
 
-Depois de conectar, dá para perguntar em linguagem comum. Quatro exemplos, um por roteiro
+Depois de conectar, dá para perguntar em linguagem comum. Exemplos, um por roteiro
 pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
 
 - **Fornecedor:** "Investigue o CNPJ 00.000.000/0001-00: ele tem sanções no CEIS ou no
@@ -168,6 +174,9 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
 - **Dinheiro federal no município:** "Quanto a União transferiu para o município de
   código IBGE 3205309 em novembro de 2026, e quanto foi de benefícios sociais?" — usa o
   roteiro *Dinheiro federal no município*.
+- **Emendas:** "Quais emendas o deputado Exemplo indicou em 2026 para o Espírito Santo?
+  Quanto foi empenhado, liquidado e pago, e o que virou convênio?" — usa o roteiro *Emendas
+  parlamentares*.
 - **Comparar períodos:** "O Ministério da Educação gastou mais em 2025 ou em 2024? E
   Vitória-ES recebeu mais transferências em outubro de 2026 ou de 2025?" — usa o roteiro
   *Comparar períodos*.
@@ -198,7 +207,7 @@ fica escondida. Com o que o bloco informa dá para repetir a consulta fora do se
 própria chave.
 
 Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
-`resumir_consulta`, `panorama_municipio`, `comparar_gastos_orgao` e
+`resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `comparar_gastos_orgao` e
 `comparar_periodos_municipio`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
