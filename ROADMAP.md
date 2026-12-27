@@ -95,6 +95,29 @@ outras pessoas, e é esse serviço que o item pressupõe.
 
 Itens desta lista já entregues, fora da ordem de prioridade.
 
+### 26. Simetria com os projetos irmãos: cobertura e cruzamento sugerido
+
+**Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** recurso
+
+Os três projetos irmãos já traziam `cobertura_e_metodologia` e o bloco
+estruturado `cruzamento_sugerido` nas respostas com município ou CNPJ; este
+projeto era o único sem os dois, e os READMEs ainda diziam que o bloco estava
+"previsto" nos projetos novos.
+
+- Ferramenta `cobertura_e_metodologia` espelhando a dos irmãos: cobertura do
+  catálogo por grupo, chave, limites, frescor, método, limitações e projetos
+  irmãos, sem consultar a API nem pedir chave, exportável.
+- `cruzamento_sugerido` nas respostas cujo recorte é um município (código
+  IBGE) ou um CNPJ, com as consultas sugeridas nos irmãos; mais de um
+  identificador traz `cruzamentos_sugeridos`, CPF nunca gera cruzamento e o
+  bloco vai dentro da exportação em Markdown e CSV.
+- Pronto quando: os quatro projetos têm a mesma ferramenta de cobertura e o
+  mesmo bloco de cruzamento, com testes, e nenhum servidor chama o outro.
+
+*(Implementado depois da 0.17.0, ainda não lançado em release: 36 ferramentas,
+178 testes. A exibição do bloco pelos clientes reais segue dependendo de o
+cliente repassá-lo, como o pedido de estrela.)*
+
 ### 24. Dossiê da licitação ponta a ponta (issue #92)
 
 **Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso

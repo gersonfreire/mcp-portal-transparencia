@@ -23,7 +23,7 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 
-from . import __version__, catalogo, chave_usuario, exportacao, municipios, roteiros, valores
+from . import __version__, catalogo, chave_usuario, exportacao, fonte as fonte_irmaos, municipios, roteiros, valores
 from . import formatos as fmt
 from .cliente import (
     ChaveAusente,
@@ -64,6 +64,10 @@ Como usar:
   próprio conteúdo e no campo "parcial".
 - Para achar o código de um órgão pelo nome, use buscar_orgao. Para o código IBGE de um
   município pelo nome e UF, use buscar_municipio.
+- Respostas com município ou CNPJ trazem "cruzamento_sugerido" com o identificador (código
+  IBGE ou CNPJ) e as consultas sugeridas nos projetos irmãos (preco-na-bomba-mcp,
+  escola-da-minha-cidade-mcp e siconfi-mcp). Nenhum servidor chama o outro. Para cobertura,
+  método e limitações deste conector, use cobertura_e_metodologia.
 - Os dados são públicos, mas incluem dados pessoais (servidores, beneficiários). Use só para a
   finalidade pedida pelo usuário.
 - Raramente (uma vez por sessão) a resposta traz o campo "apoio_ao_projeto", um pedido curto de
@@ -170,6 +174,26 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
     resto. Falha de uma parte vira motivo e seção com o erro, nunca some.
     """
     motivos: list[str] = []
+    if "cobertura" in res and "metodo" in res and "ferramentas" in res:  # cobertura_e_metodologia
+        cobertura = res.get("cobertura") or {}
+        secoes = [
+            ("Estado do projeto", [{"campo": "versao", "valor": res.get("versao")},
+                                   {"campo": "estado_do_projeto",
+                                    "valor": res.get("estado_do_projeto")},
+                                   {"campo": "proximo_passo", "valor": res.get("proximo_passo")}]),
+            ("Ferramentas", [{"ferramenta": nome} for nome in res.get("ferramentas") or []]),
+            ("Cobertura — consultas por grupo",
+             [{"grupo": grupo, "consultas": quantidade}
+              for grupo, quantidade in (cobertura.get("consultas_por_grupo") or {}).items()]),
+            ("Cobertura", _linhas_escalares(cobertura, ("consultas_por_grupo",))),
+            ("Identificadores e cruzamento",
+             _linhas_escalares(res.get("identificadores") or {})),
+            ("Método", [{"metodo": item} for item in res.get("metodo") or []]),
+            ("Limitações", [{"limitacao": item} for item in res.get("limitacoes") or []]),
+            ("Projetos irmãos", [{"projeto": nome} for nome in res.get("projetos_irmaos") or []]),
+        ]
+        return ("Portal da Transparência — cobertura e metodologia",
+                {"versao": res.get("versao")}, secoes, motivos)
     if "linhas" in res and "totais_gerais" in res:  # resumir_consulta
         if res.get("proxima_pagina"):
             motivos.append("há mais páginas: as somas cobrem só os registros lidos "
@@ -429,12 +453,14 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
                     "Os formatos markdown e csv valem para consultas de lista e para "
                     "dossie_fornecedor, dossie_licitacao, verificar_sancoes, resumir_consulta, "
                     "panorama_municipio, panorama_emendas, comparar_gastos_orgao, "
-                    "comparar_periodos_municipio e execucao_orcamentaria. "
+                    "comparar_periodos_municipio, execucao_orcamentaria e "
+                    "cobertura_e_metodologia. "
                     "Use formato='json' nesta consulta."
                 )
             titulo_combinado, parametros_combinados, secoes, motivos_combinados = combinada
             itens = [item for _, parte in secoes for item in parte]
     fonte = res.get("fonte")
+    cruzamento = res.get("cruzamentos_sugeridos") or res.get("cruzamento_sugerido")
     endpoint = res.get("endpoint")
     titulo = "Portal da Transparência — relatório da consulta"
     if endpoint:
@@ -475,13 +501,18 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
                 cortadas.append((nome, parte[:restantes]))
                 restantes -= min(restantes, len(parte))
             if formato == "csv":
-                return exportacao.para_csv_secoes(cortadas, fonte, aviso or None), aviso
+                return exportacao.para_csv_secoes(
+                    cortadas, fonte, aviso or None, cruzamento), aviso
             return exportacao.para_markdown_secoes(
-                titulo_combinado, parametros_combinados, cortadas, fonte, aviso or None), aviso
+                titulo_combinado, parametros_combinados, cortadas, fonte,
+                aviso or None, cruzamento), aviso
         if formato == "csv":
-            return exportacao.para_csv(itens[:quantos], fonte, aviso or None), aviso
+            return exportacao.para_csv(
+                itens[:quantos], fonte, aviso or None, cruzamento), aviso
         totais = res.get("totais") if quantos == len(itens) else None
-        return exportacao.para_markdown(titulo, parametros, itens[:quantos], fonte, aviso or None, totais), aviso
+        return exportacao.para_markdown(
+            titulo, parametros, itens[:quantos], fonte, aviso or None,
+            totais, cruzamento), aviso
 
     baixo, alto = 0, len(itens)
     while baixo < alto:
@@ -506,6 +537,10 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
         saida["aviso"] = aviso
     if fonte:
         saida["fonte"] = fonte
+    if res.get("cruzamento_sugerido"):
+        saida["cruzamento_sugerido"] = res["cruzamento_sugerido"]
+    if res.get("cruzamentos_sugeridos"):
+        saida["cruzamentos_sugeridos"] = res["cruzamentos_sugeridos"]
     return saida
 
 
@@ -548,6 +583,74 @@ def _talvez_pedido_estrela(res: dict[str, Any], sessao: str | None) -> None:
         res["apoio_ao_projeto"] = _PEDIDO_ESTRELA
 
 
+# Cruzamento sugerido: resposta cujo recorte é um município ou um CNPJ ganha
+# o identificador estruturado para os projetos irmãos, como nos outros três
+# conectores. Só o identificador do recorte consultado (argumento da
+# ferramenta ou campo da resposta), nunca o de cada registro de uma lista, e
+# CPF nunca gera cruzamento. Nenhum servidor chama o outro.
+_ARGS_MUNICIPIO = ("codigo_ibge",)
+_ARGS_CNPJ = ("cnpj", "cnpj_emitente", "cpf_cnpj", "codigo_favorecido",
+              "codigo_pessoa", "cpf_cnpj_favorecido")
+_PARAMETROS_MUNICIPIO = ("codigoIbge", "codigoIBGE", "codigo_ibge")
+_PARAMETROS_CNPJ = ("cpfCnpj", "cnpj", "cnpjEmitente", "codigoFavorecido",
+                    "cpfCnpjFavorecido")
+
+
+def _cruzamentos_da_resposta(res: dict[str, Any],
+                             argumentos: dict[str, Any]) -> list[dict[str, Any]]:
+    """Blocos de cruzamento do recorte consultado, sem repetir identificador."""
+    blocos: list[dict[str, Any]] = []
+    vistos: set[tuple[str, str]] = set()
+
+    def guardar(bloco: dict[str, Any] | None) -> None:
+        if not bloco:
+            return
+        ident = bloco["identificador"]
+        chave = (ident["tipo"], ident["valor"])
+        if chave not in vistos:
+            vistos.add(chave)
+            blocos.append(bloco)
+
+    municipio = res.get("municipio")
+    if isinstance(municipio, dict):
+        guardar(fonte_irmaos.cruzamento_sugerido_municipio(municipio.get("codigo_ibge")))
+    guardar(fonte_irmaos.cruzamento_sugerido_municipio(res.get("codigo_ibge")))
+    # buscar_municipio: só quando o nome resolveu um município só; candidato
+    # ambíguo não é recorte escolhido e não gera cruzamento.
+    achados = res.get("municipios")
+    if res.get("quantidade") == 1 and isinstance(achados, list) and len(achados) == 1:
+        guardar(fonte_irmaos.cruzamento_sugerido_municipio(achados[0].get("codigo_ibge")))
+    for nome in _ARGS_MUNICIPIO:
+        guardar(fonte_irmaos.cruzamento_sugerido_municipio(argumentos.get(nome)))
+
+    guardar(fonte_irmaos.cruzamento_sugerido_cnpj(res.get("cnpj")))
+    if res.get("tipo") == "CNPJ":
+        guardar(fonte_irmaos.cruzamento_sugerido_cnpj(res.get("documento")))
+    for nome in _ARGS_CNPJ:
+        guardar(fonte_irmaos.cruzamento_sugerido_cnpj(argumentos.get(nome)))
+
+    for origem in (argumentos.get("parametros"), res.get("parametros")):
+        if not isinstance(origem, dict):
+            continue
+        for nome in _PARAMETROS_MUNICIPIO:
+            guardar(fonte_irmaos.cruzamento_sugerido_municipio(origem.get(nome)))
+        for nome in _PARAMETROS_CNPJ:
+            guardar(fonte_irmaos.cruzamento_sugerido_cnpj(origem.get(nome)))
+    return blocos
+
+
+def _talvez_cruzamento(res: dict[str, Any], argumentos: dict[str, Any]) -> None:
+    """Acrescenta cruzamento_sugerido (e a lista, se houver mais de um)."""
+    if "cruzamento_sugerido" in res or "erro" in res:
+        return
+    blocos = _cruzamentos_da_resposta(res, argumentos)
+    if blocos:
+        res["cruzamento_sugerido"] = blocos[0]
+    if len(blocos) > 1:
+        res["cruzamentos_sugeridos"] = blocos
+
+
+
 def ferramenta(func):
     """Registra a ferramenta como somente leitura e traduz erros para mensagens claras.
 
@@ -567,6 +670,13 @@ def ferramenta(func):
             fonte = montar_fonte(trilha)
             if fonte and isinstance(res, dict):
                 res["fonte"] = fonte
+            if isinstance(res, dict):
+                try:
+                    argumentos = dict(
+                        inspect.signature(func).bind_partial(*args, **kwargs).arguments)
+                except (TypeError, ValueError):
+                    argumentos = dict(kwargs)
+                _talvez_cruzamento(res, argumentos)
             if formato in ("markdown", "csv") and isinstance(res, dict):
                 # Exportação nunca carrega o pedido de estrela, nem conta para ele:
                 # o conteúdo exportado é documento do usuário, com dado e fonte.
@@ -678,6 +788,116 @@ async def consultar_endpoint(
     emenda de código X."
     """
     return await cliente().get_paginas(caminho, parametros or {}, paginas)
+
+
+@ferramenta
+async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
+    """Mostra cobertura e método deste conector: consultas do catálogo por grupo, chave,
+    limites, frescor, limitações e projetos irmãos, sem consultar a API nem pedir chave.
+    Aceita markdown/csv. Ex.: "O que este conector cobre e quais os limites?"
+    """
+    endpoints = list(catalogo.carregar().values())
+    ferramentas = sorted(t.name for t in await mcp.list_tools())
+    lista_municipios = municipios._dados()
+    return {
+        "estado_do_projeto": (
+            f"Versão {__version__} do servidor, com {len(ferramentas)} ferramentas "
+            "expostas nesta instalação (no modo HTTP com a chave por usuário "
+            "ligada, somam-se configurar_chave e esquecer_chave). A ferramenta "
+            "cobertura_e_metodologia e o bloco cruzamento_sugerido nas "
+            "respostas com município ou CNPJ são a simetria com os projetos "
+            "irmãos, implementada depois da 0.17.0 e ainda não lançada em "
+            "release. Apoio pelo Patreon (gersonamorim) voluntário e sem "
+            "nenhuma funcionalidade dependente dele."
+        ),
+        "versao": __version__,
+        "ferramentas": ferramentas,
+        "quantidade_ferramentas": len(ferramentas),
+        "fonte": {
+            "api": fonte_irmaos.FONTE_OFICIAL,
+            "documentacao": fonte_irmaos.URL_FONTE_OFICIAL,
+            "consultas": [],
+            "observacao": (
+                "Esta resposta não consulta a API nem exige chave: os números "
+                "de cobertura vêm do catálogo e da lista de municípios "
+                "guardados no pacote."
+            ),
+        },
+        "cobertura": {
+            "consultas_catalogo": len(endpoints),
+            "consultas_por_grupo": catalogo.grupos(),
+            "consultas_restritas_180_por_minuto": sum(1 for e in endpoints if e.restrito),
+            "consultas_descontinuadas": sum(1 for e in endpoints if e.descontinuado),
+            "catalogo_gerado_em": catalogo.gerado_em(),
+            "municipios_na_lista_do_pacote": lista_municipios.get("quantidade"),
+            "lista_municipios_fonte": lista_municipios.get("fonte"),
+            "lista_municipios_gerada_em": lista_municipios.get("gerado_em"),
+            "chave": (
+                "As consultas de dados exigem a chave gratuita da API de "
+                "cada usuário (PORTAL_TRANSPARENCIA_API_KEY no modo local, "
+                "ou configurar_chave no modo HTTP com chave por usuário); "
+                "listar_endpoints, descrever_endpoint, buscar_municipio e "
+                "cobertura_e_metodologia não consultam a API e não pedem chave."
+            ),
+            "frescor": (
+                "Consulta ao vivo à API da CGU no momento da pergunta; o "
+                "servidor não copia nem guarda a base. Respostas repetidas "
+                "podem vir de cache só em memória, separado por chave, e o "
+                "bloco fonte declara quando isso acontece."
+            ),
+            "limites_requisicoes": (
+                "Limites oficiais por chave respeitados com espera em vez de "
+                "exceder: 400 requisições por minuto das 06:00 às 23:59 e "
+                "700 da 00:00 às 05:59 (horário de Brasília); consultas "
+                "restritas, 180 por minuto."
+            ),
+        },
+        "identificadores": {
+            "chave_principal": "código IBGE do município (7 dígitos)",
+            "tambem": ["CNPJ do fornecedor ou favorecido", "código SIAFI do órgão",
+                       "código SIAPE do servidor"],
+            "cruzamento": (
+                "Resposta cujo recorte é um município ou um CNPJ traz "
+                "cruzamento_sugerido com o identificador e as consultas "
+                "sugeridas nos projetos irmãos preco-na-bomba-mcp, "
+                "escola-da-minha-cidade-mcp e siconfi-mcp; mais de um "
+                "identificador no recorte traz também cruzamentos_sugeridos. "
+                "CPF nunca gera cruzamento e nenhum servidor chama o outro."
+            ),
+        },
+        "metodo": [
+            "Toda resposta de consulta traz o bloco fonte com as consultas "
+            "feitas à API (endpoint, parâmetros, URL, data/hora e registros), "
+            "incluindo as que falharam numa ferramenta combinada; a chave "
+            "nunca aparece nele.",
+            "Listas vêm em páginas (paginas junta até 20); totais são a soma "
+            "dos registros lidos e a resposta declara quando pode haver mais.",
+            "Valores em reais que a API manda como texto voltam como número; "
+            "empenhado, liquidado e pago são etapas distintas e nunca são "
+            "somados nem trocados entre si.",
+            "Comparação e percentual só com recortes comparáveis: período "
+            "aberto, falha, página faltante ou base zero omite o percentual "
+            "e declara o motivo, mantendo os valores absolutos lidos.",
+            "Falha de uma parte de ferramenta combinada vira seção com o erro "
+            "e motivo de parcialidade, nunca some nem derruba as outras.",
+            "Exportação markdown/csv carrega título, parâmetros, fonte, "
+            "cruzamento sugerido e aviso de parcialidade dentro do próprio "
+            "conteúdo; exportação e erro não carregam o pedido de estrela.",
+            "Cache de respostas só em memória e separado por chave de API: "
+            "órgãos por um dia, consultas restritas, de sanções, de "
+            "servidores ou com documento de pessoa por 2 minutos, demais "
+            "por 10 minutos; PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS=0 desliga.",
+        ],
+        "limitacoes": list(fonte_irmaos.LIMITACOES),
+        "projetos_irmaos": list(fonte_irmaos.PROJETOS_IRMAOS),
+        "proximo_passo": (
+            "Imagem Docker também no Docker Hub (depende da conta e do token "
+            "do mantenedor) e, por último, recursos gratuitos e pagos com "
+            "OAuth num serviço hospedado, com o modo local gratuito e "
+            "completo (ROADMAP)."
+        ),
+        "alertas": [],
+    }
 
 
 # ---------------------------------------------------------------- pessoas

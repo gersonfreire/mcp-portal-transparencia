@@ -20,9 +20,10 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 35 ferramentas de consulta somente leitura, sendo 32 dedicadas e 3 genéricas que cobrem as 133
-  consultas GET do catálogo. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas de
-  configuração (`configurar_chave` e `esquecer_chave`), totalizando até 37 ferramentas expostas.
+- 36 ferramentas de consulta somente leitura, sendo 33 dedicadas e 3 genéricas que cobrem as 133
+  consultas GET do catálogo (a 36ª, `cobertura_e_metodologia`, entrou depois da 0.17.0 e ainda
+  não foi lançada em release). No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas
+  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 38 ferramentas expostas.
 - 6 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
   dinheiro federal no município, emendas parlamentares, investigar licitação e comparar períodos.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
@@ -39,6 +40,10 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   explícitos (período aberto, falha ou página faltante omite o percentual).
 - Execução orçamentária: orçamento de um órgão (LOA e atualizado) confrontado com empenhado,
   liquidado e pago, com percentual por etapa e saldo só quando ano e recorte coincidem.
+- Cobertura e método numa ferramenta só (`cobertura_e_metodologia`, sem consultar a API nem
+  pedir chave) e, nas respostas com município ou CNPJ, o bloco `cruzamento_sugerido` com o
+  identificador e as consultas sugeridas nos projetos irmãos — a mesma simetria dos outros três
+  conectores. Nenhum servidor chama o outro.
 - Valores em reais chegam como número (`1234.56`, não `"1.234,56"`), com totais em cada lista.
 - Cada resposta de consulta traz o bloco `fonte`: as consultas feitas à API (endpoint,
   parâmetros, URL, data/hora e registros), incluindo as que falharam — dá para citar e repetir
@@ -158,6 +163,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `buscar_municipio` | Acha o código IBGE de um município pelo nome e UF ("Vitória, ES"), com e sem acento, numa lista do IBGE guardada no pacote |
 | `resumir_consulta` | Junta várias páginas de uma consulta e soma por um campo, como "quanto cada fornecedor recebeu" |
 | `notas_fiscais` | Notas fiscais emitidas contra órgãos federais |
+| `cobertura_e_metodologia` | Cobertura do catálogo por grupo, chave, limites, frescor, limitações e projetos irmãos, sem consultar a API |
 | `configurar_chave` / `esquecer_chave` | Guarda ou apaga a chave de API de quem está na conversa, por um link seguro (só no modo HTTP, com `MCP_CHAVE_POR_USUARIO=1`; veja [Usar a sua própria chave](#usar-a-sua-própria-chave-de-api)) |
 
 ### Roteiros prontos
@@ -227,7 +233,8 @@ própria chave.
 
 Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
 `resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
-`comparar_gastos_orgao`, `comparar_periodos_municipio` e `execucao_orcamentaria`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
+`comparar_gastos_orgao`, `comparar_periodos_municipio`, `execucao_orcamentaria` e
+`cobertura_e_metodologia`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
 da consulta, fonte, totais e a tabela de registros — cola direto num documento. Nas combinadas,
@@ -678,6 +685,7 @@ src/portal_transparencia_mcp/
   server.py      ferramentas MCP e inicialização (stdio/HTTP)
   roteiros.py    roteiros prontos (prompts MCP) que encadeiam as ferramentas
   cliente.py     cliente HTTP: validação, chave, novas tentativas e paginação
+  fonte.py       limitações declaradas e cruzamento_sugerido para os projetos irmãos
   ratelimit.py   limites por minuto (diurno, noturno, APIs restritas)
   catalogo.py    leitura e busca no catálogo
   formatos.py    conversão de datas, meses e documentos
@@ -731,9 +739,14 @@ nenhum deles responde sozinho:
 
 Nas respostas do Preço na Bomba com posto ou revenda, o bloco
 `cruzamento_sugerido` traz o CNPJ e as consultas sugeridas neste projeto
-(dossiê do fornecedor, sanções e contratos). Nos projetos novos, as
-respostas com município estão previstas para trazer o mesmo bloco com o
-código IBGE e as consultas sugeridas nos irmãos.
+(dossiê do fornecedor, sanções e contratos). Neste projeto, as respostas
+cujo recorte é um município ou um CNPJ trazem o mesmo bloco: pelo código
+IBGE, as consultas sugeridas nos três irmãos (raio-x da cidade, raio-x da
+educação, panorama fiscal e dinheiro federal na cidade); pelo CNPJ, as
+consultas no Preço na Bomba (`consultar_posto_cnpj` e `dossie_posto`), que
+só fazem sentido se a empresa for posto ou revenda. Mais de um
+identificador no recorte traz também `cruzamentos_sugeridos`, CPF nunca
+gera cruzamento e o bloco vai dentro da exportação em Markdown e CSV.
 
 ### Instalação conjunta
 

@@ -90,7 +90,20 @@ def _linhas_fonte(fonte: dict[str, Any] | None) -> list[str]:
     return linhas
 
 
-def para_csv(itens: list[Any], fonte: dict[str, Any] | None = None, aviso: str | None = None) -> str:
+def _linhas_cruzamento(cruzamento: Any) -> list[str]:
+    """Cruzamento sugerido em linhas de texto, para o topo do CSV."""
+    if not cruzamento:
+        return []
+    blocos = cruzamento if isinstance(cruzamento, list) else [cruzamento]
+    linhas = []
+    for bloco in blocos:
+        if isinstance(bloco, dict):
+            linhas.append("Cruzamento sugerido: " + json.dumps(bloco, ensure_ascii=False))
+    return linhas
+
+
+def para_csv(itens: list[Any], fonte: dict[str, Any] | None = None, aviso: str | None = None,
+             cruzamento: Any = None) -> str:
     """CSV com cabeçalho estável e números crus (separador vírgula, decimal em ponto).
 
     As linhas começadas por ``#`` no topo trazem a fonte e, quando a
@@ -99,6 +112,8 @@ def para_csv(itens: list[Any], fonte: dict[str, Any] | None = None, aviso: str |
     """
     saida = io.StringIO()
     for linha in _linhas_fonte(fonte):
+        saida.write(f"# {linha}\n")
+    for linha in _linhas_cruzamento(cruzamento):
         saida.write(f"# {linha}\n")
     if aviso:
         saida.write(f"# Aviso: {aviso}\n")
@@ -125,6 +140,7 @@ def para_markdown(
     fonte: dict[str, Any] | None = None,
     aviso: str | None = None,
     totais: dict[str, Any] | None = None,
+    cruzamento: Any = None,
 ) -> str:
     """Relatório em Markdown: título, parâmetros, fonte, aviso e tabela de registros."""
     partes = [f"# {titulo}", ""]
@@ -142,6 +158,11 @@ def para_markdown(
     if totais:
         partes += ["## Totais dos registros exportados", "", "| Campo | Total |", "|---|---|"]
         partes += [f"| {_celula_markdown(k)} | {_celula_markdown(v)} |" for k, v in totais.items()]
+        partes.append("")
+    if cruzamento:
+        blocos = cruzamento if isinstance(cruzamento, list) else [cruzamento]
+        partes += ["## Cruzamento sugerido", ""]
+        partes += _tabela([b for b in blocos if isinstance(b, dict)])
         partes.append("")
     partes += [f"## Registros ({len(itens)})", ""]
     planos = [achatar(item) for item in itens]
@@ -174,6 +195,7 @@ def para_markdown_secoes(
     secoes: list[tuple[str, list[Any]]],
     fonte: dict[str, Any] | None = None,
     aviso: str | None = None,
+    cruzamento: Any = None,
 ) -> str:
     """Relatório em Markdown de uma resposta combinada: uma tabela por seção.
 
@@ -197,6 +219,11 @@ def para_markdown_secoes(
         partes += [f"## {nome} ({len(itens)})", ""]
         partes += _tabela(itens)
         partes.append("")
+    if cruzamento:
+        blocos = cruzamento if isinstance(cruzamento, list) else [cruzamento]
+        partes += ["## Cruzamento sugerido", ""]
+        partes += _tabela([b for b in blocos if isinstance(b, dict)])
+        partes.append("")
     return "\n".join(partes) + "\n"
 
 
@@ -204,6 +231,7 @@ def para_csv_secoes(
     secoes: list[tuple[str, list[Any]]],
     fonte: dict[str, Any] | None = None,
     aviso: str | None = None,
+    cruzamento: Any = None,
 ) -> str:
     """CSV de uma resposta combinada: uma tabela só, com a coluna ``secao``.
 
@@ -213,6 +241,8 @@ def para_csv_secoes(
     """
     saida = io.StringIO()
     for linha in _linhas_fonte(fonte):
+        saida.write(f"# {linha}\n")
+    for linha in _linhas_cruzamento(cruzamento):
         saida.write(f"# {linha}\n")
     if aviso:
         saida.write(f"# Aviso: {aviso}\n")

@@ -15,7 +15,7 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 35 read-only query tools (32 dedicated, 3 generic) covering all **133 GET queries** in the API
+- 36 read-only query tools (33 dedicated, 3 generic) covering all **133 GET queries** in the API
   catalog, plus 6 ready-made prompts: investigate a supplier, agency spending, federal money
   in a municipality, parliamentary amendments, investigate a bid, and period comparison.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
@@ -36,6 +36,10 @@ benefits, agencies, and records of individuals and companies.
 - Budget execution: an agency's budget (initial LOA and updated) against committed, accrued,
   and paid amounts, with a percentage per stage and a balance only when year and scope match.
   Example: "How much of its updated 2025 budget did the Ministry of Education execute?"
+- Coverage and method in one tool (`cobertura_e_metodologia`, without querying the API or
+  needing a key; added after 0.17.0, not yet released), and a `cruzamento_sugerido`
+  (suggested cross-check) block on answers scoped to a municipality or a CNPJ, mirroring the
+  three sibling connectors. No server calls another.
 - Money values arrive as numbers (`1234.56`, not `"1.234,56"`), with totals on every list.
 - `stdio` transport for local clients and `streamable-http` for remote connectors.
 - Respects the portal's rate limits, joins pages, and returns clear error messages (in Portuguese).
@@ -270,9 +274,11 @@ alone become answerable:
 In Preço na Bomba answers naming a station or retailer, the
 `cruzamento_sugerido` (suggested cross-check) block carries the CNPJ and
 the suggested queries on this project (supplier dossier, sanctions and
-contracts). In the new projects, answers mentioning a municipality are
-planned to carry the same block with the IBGE code and suggested queries
-in the sibling projects.
+contracts). On this project, answers scoped to a municipality or a CNPJ
+carry the same block: by IBGE code, the suggested queries in the three
+siblings; by CNPJ, the Preço na Bomba queries, which only make sense if
+the company is a fuel/LPG station or retailer. A CPF never generates a
+cross-check, and the block travels inside Markdown and CSV exports.
 
 ### Installing both
 
