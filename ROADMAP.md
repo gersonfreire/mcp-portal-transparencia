@@ -39,11 +39,11 @@ issue #54). Publicar também no Docker Hub, o registro público padrão de image
 gratuito para imagens públicas, facilita encontrar e baixar a imagem para quem procura por lá
 primeiro, sem depender de conta no GitHub.
 
-- Conta no Docker Hub e repositório público da imagem. *(pendente: passo do mantenedor,
-  descrito nos READMEs)*
-- Token de acesso do Docker Hub guardado como segredo do repositório no GitHub
-  (`DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`), sem credencial no código. *(pendente, junto com a
-  conta)*
+- ~~Conta no Docker Hub e repositório público da imagem.~~ Feito em 27/12/2026:
+  repositório público `gersonfreire/mcp-portal-transparencia`.
+- ~~Token de acesso do Docker Hub guardado como segredo do repositório no GitHub
+  (`DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`), sem credencial no código.~~ Feito em
+  27/12/2026, com os dois segredos cadastrados.
 - ~~Ajuste da rotina `docker.yml` para publicar a mesma imagem, com as mesmas tags (versão e
   `latest`) e arquiteturas (amd64 e arm64), nos dois registros.~~ Feito: sem os segredos, o
   passo do Docker Hub é pulado com aviso e o GHCR publica normal.
@@ -64,8 +64,8 @@ apoiar a manutenção com um valor mensal, sem que nenhuma funcionalidade depend
   repositório.~~ Feito: campo `patreon: gersonamorim` ativo.
 - ~~Link de doação também nos READMEs (português e inglês).~~ Feito, com o link ativo.
 - Pronto quando: depois do commit na `main`, o botão Sponsor aparece no repositório, leva à
-  página do Patreon e os READMEs trazem o mesmo link. *(conferência pendente após a
-  publicação desta alteração)*
+  página do Patreon e os READMEs trazem o mesmo link. *(conferido em 27/12/2026, sem
+  login: botão Sponsor visível, apontando para `patreon.com/gersonamorim`)*
 
 ### 20. Recursos gratuitos e pagos com autenticação OAuth
 
@@ -114,9 +114,9 @@ projeto era o único sem os dois, e os READMEs ainda diziam que o bloco estava
 - Pronto quando: os quatro projetos têm a mesma ferramenta de cobertura e o
   mesmo bloco de cruzamento, com testes, e nenhum servidor chama o outro.
 
-*(Implementado depois da 0.17.0, ainda não lançado em release: 36 ferramentas,
-178 testes. A exibição do bloco pelos clientes reais segue dependendo de o
-cliente repassá-lo, como o pedido de estrela.)*
+*(Lançado na 0.18.0: 36 ferramentas, 178 testes. A exibição do bloco pelos
+clientes reais segue dependendo de o cliente repassá-lo, como o pedido de
+estrela.)*
 
 ### 24. Dossiê da licitação ponta a ponta (issue #92)
 
@@ -528,6 +528,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.18.0 | Simetria com os irmãos: `cobertura_e_metodologia` (36ª ferramenta), bloco `cruzamento_sugerido` por município/CNPJ e exemplo de mapa de emendas nos READMEs (item 26) |
 | 0.17.0 | Execução orçamentária: orçamento previsto × empenhado, liquidado e pago (`execucao_orcamentaria`, item 25, issue #93) |
 | 0.16.0 | Dossiê da licitação ponta a ponta: itens, participantes, contratos e empenhos (`dossie_licitacao`, item 24, issue #92) |
 | 0.15.0 | Emendas parlamentares: autor, destino e execução por etapa (`panorama_emendas`, item 23, issue #91) |

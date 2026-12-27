@@ -26,7 +26,7 @@ def test_cobertura_sem_chave_nem_consulta(cliente, gravador):
         "preco-na-bomba-mcp", "escola-da-minha-cidade-mcp", "siconfi-mcp"]
     assert res["fonte"]["consultas"] == []
     assert res["limitacoes"] and res["metodo"]
-    assert "ainda não lançada" in res["estado_do_projeto"]
+    assert "lançada na 0.18.0" in res["estado_do_projeto"]
 
 
 def test_cobertura_exportavel(cliente):

@@ -9,7 +9,7 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão 0.17.0 (26/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> **Versão 0.18.0 (27/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
 > roteiros prontos e uma rodada de validação contra a API real publicada, mas ainda não há
 > validação em uso contínuo nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
@@ -21,8 +21,8 @@ licitações, convênios, servidores, sanções, emendas parlamentares, viagens,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
 - 36 ferramentas de consulta somente leitura, sendo 33 dedicadas e 3 genéricas que cobrem as 133
-  consultas GET do catálogo (a 36ª, `cobertura_e_metodologia`, entrou depois da 0.17.0 e ainda
-  não foi lançada em release). No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas
+  consultas GET do catálogo (a 36ª é `cobertura_e_metodologia`, lançada na 0.18.0). No modo
+  HTTP com a chave por usuário ligada, somam-se 2 ferramentas
   de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 38 ferramentas expostas.
 - 6 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
   dinheiro federal no município, emendas parlamentares, investigar licitação e comparar períodos.
@@ -85,7 +85,7 @@ sendo a forma imediata de ajudar.
 
 ## Estado do projeto e validação
 
-A versão atual é a **0.17.0**, de 26/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+A versão atual é a **0.18.0**, de 27/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
 Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
 fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
 
@@ -205,6 +205,22 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
 - **Execução orçamentária:** "O Ministério da Educação executou quanto do orçamento
   atualizado de 2025? Quanto foi empenhado, liquidado e pago, e qual o saldo após o
   empenho?" — usa `execucao_orcamentaria`.
+- **Mapa de emendas:** "Monte um mapa parecido com o de
+  <https://orcamentobrasileiro.com.br/emendas/mapa/> (referência visual externa, não faz
+  parte deste projeto) com as emendas de 2026 por município" — o agente chama
+  `panorama_emendas` com `ano=2026`, `agrupar_por="destino"`,
+  `incluir_relacionados=false`, `paginas=20` e `formato="csv"`, agrupa a seção "Emendas"
+  do CSV por `localidadeDoGasto` e `nomeAutor` e soma `valorPago` para o tamanho das
+  bolhas, mostrando `valorEmpenhado` e `valorLiquidado` ao lado, sem misturar etapas.
+  Localidade sem município fica fora do mapa, e o relatório cita o bloco `fonte`.
+  Repetindo com `formato="markdown"`, sai o relatório com totais, ranking e fonte.
+  Limites honestos: se a resposta vier `parcial: true` ou `pode_haver_mais: true`, o mapa
+  cobre só os registros lidos, não o país inteiro; `uf_destino` e `municipio_destino`
+  recortam os registros já lidos e não ampliam a leitura; não é cópia fiel do mapa citado
+  — aquele declara pagamentos por favorecido, com a bolha no município de quem recebeu,
+  enquanto `panorama_emendas` usa a localidade do gasto e as etapas de execução; e a API
+  não devolve o valor indicado da emenda, que não deve ser inventado nem trocado pelo
+  empenhado.
 
 As respostas vêm da API de Dados do Portal da Transparência no momento da pergunta; o
 servidor não copia nem guarda a base. Se uma consulta voltar vazia ou parcial, a resposta
