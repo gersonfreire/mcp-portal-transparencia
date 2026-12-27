@@ -30,6 +30,20 @@ benefits, agencies, and records of individuals and companies.
   documents. The API does not return the amount originally indicated, and the answer says so
   instead of swapping one stage for another. Example: "Which amendments did Representative
   Example direct to Espírito Santo in 2026, and how much was actually paid?"
+- Amendments map example: "Build a map like
+  <https://orcamentobrasileiro.com.br/emendas/mapa/> (external visual reference, not part
+  of this project) with 2026 amendments by municipality" — the agent calls
+  `panorama_emendas` with `ano=2026`, `agrupar_por="destino"`,
+  `incluir_relacionados=false`, `paginas=20` and `formato="csv"`, groups the CSV
+  "Emendas" section by `localidadeDoGasto` and `nomeAutor`, and sums `valorPago` for the
+  bubble size, showing `valorEmpenhado` and `valorLiquidado` beside it without mixing
+  stages. Locations without a municipality stay off the map, and the report cites the
+  `fonte` block. Honest limits: if the answer is `parcial: true` or
+  `pode_haver_mais: true`, the map covers only the records read, not the whole country;
+  it is not a faithful copy of the cited map, which declares payments by beneficiary,
+  while `panorama_emendas` uses spending locality and execution stages; and the API does
+  not return the indicated amount, which must not be invented or swapped for the
+  committed amount.
 - Period comparison: agency spending between two years and municipality transfers/benefits
   between two months, with absolute and percentage change and explicit limits (an open period,
   a failed query, or missing pages omit the percentage).
@@ -37,7 +51,7 @@ benefits, agencies, and records of individuals and companies.
   and paid amounts, with a percentage per stage and a balance only when year and scope match.
   Example: "How much of its updated 2025 budget did the Ministry of Education execute?"
 - Coverage and method in one tool (`cobertura_e_metodologia`, without querying the API or
-  needing a key; added after 0.17.0, not yet released), and a `cruzamento_sugerido`
+  needing a key; released in 0.18.0), and a `cruzamento_sugerido`
   (suggested cross-check) block on answers scoped to a municipality or a CNPJ, mirroring the
   three sibling connectors. No server calls another.
 - Money values arrive as numbers (`1234.56`, not `"1.234,56"`), with totals on every list.
@@ -69,7 +83,7 @@ Anyone who wants to support the maintenance with a monthly amount can do so on P
 the server stays free and complete for everyone, and the star above remains the immediate way
 to help.
 
-Version 0.17.0 (2026-12-26). Young, fast-moving project: there is no published continuous-use
+Version 0.18.0 (2026-12-27). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 

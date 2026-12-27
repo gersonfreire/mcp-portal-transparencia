@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.18.0] - 2026-12-27
+
 ### Adicionado
 
 - Simetria com os projetos irmãos (preco-na-bomba-mcp, escola-da-minha-cidade-mcp e
@@ -21,6 +23,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   sugestão e o bloco vai dentro da exportação. O servidor passa a 36 ferramentas (33 dedicadas
   e 3 genéricas; até 38 no modo HTTP com a chave por usuário).
 
+- Exemplo de uso nos READMEs (português e inglês) para montar, a partir do
+  `panorama_emendas` exportado em CSV (`ano=2026`, `agrupar_por="destino"`,
+  `incluir_relacionados=false`, `paginas=20`), um mapa de emendas por município parecido
+  com a referência visual externa <https://orcamentobrasileiro.com.br/emendas/mapa/>,
+  agrupando por `localidadeDoGasto` e `nomeAutor` e somando `valorPago` para as bolhas,
+  com `valorEmpenhado` e `valorLiquidado` ao lado, sem misturar etapas. Os limites vão
+  declarados no exemplo: resposta parcial cobre só os registros lidos, não é cópia fiel
+  do mapa citado (pagamentos por favorecido × localidade do gasto e etapas de execução)
+  e o valor indicado não é devolvido pela API nem deve ser inventado.
 - Correção dos alertas corrigíveis do OpenSSF Scorecard: dependências das rotinas
   do GitHub Actions e da imagem Docker fixadas por versão e hash
   (`requirements-dev.txt` e `requirements.txt`, instaladas com
@@ -409,7 +420,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.17.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.14.0...v0.15.0
