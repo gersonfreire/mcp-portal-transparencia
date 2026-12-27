@@ -91,6 +91,19 @@ outras pessoas, e é esse serviço que o item pressupõe.
   hospedado, recebem exatamente os recursos e limites do plano, e o modo local segue
   gratuito e completo.
 
+## Ideias futuras (sem compromisso)
+
+### Consulta de CNPJ com score de risco (KYB) e radar de licitações do PNCP
+
+Referência guardada em 27/12/2026 para avaliação futura:
+https://www.tabnews.com.br/rrintelligenceapis/consulta-de-cnpj-com-score-de-risco-kyb-e-radar-de-licitacoes-do-pncp-por-api-com-plano-gratuito
+
+Ideia: avaliar integração ao portal ou um novo projeto separado na família,
+cruzando CNPJ/KYB e licitações do PNCP com o que o portal já responde por
+CNPJ (dossiê do fornecedor, sanções, contratos e empenhos). Sem data, sem
+escopo fechado e sem implementação por enquanto; qualquer passo futuro exige
+antes conferir fonte, termos de uso e o que já existe de parecido.
+
 ## Melhorias já concluídas (registro)
 
 Itens desta lista já entregues, fora da ordem de prioridade.
