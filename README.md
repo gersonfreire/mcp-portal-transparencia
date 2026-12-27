@@ -74,7 +74,7 @@ pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado no
 ## Apoie a manutenção pelo Patreon
 
 Quem quiser apoiar a manutenção com um valor mensal pode fazê-lo pelo Patreon:
-<https://www.patreon.com/gersonfreire>. O apoio é voluntário e nenhuma funcionalidade depende
+<https://www.patreon.com/gersonamorim>. O apoio é voluntário e nenhuma funcionalidade depende
 dele: o servidor continua gratuito e completo para quem não apoiar, e a estrela acima segue
 sendo a forma imediata de ajudar.
 

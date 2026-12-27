@@ -61,7 +61,7 @@ apoiar a manutenção com um valor mensal, sem que nenhuma funcionalidade depend
 
 - ~~Conta no Patreon do mantenedor.~~ Confirmada pelo mantenedor em 26/12/2026.
 - ~~Arquivo `.github/FUNDING.yml` apontando para o Patreon, para o botão Sponsor aparecer no
-  repositório.~~ Feito: campo `patreon: gersonfreire` ativo.
+  repositório.~~ Feito: campo `patreon: gersonamorim` ativo.
 - ~~Link de doação também nos READMEs (português e inglês).~~ Feito, com o link ativo.
 - Pronto quando: depois do commit na `main`, o botão Sponsor aparece no repositório, leva à
   página do Patreon e os READMEs trazem o mesmo link. *(conferência pendente após a

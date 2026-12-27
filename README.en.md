@@ -61,7 +61,7 @@ verified in real clients (issue #47). Operators who do not want it can turn it o
 ## Support the maintenance on Patreon
 
 Anyone who wants to support the maintenance with a monthly amount can do so on Patreon:
-<https://www.patreon.com/gersonfreire>. Support is voluntary and no feature depends on it:
+<https://www.patreon.com/gersonamorim>. Support is voluntary and no feature depends on it:
 the server stays free and complete for everyone, and the star above remains the immediate way
 to help.
 
