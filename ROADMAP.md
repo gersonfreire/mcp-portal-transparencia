@@ -16,19 +16,59 @@ nas issues continuarem valendo.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
-| 2 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
-| 3 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
+| 1 | 27. Dossiê do convênio (issue #111) | Recurso | 5 | 3 |
+| 2 | 19. Imagem Docker também no Docker Hub | Adoção | 3 | 2 |
+| 3 | 22. Doações pelo Patreon ligadas ao GitHub | Sustentação | 2 | 1 |
+| 4 | 20. Recursos gratuitos e pagos com autenticação OAuth | Sustentação | 3 | 5 |
 
-Em resumo: primeiro a imagem também no Docker Hub, frente rápida de
-adoção que depende da conta e do token no registro; depois as doações
-pelo Patreon e, por último, os recursos gratuitos e pagos com OAuth,
-que dependem de um serviço hospedado.
+Em resumo: primeiro o dossiê do convênio, a lacuna de maior valor para
+quem acompanha transferências voluntárias; depois a imagem também no
+Docker Hub, frente rápida de adoção que depende da conta e do token no
+registro, as doações pelo Patreon e, por último, os recursos gratuitos
+e pagos com OAuth, que dependem de um serviço hospedado.
 
 ## Itens abertos, em ordem de prioridade
 
 Os blocos abaixo seguem a ordem da tabela de prioridade. Valor e complexidade de cada
 item estão logo abaixo do título.
+
+### 27. Dossiê do convênio (issue #111)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+Convênios e transferências voluntárias são um dos principais caminhos do
+dinheiro federal até municípios e entidades, mas hoje só existe a
+ferramenta de listagem `listar_convenios`, embora o catálogo tenha sete
+consultas do grupo. Responder "este convênio, para quem foi, quanto foi
+liberado do total, está vigente, em que situação está e veio de qual
+emenda?" exige cruzar as consultas genéricas na mão, com risco de
+confundir valor total, repasse, contrapartida e valor já liberado. É a
+mesma lacuna que `dossie_licitacao` fechou para licitações: contrato e
+licitação têm detalhe dedicado, convênio não tem.
+
+- Ferramenta `dossie_convenio` com entrada por id, número, número
+  original ou número do processo; mais de um convênio no recorte devolve
+  os candidatos para escolha, sem escolher pela pessoa.
+- Seções de dados (concedente, convenente, objeto, tipo de instrumento,
+  situação, vigência e destino), valores (total, repasse, contrapartida
+  e liberado, com percentual liberado só quando comparável), emendas
+  relacionadas e situação do convenente nos cadastros de sanções
+  cabíveis, reaproveitando `verificar_sancoes`.
+- Alertas descritivos e verificáveis, com o dado que os sustenta e sem
+  linguagem acusatória: vigência encerrada com liberação parcial,
+  convênio vigente sem liberação localizada, liberado acima do total
+  informado, convenente em cadastro de impedimento.
+- Falha parcial por seção, exportação Markdown/CSV por seções, bloco
+  `fonte`, `cruzamento_sugerido` por código IBGE ou CNPJ do convenente,
+  limite de requisições documentado, exemplos nos dois READMEs e roteiro
+  pronto de conferência de convênio.
+- Limite honesto declarado: a API informa valores e situação do
+  instrumento, não prova a execução física do objeto nem o resultado da
+  prestação de contas; liberação não é apresentada como obra entregue.
+- Pronto quando: um convênio conhecido devolve as seções ou declara, por
+  seção, por que ela veio vazia ou falhou, os valores conferem com as
+  consultas individuais e nenhum alerta afirma fraude, favorecimento ou
+  prejuízo.
 
 ### 19. Imagem Docker também no Docker Hub
 
