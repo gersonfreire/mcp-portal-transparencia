@@ -9,6 +9,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Simetria com os projetos irmãos (preco-na-bomba-mcp, escola-da-minha-cidade-mcp e
+  siconfi-mcp): nova ferramenta `cobertura_e_metodologia` — cobertura do catálogo de 133
+  consultas por grupo, consultas restritas e descontinuadas, lista de municípios do pacote,
+  chave, limites de requisições, frescor, método, limitações declaradas e projetos irmãos, sem
+  consultar a API nem pedir chave, exportável em Markdown e CSV — e bloco estruturado
+  `cruzamento_sugerido` nas respostas cujo recorte é um município (código IBGE, com as
+  consultas sugeridas nos três irmãos) ou um CNPJ (consultas no Preço na Bomba, que só fazem
+  sentido para posto ou revenda). Mais de um identificador no recorte traz também
+  `cruzamentos_sugeridos`, CPF nunca gera cruzamento, identificador inválido não vira
+  sugestão e o bloco vai dentro da exportação. O servidor passa a 36 ferramentas (33 dedicadas
+  e 3 genéricas; até 38 no modo HTTP com a chave por usuário).
+
 - Correção dos alertas corrigíveis do OpenSSF Scorecard: dependências das rotinas
   do GitHub Actions e da imagem Docker fixadas por versão e hash
   (`requirements-dev.txt` e `requirements.txt`, instaladas com

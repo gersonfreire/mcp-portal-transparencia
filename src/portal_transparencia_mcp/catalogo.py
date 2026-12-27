@@ -83,6 +83,13 @@ def carregar() -> dict[str, Endpoint]:
     return out
 
 
+@lru_cache(maxsize=1)
+def gerado_em() -> str | None:
+    """Data em que o catálogo guardado no pacote foi gerado do Swagger oficial."""
+    bruto = json.loads(resources.files(__package__).joinpath("catalog.json").read_text(encoding="utf-8"))
+    return bruto.get("generated")
+
+
 def normalizar_caminho(caminho: str) -> str:
     c = caminho.strip()
     c = re.sub(r"^https?://[^/]+", "", c)
