@@ -210,6 +210,35 @@ As respostas vêm da API de Dados do Portal da Transparência no momento da perg
 servidor não copia nem guarda a base. Se uma consulta voltar vazia ou parcial, a resposta
 diz isso — confira sempre na fonte oficial antes de publicar um número.
 
+#### Exemplo: gerar um mapa de emendas parecido
+
+O [mapa de emendas do Orçamento Brasileiro](https://orcamentobrasileiro.com.br/emendas/mapa/)
+mostra, por estado e município, quem destinou recursos para cada lugar. É uma referência
+visual externa, não parte deste projeto. Com o conector instalado num cliente MCP, dá para
+pedir uma versão própria, em mapa ou tabela, a partir dos registros lidos:
+
+> Use `panorama_emendas` com `ano=2026`, `agrupar_por="destino"`,
+> `incluir_relacionados=false`, `paginas=20` e `formato="csv"`. Na seção "Emendas" do CSV,
+> agrupe os registros por `localidadeDoGasto` e, dentro de cada destino, por `nomeAutor`.
+> Some `valorPago` para o tamanho das bolhas e mostre `valorEmpenhado` e `valorLiquidado`
+> ao lado, sem misturar as etapas. Gere um mapa ou uma tabela por destino, com os autores
+> de maior valor pago em cada lugar, e cite o bloco `fonte`. Localidades sem município
+> identificado ficam numa categoria separada, fora do mapa. Depois, repita a consulta com
+> `formato="markdown"` para o relatório com totais por etapa, ranking de destinos e fonte.
+
+Três cuidados para o resultado não prometer mais do que a consulta entrega:
+
+- Se a resposta vier `parcial: true` ou `pode_haver_mais: true`, o mapa cobre só os
+  registros lidos, não o país inteiro — diga isso no título ou na nota do mapa. Para um
+  recorte mais fechado, filtre por autor, tipo ou função; o filtro por `uf_destino` ou
+  `municipio_destino` recorta os registros já lidos e não amplia a leitura.
+- Não é uma cópia fiel do mapa citado: ele declara como fonte os pagamentos por favorecido,
+  com a bolha no município de quem recebeu o pagamento, enquanto `panorama_emendas` usa a
+  localidade do gasto dos registros de emendas e as etapas de execução. Os dois recortes
+  podem divergir, e a divergência deve ser declarada, não escondida.
+- A API não devolve o valor indicado da emenda. Não invente esse valor nem apresente o
+  empenhado como se fosse o indicado: empenhado, liquidado e pago são etapas diferentes.
+
 Formatos aceitos nas ferramentas dedicadas: datas `DD/MM/AAAA` ou `AAAA-MM-DD`; mês `AAAAMM`,
 `AAAA-MM` ou `MM/AAAA` (o servidor converte para o que cada consulta exige); CPF e CNPJ com ou sem
 pontuação. Na ferramenta genérica os parâmetros vão com os nomes e formatos da própria API.

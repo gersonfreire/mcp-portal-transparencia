@@ -231,6 +231,37 @@ answers may mix Portuguese field names):
 - "Detail bid 67890: items, participants, related contracts, and commitments." (bid dossier)
 - "How much of its updated 2025 budget did the Ministry of Education commit, accrue, and pay?"
 
+### Example: generate a similar amendments map
+
+The [amendments map by Orçamento Brasileiro](https://orcamentobrasileiro.com.br/emendas/mapa/)
+shows, by state and municipality, who directed funds to each place. It is an external visual
+reference, not part of this project. With the connector installed in an MCP client, you can ask
+for your own version, as a map or table, from the records read:
+
+> Use `panorama_emendas` with `ano=2026`, `agrupar_por="destino"`,
+> `incluir_relacionados=false`, `paginas=20`, and `formato="csv"`. In the "Emendas" section of
+> the CSV, group the records by `localidadeDoGasto` and, within each destination, by
+> `nomeAutor`. Sum `valorPago` for the bubble sizes and show `valorEmpenhado` and
+> `valorLiquidado` alongside, without mixing the stages. Generate a map or table by
+> destination, with the authors with the highest paid amount in each place, and cite the
+> `fonte` (source) block. Locations with no identified municipality stay in a separate
+> category, off the map. Then repeat the query with `formato="markdown"` for the report with
+> totals by stage, the destination ranking, and the source.
+
+Three cautions so the result does not promise more than the query delivers:
+
+- If the answer comes back `parcial: true` or `pode_haver_mais: true`, the map covers only
+  the records read, not the whole country — say so in the map title or note. For a narrower
+  scope, filter by author, type, or function; the `uf_destino` or `municipio_destino` filter
+  cuts the records already read and does not widen the reading.
+- It is not a faithful copy of the cited map: that map declares payments by recipient as its
+  source, with the bubble on the municipality that received the payment, while
+  `panorama_emendas` uses the spending location from the amendment records and the execution
+  stages. The two scopes can diverge, and the divergence should be declared, not hidden.
+- The API does not return the amount originally indicated for an amendment. Do not invent
+  that amount or present the committed amount as if it were the indicated one: committed,
+  accrued, and paid are different stages.
+
 ## Response cache
 
 Repeated queries are answered from an in-memory cache, without spending the key's rate limit:
