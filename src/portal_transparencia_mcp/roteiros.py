@@ -97,6 +97,29 @@ def roteiro_investigar_licitacao(licitacao: str) -> str:
 {AVISO_FINAL}"""
 
 
+def roteiro_conferir_convenio(identificador: str, tipo: str | None = None) -> str:
+    texto = (identificador or "").strip()
+    if not texto:
+        raise ValueError("Informe o id, o número, o número original ou o processo do convênio.")
+    tipo_texto = (tipo or "numero").strip().lower().replace(" ", "_").replace("-", "_")
+    if tipo_texto not in ("id", "numero", "numero_original", "processo"):
+        raise ValueError("Informe o tipo do identificador: id, numero, numero_original ou processo.")
+    if tipo_texto == "id":
+        digitos = fmt.so_digitos(texto) or ""
+        if not digitos or digitos != texto:
+            raise ValueError("Informe o id do convênio só com dígitos.")
+        chamada = f"dossie_convenio com id={int(digitos)}"
+    else:
+        chamada = f'dossie_convenio com {tipo_texto}="{texto}"'
+    return f"""Confira o convênio de {tipo_texto} "{texto}" no Portal da Transparência.
+
+1. Chame {chamada}. Ele traz numa resposta só os dados do convênio (concedente, convenente, objeto, situação, vigência e município/UF), os valores (total, repasse, contrapartida e liberado, com o percentual liberado só quando comparável), as emendas relacionadas e a situação do convenente nos cadastros de sanções, com alertas descritivos e falha parcial por seção.
+2. Se a resolução devolver mais de um convênio, pergunte qual é (pelo id) antes de seguir; se uma seção falhar, vier vazia ou tiver mais páginas, diga isso, e se houver mais páginas repita com paginas maior antes de apresentar os totais como completos.
+3. Responda com: para quem foi, quanto foi liberado do total (percentual só se a ferramenta o trouxer), se está vigente pelas datas, em que situação está, de qual emenda veio quando houver relação localizada e os alertas do dossiê, sempre com o dado que sustenta cada alerta. Valor liberado é transferência registrada, não obra ou serviço entregue; ausência de emenda localizada não prova que o convênio não teve origem parlamentar.
+
+{AVISO_FINAL}"""
+
+
 def roteiro_comparar_periodos(alvo: str, periodo_inicial: str, periodo_final: str) -> str:
     nome = (alvo or "").strip()
     if not nome:
@@ -158,6 +181,11 @@ def registrar(mcp: MCPServer) -> None:
         title="Investigar licitação",
         description="Uma licitação do edital ao empenho: itens, participantes, contratos e empenhos.",
     )(roteiro_investigar_licitacao)
+    mcp.prompt(
+        name="conferir_convenio",
+        title="Conferir convênio",
+        description="Um convênio pelo id, número, número original ou processo: valores liberados, vigência, emendas e sanções do convenente.",
+    )(roteiro_conferir_convenio)
     mcp.prompt(
         name="comparar_periodos",
         title="Comparar períodos",

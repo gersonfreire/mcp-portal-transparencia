@@ -27,6 +27,13 @@ LIMITACOES = [
     "nunca é substituído por outra etapa.",
     "Sanção em cadastro pode já estar encerrada; confira a vigência nos "
     "itens antes de concluir qualquer coisa sobre a pessoa ou empresa.",
+    "Convênio: a API informa valores, situação e vigência do instrumento, "
+    "mas não prova a execução física do objeto nem o resultado da "
+    "prestação de contas; liberação registrada não é obra ou serviço "
+    "entregue, o percentual liberado só aparece com numerador e "
+    "denominador comparáveis do mesmo registro e ausência de emenda "
+    "relacionada localizada não prova que o convênio não teve origem "
+    "parlamentar.",
     "Dados públicos incluem dados pessoais (servidores, beneficiários): "
     "use só para a finalidade pedida, sem montar perfis nem republicar "
     "listas com CPF.",

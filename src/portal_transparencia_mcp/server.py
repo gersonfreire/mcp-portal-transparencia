@@ -55,7 +55,7 @@ Como usar:
   parâmetros, URL, data/hora e registros), incluindo as que falharam numa ferramenta que junta
   várias. Cite a fonte a partir dele ao apresentar um número.
 - Nas ferramentas de lista e nas combinadas (dossie_fornecedor, dossie_licitacao,
-  verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
+  dossie_convenio, verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
   comparar_gastos_orgao, comparar_periodos_municipio, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
   ou planilha com
@@ -286,6 +286,78 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
         motivos.extend(res.get("parcial_motivos") or [])
         return (res.get("titulo_comparacao") or "Portal da Transparência — comparação entre períodos",
                 res.get("parametros") or {}, secoes, motivos)
+    if "convenio" in res and "emendas_relacionadas" in res and "sancoes_convenente" in res:  # dossie_convenio
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        resumo = res.get("resumo") or {}
+        if resumo:
+            linhas_resumo = []
+            for chave, valor in resumo.items():
+                if isinstance(valor, dict):
+                    linhas_resumo += [{"campo": f"{chave}.{k}", "valor": v} for k, v in valor.items()]
+                elif isinstance(valor, list):
+                    linhas_resumo += [{"campo": chave, "valor": v} for v in valor]
+                else:
+                    linhas_resumo.append({"campo": chave, "valor": valor})
+            secoes.append(("Resumo", linhas_resumo))
+        convenio = res.get("convenio") or {}
+        if "erro" in convenio:
+            secoes.append(("Convênio", [{"erro": convenio["erro"]}]))
+        elif convenio.get("candidatos"):
+            secoes.append(("Convênio — candidatos", list(convenio["candidatos"])))
+        elif isinstance(convenio.get("dados"), dict):
+            secoes.append(("Convênio", [convenio["dados"]]))
+        else:
+            secoes.append(("Convênio", [{"observacao": convenio.get("motivo_vazio") or
+                                         "Nenhum registro devolvido nesta seção."}]))
+        valores_convenio = res.get("valores") or {}
+        if "erro" in valores_convenio:
+            secoes.append(("Valores", [{"erro": valores_convenio["erro"]}]))
+        elif valores_convenio.get("nao_consultado"):
+            secoes.append(("Valores", [{"observacao": valores_convenio.get("motivo") or
+                                        "Seção não consultada."}]))
+        else:
+            linhas_valores = []
+            for chave, valor in valores_convenio.items():
+                if isinstance(valor, dict):
+                    linhas_valores += [{"campo": f"{chave}.{k}", "valor": v}
+                                       for k, v in valor.items()]
+                elif not isinstance(valor, list):
+                    linhas_valores.append({"campo": chave, "valor": valor})
+            secoes.append(("Valores", linhas_valores))
+        emendas = res.get("emendas_relacionadas") or {}
+        if "erro" in emendas:
+            secoes.append(("Emendas relacionadas", [{"erro": emendas["erro"]}]))
+        elif emendas.get("nao_consultado"):
+            secoes.append(("Emendas relacionadas",
+                           [{"observacao": emendas.get("motivo") or "Seção não consultada."}]))
+        elif emendas.get("emendas"):
+            secoes.append(("Emendas relacionadas", list(emendas["emendas"])))
+        else:
+            secoes.append(("Emendas relacionadas",
+                           [{"observacao": emendas.get("motivo_vazio") or
+                             "Nenhum registro devolvido nesta seção."}]))
+        sancoes = res.get("sancoes_convenente") or {}
+        if "erro" in sancoes:
+            secoes.append(("Sanções do convenente", [{"erro": sancoes["erro"]}]))
+        elif sancoes.get("nao_consultado"):
+            secoes.append(("Sanções do convenente",
+                           [{"observacao": sancoes.get("motivo") or "Seção não consultada."}]))
+        else:
+            for cadastro, parte in (sancoes.get("resultado") or {}).items():
+                nome = f"Sanções do convenente — {cadastro.upper()}"
+                if not isinstance(parte, dict) or "erro" in parte:
+                    erro = parte.get("erro", "") if isinstance(parte, dict) else ""
+                    secoes.append((nome, [{"erro": erro}]))
+                elif parte.get("itens"):
+                    secoes.append((nome, list(parte["itens"])))
+                else:
+                    secoes.append((nome, [{"observacao":
+                                           "Nenhum registro devolvido neste cadastro."}]))
+        motivos.extend(res.get("parcial_motivos") or [])
+        return ("Portal da Transparência — dossiê do convênio",
+                res.get("parametros") or {}, secoes, motivos)
     if "licitacao" in res and "participantes" in res and "empenhos" in res:  # dossie_licitacao
         secoes = []
         if res.get("alertas"):
@@ -451,8 +523,9 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
             if combinada is None:
                 raise ErroPortal(
                     "Os formatos markdown e csv valem para consultas de lista e para "
-                    "dossie_fornecedor, dossie_licitacao, verificar_sancoes, resumir_consulta, "
-                    "panorama_municipio, panorama_emendas, comparar_gastos_orgao, "
+                    "dossie_fornecedor, dossie_licitacao, dossie_convenio, verificar_sancoes, "
+                    "resumir_consulta, panorama_municipio, panorama_emendas, "
+                    "comparar_gastos_orgao, "
                     "comparar_periodos_municipio, execucao_orcamentaria e "
                     "cobertura_e_metodologia. "
                     "Use formato='json' nesta consulta."
@@ -624,6 +697,9 @@ def _cruzamentos_da_resposta(res: dict[str, Any],
         guardar(fonte_irmaos.cruzamento_sugerido_municipio(argumentos.get(nome)))
 
     guardar(fonte_irmaos.cruzamento_sugerido_cnpj(res.get("cnpj")))
+    # dossie_convenio: só o CNPJ do convenente do convênio resolvido (a
+    # ferramenta só preenche o campo nesse caso); CPF nunca gera cruzamento.
+    guardar(fonte_irmaos.cruzamento_sugerido_cnpj(res.get("cnpj_convenente")))
     if res.get("tipo") == "CNPJ":
         guardar(fonte_irmaos.cruzamento_sugerido_cnpj(res.get("documento")))
     for nome in _ARGS_CNPJ:
@@ -1485,6 +1561,430 @@ async def listar_convenios(
         "convenente": convenente, "codigoOrgao": codigo_orgao, "uf": uf, "codigoIBGE": codigo_ibge,
         "situacao": situacao, "numero": numero,
     }, pagina, paginas)
+
+
+# Os nomes de campo do registro de convênio variam entre as consultas do
+# catálogo (numero/numeroConvenio, objeto/objetivo, valorTotal/valorCelebrado
+# etc.), então a leitura aceita as variantes conhecidas e declara, na seção
+# de valores, de qual campo cada número veio. O registro original vai inteiro
+# em convenio.dados, sem tradução.
+_CAMPOS_VALORES_CONVENIO = {
+    "valor_total": ("valorTotal", "valorCelebrado", "valorGlobal", "valorConvenio",
+                    "valores.valorTotal", "valores.valorCelebrado"),
+    "valor_repasse": ("valorRepasse", "valorConcedente", "repasse", "valores.valorRepasse"),
+    "valor_contrapartida": ("valorContrapartida", "contrapartida",
+                            "valorContrapartidaConvenente", "valores.valorContrapartida"),
+    "valor_liberado": ("valorLiberado", "valorLiberadoTotal", "liberado",
+                       "valores.valorLiberado"),
+}
+
+
+def _valor_convenio(dados: dict[str, Any],
+                    campos: tuple[str, ...]) -> tuple[float | None, str | None]:
+    """Primeiro valor numérico entre os campos candidatos, com o campo de origem."""
+    for campo in campos:
+        valor = valores.pegar(dados, campo)
+        if isinstance(valor, bool) or valor in (None, ""):
+            continue
+        if isinstance(valor, (int, float)):
+            return round(float(valor), 2), campo
+        if isinstance(valor, str):
+            numero = valores.texto_para_numero(valor)
+            if numero is None:
+                try:
+                    numero = float(valor.strip())
+                except ValueError:
+                    continue
+            return round(numero, 2), campo
+    return None, None
+
+
+def _documento_convenente(dados: dict[str, Any]) -> str | None:
+    """CPF/CNPJ do convenente, quando o registro o traz com 11 ou 14 dígitos."""
+    for campo in ("cnpjConvenente", "cpfCnpjConvenente", "documentoConvenente",
+                  "convenente.cnpj", "convenente.cpfCnpj", "convenente.documento",
+                  "convenente.codigoCnpj", "convenente.pessoa.cnpj",
+                  "convenente.pessoa.cpfCnpj", "codigoConvenente", "convenente.codigo"):
+        digitos = fmt.so_digitos(str(valores.pegar(dados, campo) or "")) or ""
+        if len(digitos) in (11, 14):
+            return digitos
+    return None
+
+
+def _codigo_ibge_convenio(dados: dict[str, Any]) -> str | None:
+    """Código IBGE do município de destino, quando o registro o traz (7 dígitos)."""
+    for campo in ("codigoIBGE", "codigoIbge", "municipio.codigoIBGE", "municipio.codigoIbge",
+                  "municipioConvenente.codigoIBGE", "municipioConvenente.codigoIbge",
+                  "localidade.codigoIBGE", "localidade.codigoIbge",
+                  "municipio.codigo", "municipioConvenente.codigo"):
+        digitos = fmt.so_digitos(str(valores.pegar(dados, campo) or "")) or ""
+        if len(digitos) == 7:
+            return digitos
+    return None
+
+
+def _identificadores_convenio(dados: dict[str, Any]) -> dict[str, Any]:
+    id_bruto = _codigo_texto(valores.pegar(dados, "id") or valores.pegar(dados, "idConvenio"))
+    return {
+        "id": int(id_bruto) if id_bruto and id_bruto.isdigit() else None,
+        "numero": _codigo_texto(valores.pegar(dados, "numero")
+                                or valores.pegar(dados, "numeroConvenio")
+                                or valores.pegar(dados, "numConvenio")),
+        "numero_original": _codigo_texto(valores.pegar(dados, "numeroOriginal")
+                                         or valores.pegar(dados, "numConvenioOriginal")
+                                         or valores.pegar(dados, "numeroOriginalConvenio")),
+        "processo": _codigo_texto(valores.pegar(dados, "numeroProcesso")
+                                  or valores.pegar(dados, "processo")
+                                  or valores.pegar(dados, "numProcesso")),
+    }
+
+
+def _valores_convenio(dados: dict[str, Any]) -> dict[str, Any]:
+    """Valores do mesmo registro, com percentual liberado só quando comparável.
+
+    Comparável é numerador e denominador presentes no mesmo registro, com o
+    total positivo e o liberado não negativo. Fora disso o percentual vem
+    vazio, com o motivo, e os valores absolutos lidos ficam como estão —
+    ausente nunca vira zero.
+    """
+    lidos: dict[str, float | None] = {}
+    campos: dict[str, str | None] = {}
+    for rotulo, candidatos in _CAMPOS_VALORES_CONVENIO.items():
+        lidos[rotulo], campos[rotulo] = _valor_convenio(dados, candidatos)
+    total, liberado = lidos["valor_total"], lidos["valor_liberado"]
+    percentual: float | None = None
+    motivo: str | None = None
+    if liberado is None:
+        motivo = "o registro não traz o valor liberado"
+    elif total is None:
+        motivo = "o registro não traz o valor total (nem o valor celebrado)"
+    elif total <= 0:
+        motivo = f"o valor total informado é {total:.2f}, sem base positiva para o percentual"
+    elif liberado < 0:
+        motivo = f"o valor liberado informado é {liberado:.2f}, negativo"
+    else:
+        percentual = round(liberado / total * 100, 2)
+    return {
+        **lidos,
+        "percentual_liberado": percentual,
+        "comparavel": percentual is not None,
+        "percentual_liberado_motivo": motivo,
+        "campos": campos,
+        "observacao": "Valores do mesmo registro do convênio, cada um do campo indicado em "
+                      "campos. O percentual liberado é o valor liberado sobre o valor total "
+                      "(ou celebrado, quando é esse o campo do registro) e só aparece quando "
+                      "os dois existem e são comparáveis. Liberação é transferência de "
+                      "recurso registrada; não é obra ou serviço entregue.",
+    }
+
+
+@ferramenta
+async def dossie_convenio(
+    id: Annotated[int | None, Field(description="ID do convênio no Portal.")] = None,
+    numero: Annotated[str | None, Field(description="Número do convênio.")] = None,
+    numero_original: Annotated[str | None, Field(description="Número original do convênio.")] = None,
+    processo: Annotated[str | None, Field(description="Número do processo do convênio.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler na resolução e nas emendas relacionadas (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Junta um convênio pelo id, número, número original ou processo: dados, valores
+    (total, repasse, contrapartida e liberado, com percentual só quando comparável),
+    emendas relacionadas e sanções do convenente, com alertas descritivos e falha
+    parcial por seção. Aceita markdown/csv. Ex.: "Dossiê do convênio 123456?"
+    """
+    informados = {nome: valor for nome, valor in (
+        ("id", id), ("numero", (numero or "").strip() or None),
+        ("numero_original", (numero_original or "").strip() or None),
+        ("processo", (processo or "").strip() or None)) if valor is not None}
+    if len(informados) != 1:
+        raise ErroPortal("Informe um único identificador do convênio: id, numero, "
+                         "numero_original ou processo.")
+    tipo_identificador, identificador = next(iter(informados.items()))
+    c = cliente()
+    hoje = dt.datetime.now(FUSO).date()
+    alertas: list[str] = []
+    motivos: list[str] = []
+
+    async def resolver() -> dict[str, Any]:
+        if tipo_identificador == "id":
+            bruto = await c.get("/api-de-dados/convenios/id", {"id": identificador})
+            registros_brutos = bruto if isinstance(bruto, list) else [bruto]
+            paginas_lidas, pode_haver_mais = 1, False
+        else:
+            caminho, parametro = {
+                "numero": ("/api-de-dados/convenios/numero", "numero"),
+                "numero_original": ("/api-de-dados/convenios/numero-original", "numeroOriginal"),
+                "processo": ("/api-de-dados/convenios/numero-processo", "numeroProcesso"),
+            }[tipo_identificador]
+            r = await c.get_paginas(caminho, {parametro: identificador, "pagina": 1}, paginas)
+            if "itens" not in r:  # resposta fora do formato de lista
+                dados_r = r.get("dados")
+                registros_brutos = dados_r if isinstance(dados_r, list) else [dados_r]
+                paginas_lidas, pode_haver_mais = 1, False
+            else:
+                registros_brutos = r.get("itens") or []
+                paginas_lidas = r.get("paginas_lidas")
+                pode_haver_mais = r.get("proxima_pagina") is not None
+        registros: list[dict[str, Any]] = []
+        vistos: set[str] = set()
+        for item in valores.converter(registros_brutos):
+            if not isinstance(item, dict) or not item:
+                continue
+            if isinstance(item.get("dados"), dict) and not (
+                    valores.pegar(item, "id") or valores.pegar(item, "numero")
+                    or valores.pegar(item, "numeroConvenio")):
+                item = item["dados"]
+            chave_id = _identificadores_convenio(item).get("id")
+            chave = f"id:{chave_id}" if chave_id is not None else json.dumps(
+                item, ensure_ascii=False, sort_keys=True, default=str)
+            if chave in vistos:
+                continue
+            vistos.add(chave)
+            registros.append(item)
+        base = {"registros": len(registros), "paginas_lidas": paginas_lidas,
+                "pode_haver_mais": pode_haver_mais}
+        if len(registros) == 1 and not pode_haver_mais:
+            return {**base, "dados": registros[0]}
+        if registros:
+            return {**base, "candidatos": registros}
+        return {**base, "dados": None,
+                "motivo_vazio": "Nenhum convênio foi devolvido para esse identificador."}
+
+    convenio = await _secao(resolver())
+    dados = convenio.get("dados") if isinstance(convenio.get("dados"), dict) else {}
+    identificadores = _identificadores_convenio(dados) if dados else {
+        "id": id, "numero": informados.get("numero"),
+        "numero_original": informados.get("numero_original"),
+        "processo": informados.get("processo")}
+    convenio["identificadores"] = identificadores
+
+    nao_consultado_motivo: str | None = None
+    if "erro" in convenio:
+        nao_consultado_motivo = f"o convênio não foi resolvido ({convenio['erro']})"
+        alertas.append(f"Não foi possível resolver o convênio: {convenio['erro']}")
+        motivos.append("a consulta que resolve o convênio falhou")
+    elif convenio.get("candidatos"):
+        if convenio.get("pode_haver_mais"):
+            nao_consultado_motivo = ("a resolução pode ter mais registros nas páginas não "
+                                     "lidas; aumente paginas ou informe o id")
+            alertas.append(
+                f"Foram lidos {convenio['registros']} convênio(s) para esse identificador e "
+                "pode haver mais nas páginas não lidas; nenhum foi escolhido "
+                "automaticamente. Aumente paginas ou informe o id desejado.")
+            motivos.append("a resolução do convênio tem mais páginas do que as lidas")
+        else:
+            nao_consultado_motivo = "mais de um convênio foi devolvido; informe o id de um deles"
+            rotulos = ", ".join(
+                str(_rotulo_registro(cand, ("id", "numero", "numeroConvenio",
+                                            "numeroOriginal")) or "?")
+                for cand in convenio["candidatos"][:10])
+            alertas.append(f"A consulta devolveu {convenio['registros']} convênios ({rotulos}); "
+                           "nenhum foi escolhido automaticamente. Informe o id desejado.")
+            motivos.append("a resolução devolveu mais de um convênio")
+    elif not dados:
+        nao_consultado_motivo = "nenhum convênio foi devolvido para esse identificador"
+        alertas.append("Nenhum convênio foi devolvido para esse identificador; confira o id, "
+                       "o número, o número original ou o processo.")
+        motivos.append("nenhum convênio foi devolvido para esse identificador")
+
+    # Valores: derivados do próprio registro resolvido, sem consulta nova.
+    if nao_consultado_motivo:
+        valores_secao: dict[str, Any] = {
+            "nao_consultado": True,
+            "motivo": f"Valores não calculados: {nao_consultado_motivo}."}
+        motivos.append("os valores não foram calculados")
+    else:
+        valores_secao = _valores_convenio(dados)
+
+    numero_emendas = identificadores.get("numero") or informados.get("numero")
+    documento = _documento_convenente(dados) if dados else None
+
+    async def emendas_parte() -> dict[str, Any]:
+        if nao_consultado_motivo:
+            return {"nao_consultado": True,
+                    "motivo": f"Emendas relacionadas não consultadas: {nao_consultado_motivo}."}
+        if not numero_emendas:
+            return {"nao_consultado": True,
+                    "motivo": "Emendas relacionadas não consultadas: o registro do convênio "
+                              "não trouxe o número, que é o parâmetro da consulta."}
+        r = await c.get_paginas("/api-de-dados/convenios/numero/emendas",
+                                {"numeroConvenio": numero_emendas, "pagina": 1}, paginas)
+        itens = [i for i in valores.converter(r.get("itens") or []) if isinstance(i, dict)]
+        secao: dict[str, Any] = {
+            "numero_convenio": numero_emendas,
+            "registros": len(itens),
+            "paginas_lidas": r.get("paginas_lidas"),
+            "pode_haver_mais": r.get("proxima_pagina") is not None,
+            "totais": valores.totais(itens),
+            "emendas": itens,
+        }
+        if not itens:
+            secao["motivo_vazio"] = ("Nenhuma emenda relacionada foi devolvida pela consulta "
+                                     "para este número de convênio.")
+        return secao
+
+    async def sancoes_parte() -> dict[str, Any]:
+        if nao_consultado_motivo:
+            return {"nao_consultado": True,
+                    "motivo": f"Sanções do convenente não consultadas: {nao_consultado_motivo}."}
+        if not documento:
+            return {"nao_consultado": True,
+                    "motivo": "Sanções do convenente não consultadas: o registro do convênio "
+                              "não trouxe CPF ou CNPJ do convenente com 11 ou 14 dígitos."}
+        return await _consultar_sancoes(documento)
+
+    emendas, sancoes = await asyncio.gather(_secao(emendas_parte()), _secao(sancoes_parte()))
+
+    if "erro" in emendas:
+        alertas.append(f"Não foi possível consultar as emendas relacionadas: {emendas['erro']}")
+        motivos.append("a consulta às emendas relacionadas falhou")
+    elif emendas.get("nao_consultado"):
+        alertas.append(emendas["motivo"])
+        motivos.append("as emendas relacionadas não foram consultadas")
+    else:
+        if emendas.get("pode_haver_mais"):
+            alertas.append(f"Foram lidas {emendas.get('registros')} emendas relacionadas; "
+                           "pode haver mais (aumente paginas). Os totais cobrem só os "
+                           "registros lidos.")
+            motivos.append("a consulta às emendas relacionadas tem mais páginas do que as lidas")
+        if not emendas.get("registros"):
+            alertas.append("Nenhuma emenda relacionada localizada para este convênio; isso "
+                           "não prova que o convênio não teve origem parlamentar.")
+
+    if "erro" in sancoes:
+        alertas.append(f"Não foi possível consultar as sanções do convenente: {sancoes['erro']}")
+        motivos.append("a verificação de sanções do convenente falhou")
+    elif sancoes.get("nao_consultado"):
+        alertas.append(sancoes["motivo"])
+        motivos.append("as sanções do convenente não foram consultadas")
+    else:
+        for cadastro, parte in (sancoes.get("resultado") or {}).items():
+            if isinstance(parte, dict) and "erro" in parte:
+                alertas.append(f"Não foi possível consultar o cadastro {cadastro.upper()} "
+                               f"para o convenente: {parte['erro']}")
+                motivos.append(f"a consulta ao cadastro {cadastro.upper()} falhou")
+            elif isinstance(parte, dict) and parte.get("pode_haver_mais"):
+                alertas.append(f"O cadastro {cadastro.upper()} pode ter mais registros do "
+                               "convenente do que os lidos.")
+                motivos.append(f"o cadastro {cadastro.upper()} tem mais registros do que os lidos")
+        if sancoes.get("encontrado_em"):
+            alertas.append(
+                "Convenente presente em cadastro de sanções: "
+                + ", ".join(c.upper() for c in sancoes["encontrado_em"])
+                + ". Confira os itens e a vigência de cada registro; cadastro pode trazer "
+                  "sanção já encerrada.")
+
+    # Resumo legível do registro resolvido; campo ausente vem vazio, nunca inventado.
+    inicio = _data_iso(_rotulo_registro(dados, ("dataInicioVigencia", "inicioVigencia",
+                                                "dataVigenciaInicial")))
+    fim = _data_iso(_rotulo_registro(dados, ("dataFimVigencia", "fimVigencia",
+                                             "dataVigenciaFinal", "dataTerminoVigencia")))
+    vigente = None
+    if fim is not None:
+        vigente = fim >= hoje and (inicio is None or inicio <= hoje)
+    uf_bruta = _rotulo_registro(dados, ("uf.sigla", "ufConvenente", "municipio.uf",
+                                        "municipio.siglaUf", "municipioConvenente.uf", "uf"))
+    resumo = {
+        **identificadores,
+        "objeto": _rotulo_registro(dados, ("objeto", "objetoConvenio", "objetivo",
+                                           "descricaoObjeto")),
+        "situacao": _rotulo_registro(dados, ("situacao.descricao", "situacao.nome",
+                                             "situacao", "situacaoConvenio",
+                                             "descricaoSituacao")),
+        "tipo_instrumento": _rotulo_registro(
+            dados, ("tipoInstrumento.descricao", "tipoInstrumento.nome", "tipoInstrumento",
+                    "tipoTransferencia.descricao", "tipoTransferencia")),
+        "orgao_concedente": _rotulo_registro(
+            dados, ("orgaoConcedente.nome", "concedente.nome", "orgao.nome",
+                    "orgaoSuperior.nome", "orgaoConcedente", "concedente", "orgao",
+                    "orgaoSuperior")),
+        "convenente": _rotulo_registro(
+            dados, ("convenente.nome", "convenente.razaoSocial", "nomeConvenente",
+                    "convenente")),
+        "documento_convenente": documento,
+        "municipio": _rotulo_registro(
+            dados, ("municipio.nome", "municipioConvenente.nome", "nomeMunicipio",
+                    "municipio", "municipioConvenente")),
+        "uf": uf_bruta.strip().upper() if uf_bruta and len(uf_bruta.strip()) == 2 else None,
+        "codigo_ibge": _codigo_ibge_convenio(dados) if dados else None,
+        "vigencia_inicio": inicio.isoformat() if inicio else None,
+        "vigencia_fim": fim.isoformat() if fim else None,
+        "vigente_pelas_datas": vigente,
+        "data_ultima_liberacao": _rotulo_registro(
+            dados, ("dataUltimaLiberacao", "ultimaLiberacao")),
+        "valor_total": valores_secao.get("valor_total"),
+        "valor_liberado": valores_secao.get("valor_liberado"),
+        "percentual_liberado": valores_secao.get("percentual_liberado"),
+        "emendas_relacionadas_registros": emendas.get("registros"),
+        "sancoes_encontrado_em": sancoes.get("encontrado_em"),
+    }
+
+    if dados:
+        total, liberado = valores_secao.get("valor_total"), valores_secao.get("valor_liberado")
+        percentual = valores_secao.get("percentual_liberado")
+        if percentual is None:
+            alertas.append("Percentual liberado não calculado: "
+                           f"{valores_secao.get('percentual_liberado_motivo')}. "
+                           "Os valores absolutos lidos estão na seção de valores.")
+        if total is not None and liberado is not None and liberado > total:
+            alertas.append(f"Valor liberado de {liberado:.2f} acima do valor total "
+                           f"informado de {total:.2f} no mesmo registro.")
+        if fim is not None and fim < hoje:
+            if liberado is not None and total is not None and 0 < liberado < total:
+                detalhe = f" ({percentual:.2f}% do total)" if percentual is not None else ""
+                alertas.append(f"Vigência encerrada em {fim.isoformat()} com liberação "
+                               f"parcial: {liberado:.2f} liberados de {total:.2f}{detalhe}.")
+            elif liberado == 0:
+                alertas.append(f"Vigência encerrada em {fim.isoformat()} sem valor liberado "
+                               "registrado no campo de liberação do registro.")
+        elif vigente and liberado == 0:
+            alertas.append(f"Convênio vigente pelas datas (fim em {fim.isoformat()}) sem "
+                           "valor liberado registrado no campo de liberação do registro.")
+        if inicio is not None and inicio > hoje:
+            alertas.append(f"A vigência informada começa em {inicio.isoformat()}, depois da "
+                           "data da consulta.")
+
+    parametros = {**informados, "paginas": paginas}
+    return {
+        "parametros": parametros,
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": bool(motivos),
+        "parcial_motivos": motivos,
+        "resumo": resumo,
+        "convenio": convenio,
+        "valores": valores_secao,
+        "emendas_relacionadas": emendas,
+        "sancoes_convenente": sancoes,
+        # Só do convênio resolvido: candidato ou registro vazio não gera cruzamento.
+        "codigo_ibge": resumo["codigo_ibge"],
+        "cnpj_convenente": documento if documento and len(documento) == 14 else None,
+        "requisicoes": {
+            "paginas_por_consulta": paginas,
+            "maximo": (1 if tipo_identificador == "id" else paginas) + paginas + 12,
+            "observacao": "Uma consulta para resolver o convênio pelo id (ou até paginas "
+                          "páginas pelo número, número original ou processo), até paginas "
+                          "páginas de emendas relacionadas e até 3 páginas de cada cadastro "
+                          "de sanções cabível ao documento do convenente (no máximo 12); o "
+                          "limitador do servidor respeita o limite por minuto da chave.",
+        },
+        "observacao": "A API informa valores, situação e vigência do instrumento; ela não "
+                      "prova a execução física do objeto nem o resultado da prestação de "
+                      "contas, e liberação registrada não é obra ou serviço entregue. "
+                      "Percentual liberado só com numerador e denominador do mesmo "
+                      "registro, comparáveis; valor ausente ou zerado recusa o percentual "
+                      "mantendo os absolutos lidos. A relação com emendas cobre o que a "
+                      "consulta oficial devolve: ausência de emenda localizada não prova "
+                      "que o convênio não teve origem parlamentar. Alertas descrevem os "
+                      "registros devolvidos e apontam o dado que os motivou; não são "
+                      "conclusão sobre o convênio.",
+        "limitacoes": [
+            "Valores e situação vêm do registro do convênio na API; execução física do "
+            "objeto e prestação de contas não são provadas por esta consulta.",
+            "Seção vazia vem declarada como vazia, nunca como zero inventado; seção que "
+            "falhou ou não foi consultada vem declarada, sem derrubar as outras.",
+        ],
+    }
 
 
 # ---------------------------------------------------------------- despesas

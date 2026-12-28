@@ -108,6 +108,57 @@ antes conferir fonte, termos de uso e o que já existe de parecido.
 
 Itens desta lista já entregues, fora da ordem de prioridade.
 
+### 27. Dossiê do convênio: concedente, convenente, valores liberados, vigência e emendas relacionadas (issue #111)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+Convênios e transferências voluntárias são um dos principais caminhos do dinheiro federal até
+municípios e entidades, mas só existia a ferramenta de listagem `listar_convenios`. O catálogo
+tem sete consultas do grupo de convênios (`convenios`, `convenios/id`, `convenios/numero`,
+`convenios/numero-original`, `convenios/numero-processo`, `convenios/numero/emendas` e
+`convenios/tipo-instrumento`), e responder "este convênio, para quem foi, quanto foi liberado
+do total, está vigente, em que situação está e veio de qual emenda?" exigia cruzar as respostas
+na mão, com risco de confundir valor total, repasse, contrapartida e liberado. É a mesma lacuna
+que `dossie_licitacao` fechou para licitações e `panorama_emendas` para emendas.
+
+- Entrada por id, número, número original ou número do processo, resolvendo o convênio antes
+  de buscar as partes relacionadas; mais de um convênio no recorte devolve os candidatos para
+  escolha, sem escolher pela pessoa.
+- Seções: dados do convênio (órgão concedente, convenente, objeto, tipo de instrumento,
+  situação, vigência e município/UF de destino), valores (total, repasse, contrapartida e
+  liberado, com o percentual liberado sobre o total apenas quando os dois valores existirem e
+  forem comparáveis), emendas relacionadas (`convenios/numero/emendas`) e situação do
+  convenente nos cadastros de sanções cabíveis, reaproveitando `verificar_sancoes`.
+- Alertas descritivos e verificáveis, sempre com o dado que os sustenta e sem linguagem
+  acusatória: vigência encerrada com liberação parcial, convênio vigente sem nenhuma
+  liberação localizada, valor liberado acima do valor total informado, convenente presente em
+  cadastro de impedimento. Nenhum alerta afirma irregularidade, desvio ou prejuízo.
+- Falha parcial por seção declarada, sem derrubar a resposta inteira; seção vazia vem
+  declarada como vazia, nunca como zero inventado.
+- Exportação em Markdown e CSV por seções, bloco `fonte` com todas as consultas feitas e
+  bloco `cruzamento_sugerido` quando o recorte trouxer código IBGE do município ou CNPJ do
+  convenente.
+- Limite de requisições e de páginas documentado na resposta e nos READMEs, com exemplos nos
+  dois idiomas e roteiro pronto de conferência de convênio.
+- Limites honestos: a API informa valores e situação do instrumento; ela não prova a execução
+  física do objeto nem o resultado da prestação de contas, e liberação não é obra ou serviço
+  entregue. Percentual liberado só com numerador e denominador do mesmo registro; valor
+  ausente ou zerado recusa o percentual mantendo os absolutos lidos. A relação com emendas
+  cobre o que a consulta oficial devolve; ausência de emenda localizada não prova que o
+  convênio não teve origem parlamentar.
+- Pronto quando: um convênio conhecido devolve as seções ou declara, por seção, por que ela
+  veio vazia ou falhou; os valores conferem com as consultas individuais nos mesmos
+  parâmetros; percentual só aparece quando comparável; e nenhum alerta afirma fraude,
+  favorecimento ou prejuízo. Testes com a API simulada cobrem resolução por cada
+  identificador, candidatos múltiplos, falha parcial, exportação e cruzamento.
+
+*(Entregue pela ferramenta `dossie_convenio`: entrada por id, número, número original ou
+processo, com candidatos sem escolha automática, seções de dados, valores com percentual só
+quando comparável, emendas relacionadas e sanções do convenente, falha parcial declarada por
+seção, alertas descritivos com o dado que os motivou, exportação Markdown/CSV por seções,
+cruzamento por IBGE/CNPJ, roteiro pronto e exemplos nos dois READMEs. Ainda não lançado: entra
+na próxima versão, com 37 ferramentas e 7 roteiros.)*
+
 ### 26. Simetria com os projetos irmãos: cobertura e cruzamento sugerido
 
 **Valor para o usuário:** 3/5 · **Complexidade:** 2/5 · **Tipo:** recurso

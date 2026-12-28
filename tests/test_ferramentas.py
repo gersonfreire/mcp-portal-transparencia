@@ -18,11 +18,11 @@ def test_lista_ferramentas_somente_leitura():
 def test_descricoes_das_ferramentas_enxutas_e_com_exemplo():
     tools = rodar(server.mcp.list_tools())
     descricoes = {t.name: " ".join((t.description or "").split()) for t in tools}
-    assert len(descricoes) == 36
+    assert len(descricoes) == 37
     assert all("Ex.:" in d for d in descricoes.values())
     assert all(len(d) <= 400 for d in descricoes.values())
-    # teto subiu de 10_000 para 10_300 com a 36ª ferramenta (cobertura_e_metodologia)
-    assert sum(len(d) for d in descricoes.values()) <= 10_300
+    # teto subiu de 10_300 para 10_700 com a 37ª ferramenta (dossie_convenio)
+    assert sum(len(d) for d in descricoes.values()) <= 10_700
 
 
 def test_listar_contratos_converte_datas(cliente, gravador):

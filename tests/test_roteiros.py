@@ -13,7 +13,8 @@ def _texto(nome, **args):
 def test_roteiros_aparecem_no_menu():
     prompts = {p.name: p for p in rodar(server.mcp.list_prompts())}
     assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio",
-                   "comparar_periodos", "emendas_parlamentares", "investigar_licitacao"}
+                   "comparar_periodos", "emendas_parlamentares", "investigar_licitacao",
+                   "conferir_convenio"}
     assert prompts["investigar_fornecedor"].title == "Investigar fornecedor"
     obrigatorios = {a.name for a in prompts["investigar_fornecedor"].arguments if a.required}
     assert obrigatorios == {"cnpj"}
@@ -61,6 +62,18 @@ def test_investigar_licitacao_roteiro():
     assert "Valor de contrato não é valor pago" in texto
     texto = _texto("investigar_licitacao", licitacao="25000.123456/2023-11")
     assert 'processo="25000123456202311"' in texto
+
+
+def test_conferir_convenio_roteiro():
+    texto = _texto("conferir_convenio", identificador="123456")
+    assert 'dossie_convenio com numero="123456"' in texto
+    assert "não obra ou serviço entregue" in texto
+    texto = _texto("conferir_convenio", identificador="12345", tipo="id")
+    assert "dossie_convenio com id=12345" in texto
+    texto = _texto("conferir_convenio", identificador="25000.123456/2024-11", tipo="processo")
+    assert 'processo="25000.123456/2024-11"' in texto
+    with pytest.raises(Exception):
+        _texto("conferir_convenio", identificador="123456", tipo="cnpj")
 
 
 def test_emendas_parlamentares_roteiro():

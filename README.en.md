@@ -15,14 +15,23 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 36 read-only query tools (33 dedicated, 3 generic) covering all **133 GET queries** in the API
-  catalog, plus 6 ready-made prompts: investigate a supplier, agency spending, federal money
-  in a municipality, parliamentary amendments, investigate a bid, and period comparison.
+- 37 read-only query tools (34 dedicated, 3 generic) covering all **133 GET queries** in the API
+  catalog, plus 7 ready-made prompts: investigate a supplier, agency spending, federal money
+  in a municipality, parliamentary amendments, investigate a bid, check an agreement, and
+  period comparison.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
 - Bid dossier: bid details, items, participants, related contracts, and commitments for one
   purchase by id or process number, with totals, descriptive alerts, and partial failure by
   section. Example: "Detail bid 67890: what was bid, who took part, who won, for how much, and
   how much has been committed?"
+- Agreement dossier: granting agency, recipient, object, status, validity period, amounts
+  (total, transfer, counterpart funding, and released, with the released percentage only when
+  comparable), related parliamentary amendments, and the recipient's sanctions status, by id,
+  number, original number, or process number, with multiple candidates returned instead of an
+  automatic choice and partial failure by section. Example: "Check agreement 123456: who
+  received it, how much of the total was released, is it still in force, and which amendment
+  did it come from?" Released funds are a recorded transfer, not delivered work, and the API
+  does not prove physical execution or the outcome of the accounts review.
 - Municipality panorama: federal transfers, social benefit totals (Novo Bolsa Família, BPC,
   Pé-de-Meia, Gás do Povo) and top recipients for a municipality in a month, in one answer.
 - Parliamentary amendments: author, destination, and execution by stage (committed, accrued,
@@ -243,6 +252,8 @@ answers may mix Portuguese field names):
 - "Which companies received the most from this agency this year?"
 - "How much federal money went to municipality 3205309 last month, including social benefits?"
 - "Detail bid 67890: items, participants, related contracts, and commitments." (bid dossier)
+- "Check agreement 123456: who received it, how much was released, and is it still in force?"
+  (agreement dossier)
 - "How much of its updated 2025 budget did the Ministry of Education commit, accrue, and pay?"
 
 ## Response cache
