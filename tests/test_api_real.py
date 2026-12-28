@@ -159,3 +159,31 @@ def test_convenios_uf_dia_fechado_pode_vir_vazio():
                              data_final="02/01/2026", uf="ES", pagina=1)
     itens = _itens(_rodar(passos))
     assert isinstance(itens, list)  # vazio é resposta válida neste recorte
+
+
+def test_dossie_convenio_a_partir_da_listagem():
+    """Ferramenta nova da 0.19.0 contra a API real (issue #115).
+
+    Sem id fixo no código: lista convênios num mês fechado, pega o primeiro
+    registro com id e pede o dossiê dele com uma página por seção, para a
+    rodada semanal continuar leve. Confere formato e seções, nunca valores.
+    """
+    async def passos():
+        lista = await _chamar("listar_convenios", data_inicial="01/01/2026",
+                              data_final="31/01/2026", pagina=1)
+        itens = lista.get("itens") or lista.get("dados") or []
+        com_id = [i for i in itens if isinstance(i, dict) and i.get("id")]
+        if not com_id:
+            return None
+        return await _chamar("dossie_convenio", id=com_id[0]["id"], paginas=1)
+    r = _rodar(passos)
+    if r is None:
+        pytest.skip("listagem de convênios de jan/2026 sem registro com id")
+    assert isinstance(r.get("convenio"), dict), r
+    assert isinstance(r.get("valores"), dict), r
+    assert isinstance(r.get("emendas_relacionadas"), dict), r
+    assert isinstance(r.get("sancoes_convenente"), dict), r
+    assert isinstance(r.get("alertas"), list), r
+    assert isinstance(r.get("parcial"), bool), r
+    consultas = {c.get("consulta") for c in (r.get("fonte") or {}).get("consultas", [])}
+    assert "/api-de-dados/convenios/id" in consultas, consultas

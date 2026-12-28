@@ -7,6 +7,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Cenário `api_real` para `dossie_convenio` (issue #115): a rodada semanal passa a conferir a
+  ferramenta nova contra a API real a partir de um convênio da listagem de um mês fechado, com
+  uma página por seção, conferindo formato e seções, nunca valores. São 12 cenários no total.
+
 ## [0.19.0] - 2026-12-27
 
 ### Adicionado
