@@ -92,7 +92,7 @@ Anyone who wants to support the maintenance with a monthly amount can do so on P
 the server stays free and complete for everyone, and the star above remains the immediate way
 to help.
 
-Version 0.18.0 (2026-12-27). Young, fast-moving project: there is no published continuous-use
+Version 0.19.0 (2026-12-27). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 

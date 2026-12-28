@@ -882,7 +882,9 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "ligada, somam-se configurar_chave e esquecer_chave). A ferramenta "
             "cobertura_e_metodologia e o bloco cruzamento_sugerido nas "
             "respostas com município ou CNPJ são a simetria com os projetos "
-            "irmãos, lançada na 0.18.0. Apoio pelo Patreon (gersonamorim) "
+            "irmãos, lançada na 0.18.0. O dossiê do convênio "
+            "(dossie_convenio, 37ª ferramenta) saiu na 0.19.0. Apoio pelo "
+            "Patreon (gersonamorim) "
             "voluntário e sem "
             "nenhuma funcionalidade dependente dele."
         ),

@@ -156,8 +156,8 @@ que `dossie_licitacao` fechou para licitações e `panorama_emendas` para emenda
 processo, com candidatos sem escolha automática, seções de dados, valores com percentual só
 quando comparável, emendas relacionadas e sanções do convenente, falha parcial declarada por
 seção, alertas descritivos com o dado que os motivou, exportação Markdown/CSV por seções,
-cruzamento por IBGE/CNPJ, roteiro pronto e exemplos nos dois READMEs. Ainda não lançado: entra
-na próxima versão, com 37 ferramentas e 7 roteiros.)*
+cruzamento por IBGE/CNPJ, roteiro pronto e exemplos nos dois READMEs. Lançado na 0.19.0:
+37 ferramentas, 7 roteiros e 190 testes.)*
 
 ### 26. Simetria com os projetos irmãos: cobertura e cruzamento sugerido
 
@@ -592,6 +592,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.19.0 | Dossiê do convênio: concedente, convenente, valores com percentual liberado só quando comparável, vigência, emendas relacionadas e sanções do convenente (`dossie_convenio`, 37ª ferramenta, item 27, issue #111) |
 | 0.18.0 | Simetria com os irmãos: `cobertura_e_metodologia` (36ª ferramenta), bloco `cruzamento_sugerido` por município/CNPJ e exemplo de mapa de emendas nos READMEs (item 26) |
 | 0.17.0 | Execução orçamentária: orçamento previsto × empenhado, liquidado e pago (`execucao_orcamentaria`, item 25, issue #93) |
 | 0.16.0 | Dossiê da licitação ponta a ponta: itens, participantes, contratos e empenhos (`dossie_licitacao`, item 24, issue #92) |
