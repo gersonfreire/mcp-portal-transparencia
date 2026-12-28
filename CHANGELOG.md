@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.20.0] - 2026-12-28
+
 ### Adicionado
 
 - Cenário `api_real` para `dossie_convenio` (issue #115): a rodada semanal passa a conferir a
@@ -25,6 +27,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   `MCP_TOKEN` já configurado continua valendo ao lado do OAuth, nenhuma ferramenta ficou atrás
   de pagamento e o modo local (stdio) continua gratuito e completo. Provedor real e cliente
   MCP com login ainda não foram testados de ponta a ponta.
+- Badges e seção "Onde o projeto aparece" nos dois READMEs: PyPI, downloads, estrelas,
+  licença, OpenSSF Scorecard e M8ven no topo, e os endereços do registro oficial de
+  servidores MCP, do Glama (nota A) e do M8ven (Verified Publisher), com o aviso de que
+  downloads e clones incluem automação e não são contagem de usuários.
 
 ## [0.19.0] - 2026-12-27
 
@@ -463,7 +469,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.19.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.16.0...v0.17.0
