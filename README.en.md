@@ -4,6 +4,8 @@
 
 <!-- mcp-name: io.github.gersonfreire/mcp-portal-transparencia -->
 
+[![PyPI](https://img.shields.io/pypi/v/mcp-portal-transparencia)](https://pypi.org/project/mcp-portal-transparencia/) [![Downloads](https://img.shields.io/pypi/dm/mcp-portal-transparencia)](https://pypi.org/project/mcp-portal-transparencia/) [![GitHub stars](https://img.shields.io/github/stars/gersonfreire/mcp-portal-transparencia)](https://github.com/gersonfreire/mcp-portal-transparencia) [![MIT license](https://img.shields.io/github/license/gersonfreire/mcp-portal-transparencia)](LICENSE)
+
 [Português (documentação completa)](README.md) · **English (short version)**
 
 > **Independent, unofficial project.** Not affiliated with Brazil's Office of the Comptroller
@@ -265,6 +267,16 @@ never stored, and restarting the server clears it. When a response comes from th
 `fonte` (source) block carries `"cache": true` with the time of the original query. Set
 `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` to a number of seconds to use one retention time for every
 query, or to `0` to disable the cache.
+
+## Where this project is listed
+
+- **Official MCP server registry:** `io.github.gersonfreire/mcp-portal-transparencia` (current published version)
+- **Glama:** grade A in the directory's evaluation — https://glama.ai/mcp/servers/gersonfreire/mcp-portal-transparencia
+- **M8ven:** Verified Publisher — https://m8ven.ai/mcp/gersonfreire-mcp-portal-transparencia-9aamyj
+
+Downloads and clones include automation from directories and installers;
+they are not a user count.
+
 
 ## Sibling projects
 
