@@ -4,6 +4,8 @@
 
 <!-- mcp-name: io.github.gersonfreire/mcp-portal-transparencia -->
 
+[![PyPI](https://img.shields.io/pypi/v/mcp-portal-transparencia)](https://pypi.org/project/mcp-portal-transparencia/) [![Downloads](https://img.shields.io/pypi/dm/mcp-portal-transparencia)](https://pypi.org/project/mcp-portal-transparencia/) [![Estrelas no GitHub](https://img.shields.io/github/stars/gersonfreire/mcp-portal-transparencia)](https://github.com/gersonfreire/mcp-portal-transparencia) [![Licença MIT](https://img.shields.io/github/license/gersonfreire/mcp-portal-transparencia)](LICENSE)
+
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/mcp-portal-transparencia/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/mcp-portal-transparencia) [![M8ven Score](https://m8ven.ai/badge/mcp/gersonfreire-mcp-portal-transparencia-9aamyj?v=3a94649b62dce44ff82a1f2ee4960cb3)](https://m8ven.ai/mcp/gersonfreire-mcp-portal-transparencia-9aamyj?s=readme)
 
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
@@ -751,6 +753,16 @@ docs/
   validacao-api-real.md metodologia e resultados da validação contra a API real
 tests/           testes com a API simulada (e test_api_real.py, com a API real)
 ```
+
+## Onde o projeto aparece
+
+- **Registro oficial de servidores MCP:** `io.github.gersonfreire/mcp-portal-transparencia` (versão atual publicada)
+- **Glama:** nota A na avaliação do diretório — https://glama.ai/mcp/servers/gersonfreire/mcp-portal-transparencia
+- **M8ven:** Verified Publisher — https://m8ven.ai/mcp/gersonfreire-mcp-portal-transparencia-9aamyj
+
+Downloads e clones incluem automação de diretórios e instaladores;
+não são contagem de usuários.
+
 
 ## Projetos irmãos
 
