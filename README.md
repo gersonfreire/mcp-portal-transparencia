@@ -65,9 +65,11 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 - Opcional no modo HTTP: cada usuário informa a própria chave numa página do servidor, fora da
   conversa (`configurar_chave`). A chave fica só na memória, ligada à sessão MCP, com limite de
   requisições próprio e validade padrão de 8 horas; `esquecer_chave` a apaga na hora.
-- No modo HTTP, fora da própria máquina o servidor se recusa a iniciar sem token
-  (`Authorization: Bearer`) ou caminho secreto, salvo dispensa explícita de quem opera. Token e
-  caminho secreto são compartilhados por quem os conhece — não são contas por usuário nem OAuth.
+- No modo HTTP, fora da própria máquina o servidor se recusa a iniciar sem uma proteção: token
+  compartilhado (`Authorization: Bearer`), caminho secreto ou OAuth 2.1 de um provedor externo
+  (`MCP_OAUTH_*`, só validação de access tokens, sem cobrança), salvo dispensa explícita de quem
+  opera. Token e caminho secreto são compartilhados por quem os conhece — não são contas por
+  usuário.
 
 ## ⭐ Se você baixar ou usar, deixe uma estrela
 
@@ -580,6 +582,14 @@ iniciar** sem uma destas proteções:
   como uma senha.
 - `MCP_TOKEN`: exige o cabeçalho `Authorization: Bearer <token>`. Serve para clientes que permitem
   configurar cabeçalhos (Claude Code, scripts, outros clientes MCP).
+- OAuth 2.1 de um provedor externo (`MCP_OAUTH_ISSUER` + `MCP_OAUTH_RESOURCE_URL`): o servidor
+  valida o access token JWT de quem chama contra o JWKS do emissor — assinatura, emissor,
+  audiência, validade e escopos (`MCP_OAUTH_ESCOPOS`) — e anuncia o emissor no documento de
+  metadados `/.well-known/oauth-protected-resource`, para o cliente MCP descobrir o login
+  sozinho. O servidor não emite tokens nem tem contas ou cobrança: quem emite é o provedor de
+  quem opera o serviço. Ligar o OAuth não quebra o `MCP_TOKEN` já configurado; os dois valem no
+  mesmo cabeçalho. Nenhuma ferramenta fica atrás de pagamento, e o modo local (stdio) continua
+  gratuito e completo, sem OAuth.
 
 As duas podem ser usadas juntas; nesse caso, as duas são exigidas. Cada valor precisa ter pelo
 menos 16 caracteres, mas para uso público gere pelo menos 32 bytes aleatórios — valores mais
@@ -602,13 +612,22 @@ Variáveis do modo HTTP:
 | `MCP_ALLOWED_HOSTS` | vazio | Domínios aceitos no cabeçalho Host (proteção contra DNS rebinding) |
 | `MCP_SEGREDO_URL` | vazio | Segredo no caminho: o endpoint vira `/mcp/<segredo>` |
 | `MCP_TOKEN` | vazio | Exige `Authorization: Bearer <token>` |
+| `MCP_OAUTH_ISSUER` | vazio | Emissor OAuth externo; liga a validação de access tokens JWT |
+| `MCP_OAUTH_RESOURCE_URL` | vazio | URL pública do endpoint; audiência esperada e recurso dos metadados |
+| `MCP_OAUTH_AUDIENCE` | a do recurso | Audiência (`aud`) esperada, se diferente da URL do recurso |
+| `MCP_OAUTH_JWKS_URL` | descoberta | Endereço das chaves do emissor, se a descoberta não servir |
+| `MCP_OAUTH_ESCOPOS` | vazio | Escopos exigidos no token, separados por espaço ou vírgula |
+| `MCP_OAUTH_ALGORITMOS` | `RS256,ES256` | Algoritmos de assinatura aceitos (só assimétricos) |
 | `MCP_PERMITIR_SEM_AUTENTICACAO` | vazio | `1` para aceitar expor o servidor sem as duas acima |
 
 Coloque HTTPS na frente (o provedor costuma fazer isso, ou um Nginx/Caddy).
 
-Se for abrir o servidor para outras pessoas, prefira autenticação OAuth num proxy na frente: o
-segredo na URL e o token são compartilhados por todos que os conhecem. O servidor não implementa
-OAuth nem contas por usuário, e não houve auditoria de segurança independente dessas proteções.
+Se for abrir o servidor para outras pessoas, prefira o OAuth de um provedor externo (acima) ou
+autenticação num proxy na frente: o segredo na URL e o token são compartilhados por todos que os
+conhecem. O servidor valida tokens OAuth, mas não emite tokens, não tem contas, planos ou
+cobrança, e não houve auditoria de segurança independente dessas proteções. Um provedor real e
+um cliente MCP com login ainda não foram testados de ponta a ponta; os testes do projeto cobrem
+a validação com tokens assinados localmente.
 Quem opera um servidor público também responde por mantê-lo atualizado, proteger os segredos do
 deploy e acompanhar os logs sem expor chaves — o log de acesso é desligado quando há caminho
 secreto ou chave por usuário justamente para segredos não irem parar nos logs. A revisão completa,
@@ -653,7 +672,8 @@ já é o caminho mais seguro.
 2. Clique em **Adicionar conector personalizado**.
 3. Dê um nome (por exemplo "Portal da Transparência") e cole a URL completa, com o segredo, como
    `https://mcp.seudominio.com.br/mcp/<MCP_SEGREDO_URL>`.
-4. Deixe a autenticação em branco (o servidor não usa OAuth) e salve. Não compartilhe essa URL.
+4. Deixe a autenticação em branco (neste caminho, quem protege é o segredo na URL) e salve. Não
+   compartilhe essa URL.
 5. Numa conversa, ative o conector e pergunte, por exemplo: "Esse CNPJ tem sanções no CEIS ou CNEP?".
 
 ### Usar a sua própria chave de API
@@ -738,7 +758,8 @@ src/portal_transparencia_mcp/
   formatos.py    conversão de datas, meses e documentos
   valores.py     valores em reais para número, totais e agrupamentos
   exportacao.py  exportação de listas em Markdown e CSV, com a fonte
-  servidor_http.py  app HTTP com token e caminho secreto
+  servidor_http.py  app HTTP com token, caminho secreto e OAuth
+  oauth.py         validação de access tokens JWT (resource server)
   chave_usuario.py  chave de cada usuário: link de uso único, página e guarda na memória
   config.py      variáveis de ambiente
   municipios.py  busca do código IBGE pelo nome, na lista guardada no pacote
@@ -751,6 +772,7 @@ scripts/
   resumo_api_real.py    resume a rodada semanal de testes contra a API real
 docs/
   validacao-api-real.md metodologia e resultados da validação contra a API real
+  validacoes-reais.md   roteiro das validações reais pendentes (issue #115)
 tests/           testes com a API simulada (e test_api_real.py, com a API real)
 ```
 

@@ -4,11 +4,12 @@ Revisão registrada em 21/12/2026, sobre a versão 0.5.2. Este documento descrev
 existentes, os limites conhecidos do desenho e o plano de resposta a incidentes para quem opera o
 servidor. Ele é uma revisão do próprio projeto, **não uma auditoria de segurança independente**.
 
-O servidor não implementa OAuth próprio nem contas por usuário. No modo HTTP, o acesso é protegido
-por um token compartilhado, por um caminho secreto compartilhado ou pelos dois. Quem conhece um
-desses valores é tratado como autorizado; o servidor não sabe qual pessoa fez cada chamada. Para
-abrir o serviço a um grupo maior, coloque autenticação por usuário — por exemplo, OAuth — num proxy
-na frente e mantenha o servidor acessível somente por esse proxy.
+O servidor não emite tokens OAuth nem tem contas por usuário. No modo HTTP, o acesso é protegido
+por um token compartilhado, por um caminho secreto compartilhado, por access tokens OAuth de um
+provedor externo ou por uma combinação deles. Token e caminho secreto são compartilhados: quem
+conhece um desses valores é tratado como autorizado, e o servidor não sabe qual pessoa fez cada
+chamada. Com OAuth, o provedor sabe quem entrou, mas este servidor não guarda identidade, não
+aplica cotas por pessoa e não cobra nada.
 
 ## Superfícies revisadas
 
@@ -39,6 +40,35 @@ na frente e mantenha o servidor acessível somente por esse proxy.
 
 Verificação: `tests/test_http.py` cobre token ausente e errado, caminho secreto, uso cumulativo
 dos dois, recusa de exposição sem proteção, valores curtos ou inválidos e avisos de configuração.
+
+### OAuth de provedor externo (resource server)
+
+Com `MCP_OAUTH_ISSUER` e `MCP_OAUTH_RESOURCE_URL` definidos, o endpoint MCP aceita
+`Authorization: Bearer <access token JWT>` emitido pelo provedor configurado. A validação
+confere assinatura contra o JWKS do emissor (descoberto no documento `.well-known`, com o
+`issuer` do documento conferido, ou em `MCP_OAUTH_JWKS_URL`), `iss`, `aud`, validade com 30
+segundos de tolerância, presença de `sub`/`client_id`/`azp` e os escopos de
+`MCP_OAUTH_ESCOPOS`, quando definidos. Só algoritmos assimétricos são aceitos (padrão
+`RS256,ES256`); `none` e `HS*` são recusados mesmo com o segredo certo. Token ausente ou
+inválido recebe 401 e token válido sem os escopos recebe 403 `insufficient_scope`, nos dois
+casos com `WWW-Authenticate` apontando o documento de metadados do recurso (RFC 9728), servido
+aberto em `/.well-known/oauth-protected-resource` e com o caminho do endpoint no fim. O token
+não é guardado nem registrado em log, e a resposta de recusa não o ecoa.
+
+Configuração pela metade (escopos sem emissor, emissor sem audiência nem recurso, emissor
+`http` fora da máquina local, algoritmo simétrico) impede a subida, em vez de servir sem a
+proteção esperada. Ligar o OAuth não quebra o `MCP_TOKEN` já configurado: os dois valem no
+mesmo cabeçalho, e o caminho secreto continua cumulativo com qualquer um deles. O modo local
+(stdio) não usa OAuth e continua gratuito e completo; nenhuma ferramenta fica atrás de
+pagamento.
+
+Limites: não há emissão de tokens, contas, planos, cobrança, cotas por pessoa nem revogação
+individual neste código — revogar é papel do provedor, com tokens curtos. Um provedor real e um
+cliente MCP com login ainda não foram testados de ponta a ponta.
+
+Verificação: `tests/test_oauth.py` cobre token válido, assinatura de outra chave, emissor e
+audiência errados, expiração, algoritmo simétrico, escopo faltante (403), metadados abertos sem
+segredo, token compartilhado ao lado do OAuth, exposição só com OAuth e configuração recusada.
 
 ### Host, Origin e DNS rebinding
 
@@ -171,7 +201,8 @@ plataforma, que os testes do projeto não alcançam.
 
 ## O que não existe
 
-- OAuth próprio, contas por usuário, papéis, permissões por ferramenta ou revogação individual.
+- Emissão de tokens OAuth, contas por usuário, planos, cobrança, papéis, permissões por
+  ferramenta ou revogação individual (o OAuth aqui só valida tokens de um provedor externo).
 - Auditoria de segurança independente.
 - Garantia de disponibilidade, de limite de abuso por pessoa ou de identificação do autor de uma
   chamada.
@@ -195,7 +226,8 @@ issue, chat, captura de tela ou registro do incidente.
 3. **Rotacione o acesso compartilhado.** Gere valores novos para `MCP_TOKEN` e/ou
    `MCP_SEGREDO_URL`, atualize o ambiente e reinicie. O valor antigo deixa de valer imediatamente;
    não há período de sobreposição. Atualize os clientes legítimos pelo canal já usado para
-   distribuir a configuração.
+   distribuir a configuração. Com OAuth, revogue a sessão ou o cliente no provedor e, se a chave
+   de assinatura vazar, rotacione-a lá: tokens já emitidos valem até expirar.
 4. **Encerre sessões e chaves em memória.** Reiniciar o processo apaga links pendentes, sessões e
    chaves de usuário guardadas. Avise que cada pessoa precisará pedir um link novo se usa a própria
    chave.

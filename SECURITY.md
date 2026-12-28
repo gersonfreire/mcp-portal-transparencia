@@ -22,9 +22,10 @@ pessoa quiser. Pedimos que a divulgação pública espere a correção publicada
 
 ## Modo HTTP
 
-O servidor não implementa OAuth próprio nem contas por usuário. Token e caminho secreto do modo HTTP
-são compartilhados por quem os conhece, e não houve auditoria de segurança independente dessas
-proteções. A revisão registrada das superfícies do modo HTTP, os limites conhecidos e o plano de
+O servidor não emite tokens OAuth nem tem contas por usuário: no modo HTTP ele pode validar
+access tokens JWT de um provedor externo (`MCP_OAUTH_*`), e token compartilhado e caminho
+secreto continuam compartilhados por quem os conhece. Não houve auditoria de segurança
+independente dessas proteções. A revisão registrada das superfícies do modo HTTP, os limites conhecidos e o plano de
 resposta a incidentes para quem opera um servidor público estão em
 [docs/seguranca-http.md](docs/seguranca-http.md).
 

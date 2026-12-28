@@ -78,8 +78,12 @@ outras pessoas, e é esse serviço que o item pressupõe.
 
 - Definir a divisão entre gratuito e pago sem quebrar quem já usa: o que hoje é aberto no
   modo local não passa a ser cobrado de quem roda o próprio servidor.
-- Provedor de identidade e fluxo OAuth no modo HTTP, substituindo ou complementando o
-  token e o caminho secreto atuais.
+- ~~Validação OAuth no modo HTTP, complementando o token e o caminho secreto atuais.~~
+  Feito sem cobrança: com `MCP_OAUTH_ISSUER` e `MCP_OAUTH_RESOURCE_URL`, o servidor valida
+  access tokens JWT de um provedor externo (JWKS, emissor, audiência, validade e escopos) e
+  anuncia o emissor nos metadados do recurso (RFC 9728). O token compartilhado continua
+  valendo, nenhuma ferramenta ficou atrás de pagamento e o modo local segue gratuito e
+  completo. Provedor real e cliente com login ainda não foram testados de ponta a ponta.
 - Verificação do plano por usuário a cada requisição e limites por plano (consultas por
   período, ferramentas combinadas, exportação), com mensagem clara quando o limite é
   atingido.

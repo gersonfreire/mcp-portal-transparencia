@@ -12,6 +12,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Cenário `api_real` para `dossie_convenio` (issue #115): a rodada semanal passa a conferir a
   ferramenta nova contra a API real a partir de um convênio da listagem de um mês fechado, com
   uma página por seção, conferindo formato e seções, nunca valores. São 12 cenários no total.
+- Roteiro das validações reais pendentes em `docs/validacoes-reais.md` (issue #115), com o
+  passo manual exato da rodada contra a API real, do teste de VS Code/Cursor com login e da
+  conferência visual do botão Sponsor; testes offline conferem os 12 cenários e as
+  configurações de cliente publicadas. Nada disso substitui o registro com data de cada
+  conferência, que continua pendente.
+- OAuth 2.1 no modo HTTP como resource server (issue #116), sem cobrança: com
+  `MCP_OAUTH_ISSUER` e `MCP_OAUTH_RESOURCE_URL`, o servidor valida access tokens JWT de um
+  provedor externo contra o JWKS do emissor (assinatura, emissor, audiência, validade e
+  escopos de `MCP_OAUTH_ESCOPOS`), serve os metadados do recurso (RFC 9728) e recusa com
+  401/403 no formato da RFC 6750. O servidor não emite tokens nem tem contas ou planos; o
+  `MCP_TOKEN` já configurado continua valendo ao lado do OAuth, nenhuma ferramenta ficou atrás
+  de pagamento e o modo local (stdio) continua gratuito e completo. Provedor real e cliente
+  MCP com login ainda não foram testados de ponta a ponta.
 
 ## [0.19.0] - 2026-12-27
 

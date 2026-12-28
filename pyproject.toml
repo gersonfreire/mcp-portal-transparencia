@@ -12,6 +12,7 @@ license = "MIT"
 dependencies = [
     "mcp>=2.3,<3",
     "pydantic>=2.7",
+    "pyjwt[crypto]>=2.10.1",
     "tzdata; sys_platform == 'win32'",
 ]
 

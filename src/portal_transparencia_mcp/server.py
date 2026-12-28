@@ -969,10 +969,10 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
         "limitacoes": list(fonte_irmaos.LIMITACOES),
         "projetos_irmaos": list(fonte_irmaos.PROJETOS_IRMAOS),
         "proximo_passo": (
-            "Imagem Docker também no Docker Hub (depende da conta e do token "
-            "do mantenedor) e, por último, recursos gratuitos e pagos com "
-            "OAuth num serviço hospedado, com o modo local gratuito e "
-            "completo (ROADMAP)."
+            "Validações reais pendentes (API real e clientes VS Code/Cursor) "
+            "e, por último, um serviço hospedado com planos: o modo HTTP já "
+            "aceita OAuth de provedor externo, sem cobrança e com o modo "
+            "local gratuito e completo (ROADMAP)."
         ),
         "alertas": [],
     }
@@ -3585,7 +3585,10 @@ def main(argv: list[str] | None = None) -> None:
 
     exibido = caminho.replace(protecao.segredo, "<MCP_SEGREDO_URL>") if protecao.segredo else caminho
     print(f"MCP em http://{a.host}:{a.port}{exibido}"
-          + (" (exige Authorization: Bearer)" if protecao.token else ""), file=sys.stderr)
+          + (" (exige Authorization: Bearer)" if protecao.exige_bearer else ""), file=sys.stderr)
+    if protecao.oauth:
+        print(f"OAuth ligado: access tokens de {protecao.oauth.issuer} "
+              f"para {protecao.oauth.recurso}.", file=sys.stderr)
     if por_usuario:
         import logging
 

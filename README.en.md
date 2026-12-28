@@ -133,7 +133,11 @@ docker run -d -p 8000:8000 \
   ghcr.io/gersonfreire/mcp-portal-transparencia:latest
 ```
 
-Check it with `curl http://127.0.0.1:8000/health`. `MCP_SEGREDO_URL` (or `MCP_TOKEN`) is
+Check it with `curl http://127.0.0.1:8000/health`. `MCP_SEGREDO_URL`, `MCP_TOKEN`, or OAuth 2.1
+from an external provider (`MCP_OAUTH_ISSUER` + `MCP_OAUTH_RESOURCE_URL`; the server only
+validates JWT access tokens against the issuer's JWKS and serves RFC 9728 resource metadata —
+it issues no tokens, has no accounts and charges nothing, and local stdio stays free and
+complete) is
 required: without one of them the server refuses to start when listening beyond localhost. Pin a
 version by replacing `latest` with the release version. For local stdio instead, run with
 `-i -e MCP_TRANSPORT=stdio` and no `-p`. Deployment details and security notes are in the
