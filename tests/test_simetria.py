@@ -27,6 +27,7 @@ def test_cobertura_sem_chave_nem_consulta(cliente, gravador):
     assert res["fonte"]["consultas"] == []
     assert res["limitacoes"] and res["metodo"]
     assert "lançada na 0.18.0" in res["estado_do_projeto"]
+    assert "saiu na 0.19.0" in res["estado_do_projeto"]
 
 
 def test_cobertura_exportavel(cliente):
