@@ -84,6 +84,7 @@ outras pessoas, e é esse serviço que o item pressupõe.
   anuncia o emissor nos metadados do recurso (RFC 9728). O token compartilhado continua
   valendo, nenhuma ferramenta ficou atrás de pagamento e o modo local segue gratuito e
   completo. Provedor real e cliente com login ainda não foram testados de ponta a ponta.
+  Lançado na 0.20.0 (28/12/2026); a issue #116 segue aberta para essa validação real.
 - Verificação do plano por usuário a cada requisição e limites por plano (consultas por
   período, ferramentas combinadas, exportação), com mensagem clara quando o limite é
   atingido.
@@ -596,6 +597,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.20.0 | OAuth 2.1 no modo HTTP como resource server, sem cobrança (validação de access tokens JWT de provedor externo, metadados RFC 9728, recusas RFC 6750; modo local gratuito e completo), cenário `api_real` do `dossie_convenio` com roteiro das validações reais pendentes e badges/seção "Onde o projeto aparece" nos READMEs (item 20, issues #115 e #116, que seguem abertas) |
 | 0.19.0 | Dossiê do convênio: concedente, convenente, valores com percentual liberado só quando comparável, vigência, emendas relacionadas e sanções do convenente (`dossie_convenio`, 37ª ferramenta, item 27, issue #111) |
 | 0.18.0 | Simetria com os irmãos: `cobertura_e_metodologia` (36ª ferramenta), bloco `cruzamento_sugerido` por município/CNPJ e exemplo de mapa de emendas nos READMEs (item 26) |
 | 0.17.0 | Execução orçamentária: orçamento previsto × empenhado, liquidado e pago (`execucao_orcamentaria`, item 25, issue #93) |

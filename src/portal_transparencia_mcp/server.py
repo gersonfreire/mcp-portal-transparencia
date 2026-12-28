@@ -883,8 +883,9 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "cobertura_e_metodologia e o bloco cruzamento_sugerido nas "
             "respostas com município ou CNPJ são a simetria com os projetos "
             "irmãos, lançada na 0.18.0. O dossiê do convênio "
-            "(dossie_convenio, 37ª ferramenta) saiu na 0.19.0. Apoio pelo "
-            "Patreon (gersonamorim) "
+            "(dossie_convenio, 37ª ferramenta) saiu na 0.19.0. O OAuth 2.1 "
+            "do modo HTTP (resource server de provedor externo, sem "
+            "cobrança) saiu na 0.20.0. Apoio pelo Patreon (gersonamorim) "
             "voluntário e sem "
             "nenhuma funcionalidade dependente dele."
         ),
