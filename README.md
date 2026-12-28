@@ -20,15 +20,21 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 36 ferramentas de consulta somente leitura, sendo 33 dedicadas e 3 genéricas que cobrem as 133
-  consultas GET do catálogo (a 36ª é `cobertura_e_metodologia`, lançada na 0.18.0). No modo
+- 37 ferramentas de consulta somente leitura, sendo 34 dedicadas e 3 genéricas que cobrem as 133
+  consultas GET do catálogo (a 37ª é `dossie_convenio`, ainda não lançada; a 36ª,
+  `cobertura_e_metodologia`, saiu na 0.18.0). No modo
   HTTP com a chave por usuário ligada, somam-se 2 ferramentas
-  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 38 ferramentas expostas.
-- 6 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
-  dinheiro federal no município, emendas parlamentares, investigar licitação e comparar períodos.
+  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 39 ferramentas expostas.
+- 7 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
+  dinheiro federal no município, emendas parlamentares, investigar licitação, conferir convênio
+  e comparar períodos.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
 - Dossiê da licitação: dados, itens, participantes, contratos relacionados e empenhos de uma
   compra pelo id ou processo, com totais, alertas descritivos e falha parcial por seção.
+- Dossiê do convênio: concedente, convenente, objeto, situação, vigência, valores (total,
+  repasse, contrapartida e liberado, com o percentual liberado só quando comparável), emendas
+  relacionadas e sanções do convenente, pelo id, número, número original ou processo, com
+  candidatos sem escolha automática e falha parcial por seção.
 - Panorama do município: transferências da União, totais de benefícios sociais e maiores
   favorecidos de um município num mês, numa só resposta.
 - Emendas parlamentares: autor, destino e execução por etapa (empenhado, liquidado, pago e
@@ -147,6 +153,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `listar_licitacoes` / `consultar_licitacao` | Licitações por órgão e período, ou pelo ID |
 | `dossie_licitacao` | Uma licitação pelo id ou processo: itens, participantes, contratos relacionados e empenhos, com totais e alertas descritivos |
 | `listar_convenios` | Convênios e transferências voluntárias |
+| `dossie_convenio` | Um convênio pelo id, número, número original ou processo: dados, valores com percentual liberado só quando comparável, emendas relacionadas e sanções do convenente |
 | `despesas_por_orgao` | Despesa empenhada, liquidada e paga por órgão no ano |
 | `execucao_orcamentaria` | Orçamento do órgão (LOA e atualizado) × empenhado, liquidado e pago, com percentual por etapa e saldo só no mesmo recorte |
 | `despesas_por_favorecido` | Empenhos, liquidações ou pagamentos a um favorecido (API restrita) |
@@ -179,6 +186,7 @@ as ferramentas certas.
 | Dinheiro federal no município | Código IBGE (7 dígitos) e mês | Transferências da União, totais de benefícios sociais e maiores favorecidos |
 | Emendas parlamentares | Parlamentar ou bancada, ano e destino opcionais | Emendas do autor no ano, com execução por etapa, principais destinos e relacionados |
 | Investigar licitação | Id ou número do processo | Itens, participantes, contratos relacionados e empenhos, com totais e alertas |
+| Conferir convênio | Id, número, número original ou processo | Valores liberados, vigência, situação, emendas relacionadas e sanções do convenente |
 | Comparar períodos | Órgão ou município e dois períodos | Variação entre dois anos de um órgão ou dois meses de um município, com os limites da comparação |
 
 ### Exemplos de perguntas
@@ -199,6 +207,9 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
   parlamentares*.
 - **Licitação:** "Detalhe a licitação 67890: o que foi licitado, quem participou, quem
   venceu, por quanto e quanto já foi empenhado?" — usa o roteiro *Investigar licitação*.
+- **Convênio:** "Confira o convênio 123456: para quem foi, quanto foi liberado do total,
+  está vigente, em que situação está e veio de qual emenda?" — usa o roteiro *Conferir
+  convênio*.
 - **Comparar períodos:** "O Ministério da Educação gastou mais em 2025 ou em 2024? E
   Vitória-ES recebeu mais transferências em outubro de 2026 ou de 2025?" — usa o roteiro
   *Comparar períodos*.
@@ -249,6 +260,7 @@ própria chave.
 
 Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
 `resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
+`dossie_convenio`,
 `comparar_gastos_orgao`, `comparar_periodos_municipio`, `execucao_orcamentaria` e
 `cobertura_e_metodologia`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
@@ -291,6 +303,23 @@ relacionados (no máximo 3 × `paginas` + 2 requisições; com o padrão de 5 p�
 seção falhar, vier vazia ou tiver mais páginas, a resposta declara isso por seção, e os alertas
 (participante único, contrato sem empenho localizado nas páginas lidas, diferença entre valor
 estimado e contratado) apontam o dado que os motivou, sem concluir nada sobre a compra.
+Dossiê do convênio: `dossie_convenio` resolve o convênio por um único identificador (id,
+número, número original ou processo) e lê até `paginas` páginas na resolução (pelo id, uma
+consulta) e nas emendas relacionadas, mais até 3 páginas de cada cadastro de sanções cabível
+ao documento do convenente (no máximo `paginas` + 13 requisições pelo id e 2 × `paginas` + 12
+pelos outros identificadores; com o padrão de 5 páginas, 18 e 22). Mais de um convênio no
+recorte — ou página por ler na resolução — devolve os candidatos, sem escolher pela pessoa.
+O percentual liberado é o valor liberado sobre o valor total (ou celebrado, quando é esse o
+campo do registro, declarado em `valores.campos`) e só aparece quando os dois valores existem
+no mesmo registro e são comparáveis; valor ausente ou zerado recusa o percentual mantendo os
+absolutos lidos, e seção vazia vem declarada como vazia, nunca como zero inventado. Alertas
+(vigência encerrada com liberação parcial, vigente sem liberação registrada, liberado acima
+do total, convenente em cadastro de sanções) apontam o dado que os motivou. Limites honestos:
+a API informa valores e situação do instrumento, mas não prova a execução física do objeto
+nem o resultado da prestação de contas — liberação registrada não é obra ou serviço entregue —
+e ausência de emenda relacionada localizada não prova que o convênio não teve origem
+parlamentar. Quando o registro traz o código IBGE do município ou o CNPJ do convenente, a
+resposta traz o `cruzamento_sugerido` correspondente.
 
 Nenhum relatório é guardado no servidor, e a chave nunca aparece no conteúdo exportado.
 `beneficios_por_municipio` também aceita o parâmetro: exporta só os totais do programa no

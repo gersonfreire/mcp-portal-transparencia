@@ -7,6 +7,28 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `dossie_convenio` (issue #111): um convênio pelo id, número, número original ou
+  número do processo numa resposta só, com dados do convênio (órgão concedente, convenente,
+  objeto, tipo de instrumento, situação, vigência e município/UF de destino), valores (total,
+  repasse, contrapartida e liberado, cada um com o campo de origem declarado), emendas
+  relacionadas e situação do convenente nos cadastros de sanções cabíveis ao documento. Mais
+  de um convênio no recorte — ou página por ler na resolução — devolve os candidatos, sem
+  escolha automática. O percentual liberado só aparece quando numerador e denominador existem
+  no mesmo registro e são comparáveis; valor ausente ou zerado recusa o percentual mantendo os
+  absolutos lidos, e seção vazia vem declarada como vazia, nunca como zero inventado. Alertas
+  descritivos e verificáveis — vigência encerrada com liberação parcial, convênio vigente sem
+  liberação registrada, liberado acima do total informado, convenente em cadastro de sanções —
+  sempre com o dado que os sustenta e sem conclusão sobre o convênio. Falha parcial por seção
+  declarada, exportação em Markdown e CSV por seções, bloco `fonte` com todas as consultas e
+  `cruzamento_sugerido` quando o registro traz o código IBGE do município ou o CNPJ do
+  convenente. Limites declarados na resposta e nos READMEs: a API não prova a execução física
+  do objeto nem o resultado da prestação de contas, liberação registrada não é obra ou serviço
+  entregue e ausência de emenda localizada não prova que o convênio não teve origem
+  parlamentar. Novo roteiro pronto "Conferir convênio". O servidor passa a 37 ferramentas
+  (34 dedicadas e 3 genéricas) e 7 roteiros.
+
 ## [0.18.0] - 2026-12-27
 
 ### Adicionado
