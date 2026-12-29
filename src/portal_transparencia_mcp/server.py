@@ -959,7 +959,7 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "irmãos, lançada na 0.18.0. O dossiê do convênio "
             "(dossie_convenio, 37ª ferramenta) saiu na 0.19.0. A trilha do recurso "
             "(trilha_do_recurso) e as dispensas repetidas (dispensas_repetidas) "
-            "são as ferramentas mais recentes, ainda não lançadas em versão. "
+            "são as ferramentas mais recentes, lançadas na 0.21.0. "
             "O OAuth 2.1 "
             "do modo HTTP (resource server de provedor externo, sem "
             "cobrança) saiu na 0.20.0. Apoio pelo Patreon (gersonamorim) "

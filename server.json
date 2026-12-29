@@ -7,12 +7,12 @@
     "url": "https://github.com/gersonfreire/mcp-portal-transparencia",
     "source": "github"
   },
-  "version": "0.20.0",
+  "version": "0.21.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "mcp-portal-transparencia",
-      "version": "0.20.0",
+      "version": "0.21.0",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         {
