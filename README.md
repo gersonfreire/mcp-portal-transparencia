@@ -11,7 +11,7 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão 0.20.0 (28/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> **Versão 0.21.0 (29/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
 > roteiros prontos e uma rodada de validação contra a API real publicada, mas ainda não há
 > validação em uso contínuo nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
@@ -24,7 +24,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
 - 39 ferramentas de consulta somente leitura, sendo 36 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
-  `dispensas_repetidas` são as mais recentes, ainda não lançadas em versão). No modo
+  `dispensas_repetidas` são as mais recentes, lançadas na 0.21.0). No modo
   HTTP com a chave por usuário ligada, somam-se 2 ferramentas
   de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 41 ferramentas expostas.
 - 7 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
@@ -106,7 +106,7 @@ sendo a forma imediata de ajudar.
 
 ## Estado do projeto e validação
 
-A versão atual é a **0.20.0**, de 28/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+A versão atual é a **0.21.0**, de 29/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
 Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
 fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
 
