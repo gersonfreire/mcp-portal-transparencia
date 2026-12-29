@@ -7,6 +7,25 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `trilha_do_recurso` (issue #121): a cadeia emenda → convênio ou contrato →
+  empenho → liquidação → pagamento → beneficiário final numa só resposta, montada só com os
+  vínculos que as consultas oficiais devolvem (convênios e documentos por código da emenda,
+  documentos relacionados e favorecidos finais por código do documento), com linha do tempo,
+  valores por etapa sem misturar empenhado, liquidado e pago, lacunas explicitamente
+  declaradas, candidato ambíguo sem escolha automática, falha parcial por etapa e exportação
+  Markdown/CSV por seções. O valor indicado da emenda não é devolvido pela API e nunca é
+  substituído pelo empenhado; ausência de vínculo na consulta não prova ausência na realidade.
+- Ferramenta `dispensas_repetidas` (issue #122): padrões descritivos de contratação sem
+  licitação de um órgão num período — concentração por fornecedor, distribuição dos valores em
+  relação ao limite de referência de dispensa por valor (art. 75 da Lei 14.133/2021, valores de
+  2026 pelo Decreto 12.807/2025, substituível na chamada), frequência e intervalos entre
+  contratações, objetos semelhantes agrupados com método declarado, trilha documental de cada
+  caso, explicações legítimas possíveis, parcialidade declarada e exportação Markdown/CSV com
+  fonte e cruzamento sugerido quando há CNPJ. Padrão repetido não prova fracionamento nem
+  irregularidade. O servidor passa a 39 ferramentas.
+
 ## [0.20.0] - 2026-12-28
 
 ### Adicionado

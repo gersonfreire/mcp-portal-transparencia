@@ -55,6 +55,7 @@ Como usar:
   parâmetros, URL, data/hora e registros), incluindo as que falharam numa ferramenta que junta
   várias. Cite a fonte a partir dele ao apresentar um número.
 - Nas ferramentas de lista e nas combinadas (dossie_fornecedor, dossie_licitacao,
+  trilha_do_recurso, dispensas_repetidas,
   dossie_convenio, verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
   comparar_gastos_orgao, comparar_periodos_municipio, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
@@ -403,6 +404,78 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
         motivos.extend(res.get("parcial_motivos") or [])
         return ("Portal da Transparência — dossiê da licitação",
                 res.get("parametros") or {}, secoes, motivos)
+    if "trilha" in res and "etapas" in res and "lacunas" in res:  # trilha_do_recurso
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        if res.get("lacunas"):
+            secoes.append(("Lacunas declaradas", [{"lacuna": lac} for lac in res["lacunas"]]))
+        secoes.append(("Linha do tempo", list(res.get("trilha") or [])))
+        valores_etapa = (res.get("resumo") or {}).get("valores_por_etapa") or {}
+        linhas_valores = []
+        for etapa, parte in valores_etapa.items():
+            if isinstance(parte, dict):
+                linhas_valores.append({"etapa": etapa, **parte})
+            else:
+                linhas_valores.append({"etapa": etapa, "valor": parte})
+        secoes.append(("Valores por etapa (documentos lidos)", linhas_valores))
+        rotulos_etapa = {"emenda": "Emenda", "instrumento": "Instrumento (convênio/contrato)",
+                         "documentos": "Documentos",
+                         "documentos_relacionados": "Documentos relacionados",
+                         "beneficiarios_finais": "Beneficiários finais"}
+        campos_etapa = {"emenda": "emendas", "instrumento": None, "documentos": "documentos",
+                        "documentos_relacionados": "itens", "beneficiarios_finais": "itens"}
+        for chave, rotulo in rotulos_etapa.items():
+            parte = (res.get("etapas") or {}).get(chave) or {}
+            if "erro" in parte:
+                secoes.append((rotulo, [{"erro": parte["erro"]}]))
+            elif parte.get("nao_consultado"):
+                secoes.append((rotulo, [{"observacao": parte.get("motivo") or
+                                         "Etapa não consultada."}]))
+            else:
+                campo = campos_etapa[chave]
+                itens_etapa = (parte.get(campo) if campo else
+                               parte.get("convenios") or parte.get("contratos")) or []
+                if itens_etapa:
+                    secoes.append((rotulo, list(itens_etapa)))
+                else:
+                    secoes.append((rotulo, [{"observacao": parte.get("motivo_vazio") or
+                                             "Nenhum registro devolvido nesta etapa."}]))
+        motivos.extend(res.get("parcial_motivos") or [])
+        return ("Portal da Transparência — trilha do recurso",
+                res.get("parametros") or {}, secoes, motivos)
+    if "grupos" in res and "distribuicao_limite" in res and "casos" in res:  # dispensas_repetidas
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        secoes.append(("Resumo", _linhas_escalares(res.get("resumo") or {})))
+        secoes.append(("Distribuição em relação ao limite de referência",
+                       _linhas_escalares(res.get("distribuicao_limite") or {})))
+        linhas_grupos = []
+        for grupo in res.get("grupos") or []:
+            linhas_grupos.append({k: v for k, v in grupo.items()
+                                  if k not in ("casos", "objetos_semelhantes", "orgaos")})
+            linhas_grupos[-1]["orgaos"] = "; ".join(grupo.get("orgaos") or [])
+        secoes.append(("Grupos por fornecedor", linhas_grupos))
+        linhas_objetos = []
+        for grupo in res.get("grupos") or []:
+            for objeto in grupo.get("objetos_semelhantes") or []:
+                linhas_objetos.append({
+                    "fornecedor": grupo.get("fornecedor"),
+                    "objeto_exemplo": objeto.get("objeto_exemplo"),
+                    "palavras_em_comum": "; ".join(objeto.get("palavras_em_comum") or []),
+                    "contratos": objeto.get("contratos"),
+                    "valor_total": objeto.get("valor_total")})
+        if linhas_objetos:
+            secoes.append(("Objetos semelhantes", linhas_objetos))
+        secoes.append(("Casos (trilha documental)", list(res.get("casos") or [])))
+        if res.get("explicacoes_legitimas_possiveis"):
+            secoes.append(("Explicações legítimas possíveis",
+                           [{"explicacao": e}
+                            for e in res["explicacoes_legitimas_possiveis"]]))
+        motivos.extend(res.get("parcial_motivos") or [])
+        return ("Portal da Transparência — dispensas repetidas",
+                res.get("parametros") or {}, secoes, motivos)
     if "emendas" in res and "totais_por_etapa" in res:  # panorama_emendas
         secoes = []
         if res.get("alertas"):
@@ -523,7 +596,8 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
             if combinada is None:
                 raise ErroPortal(
                     "Os formatos markdown e csv valem para consultas de lista e para "
-                    "dossie_fornecedor, dossie_licitacao, dossie_convenio, verificar_sancoes, "
+                    "dossie_fornecedor, dossie_licitacao, dossie_convenio, trilha_do_recurso, "
+                    "dispensas_repetidas, verificar_sancoes, "
                     "resumir_consulta, panorama_municipio, panorama_emendas, "
                     "comparar_gastos_orgao, "
                     "comparar_periodos_municipio, execucao_orcamentaria e "
@@ -883,7 +957,10 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "cobertura_e_metodologia e o bloco cruzamento_sugerido nas "
             "respostas com município ou CNPJ são a simetria com os projetos "
             "irmãos, lançada na 0.18.0. O dossiê do convênio "
-            "(dossie_convenio, 37ª ferramenta) saiu na 0.19.0. O OAuth 2.1 "
+            "(dossie_convenio, 37ª ferramenta) saiu na 0.19.0. A trilha do recurso "
+            "(trilha_do_recurso) e as dispensas repetidas (dispensas_repetidas) "
+            "são as ferramentas mais recentes, ainda não lançadas em versão. "
+            "O OAuth 2.1 "
             "do modo HTTP (resource server de provedor externo, sem "
             "cobrança) saiu na 0.20.0. Apoio pelo Patreon (gersonamorim) "
             "voluntário e sem "
@@ -1986,6 +2063,788 @@ async def dossie_convenio(
             "objeto e prestação de contas não são provadas por esta consulta.",
             "Seção vazia vem declarada como vazia, nunca como zero inventado; seção que "
             "falhou ou não foi consultada vem declarada, sem derrubar as outras.",
+        ],
+    }
+
+
+# ---------------------------------------------------------------- trilha e dispensas
+
+# A cadeia emenda -> instrumento -> documento só é montada com os vínculos que
+# as consultas oficiais devolvem (convênios e documentos por código da emenda,
+# documentos relacionados e favorecidos finais por código do documento).
+# Etapa sem vínculo localizado é lacuna declarada, nunca preenchida por
+# semelhança de valor, data ou nome.
+_MAX_DOCUMENTOS_TRILHA = 5
+_FASES_DOCUMENTO = {1: "empenho", 2: "liquidacao", 3: "pagamento"}
+
+
+def _fase_documento(item: dict[str, Any]) -> str | None:
+    """Fase do documento (empenho, liquidação ou pagamento), quando declarada."""
+    for campo in ("fase", "codigoFase", "faseDespesa", "faseDocumento"):
+        valor = valores.pegar(item, campo)
+        if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+            return _FASES_DOCUMENTO.get(int(valor))
+        if isinstance(valor, str) and valor.strip().isdigit():
+            return _FASES_DOCUMENTO.get(int(valor.strip()))
+    for campo in ("descricaoFase", "tipoDocumento", "descricaoTipoDocumento",
+                  "fase.descricao", "tipo.descricao"):
+        texto = _normalizar(str(valores.pegar(item, campo) or ""))
+        for fase in ("empenho", "liquidacao", "pagamento"):
+            if fase in texto:
+                return fase
+    return None
+
+
+def _codigo_documento(item: dict[str, Any]) -> str | None:
+    for campo in ("codigoDocumento", "documento", "numeroDocumento", "codigo"):
+        valor = _codigo_texto(valores.pegar(item, campo))
+        if valor:
+            return valor
+    return None
+
+
+def _valor_documento(item: dict[str, Any]) -> float | None:
+    return _valor_numerico(item, ("valor", "valorDocumento", "valorEmpenhado",
+                                  "valorLiquidado", "valorPago", "valorFinal"))
+
+
+def _data_registro(item: dict[str, Any]) -> str | None:
+    texto = _rotulo_registro(item, ("data", "dataDocumento", "dataEmissao",
+                                    "dataAssinatura", "dataInicioVigencia",
+                                    "dataCelebracao", "dataPublicacao"))
+    data = _data_iso(texto)
+    return data.isoformat() if data else None
+
+
+async def _secao_lista(caminho: str, params: dict[str, Any], paginas: int,
+                       campo_itens: str, rotulo_vazio: str) -> dict[str, Any]:
+    """Seção de lista com registros, páginas e pode_haver_mais declarados."""
+    r = await cliente().get_paginas(caminho, {**params, "pagina": 1}, paginas)
+    itens = [i for i in valores.converter(r.get("itens") or []) if isinstance(i, dict)]
+    secao: dict[str, Any] = {
+        "registros": len(itens),
+        "paginas_lidas": r.get("paginas_lidas"),
+        "pode_haver_mais": r.get("proxima_pagina") is not None,
+        "totais": valores.totais(itens),
+        campo_itens: itens,
+    }
+    if not itens:
+        secao["motivo_vazio"] = f"Nenhum registro de {rotulo_vazio} foi devolvido pela consulta."
+    return secao
+
+
+def _nao_consultado(rotulo: str, motivo: str) -> dict[str, Any]:
+    return {"nao_consultado": True, "motivo": f"{rotulo} não consultados: {motivo}."}
+
+
+@ferramenta
+async def trilha_do_recurso(
+    codigo_emenda: Annotated[str | None, Field(description="Código da emenda parlamentar.")] = None,
+    numero_convenio: Annotated[str | None, Field(description="Número do convênio, para entrar pela etapa do instrumento.")] = None,
+    id_contrato: Annotated[int | None, Field(description="ID do contrato no Portal, para entrar pela etapa do instrumento.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler de cada consulta da cadeia (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Segue a trilha de um recurso: emenda, convênio ou contrato, empenho, liquidação,
+    pagamento e beneficiário final, só com vínculos da fonte e lacunas declaradas.
+    Aceita markdown/csv. Ex.: "Trilha do recurso da emenda de código X?"
+    """
+    entradas = {nome: valor for nome, valor in (
+        ("codigo_emenda", (codigo_emenda or "").strip() or None),
+        ("numero_convenio", (numero_convenio or "").strip() or None),
+        ("id_contrato", id_contrato)) if valor is not None}
+    if len(entradas) != 1:
+        raise ErroPortal("Informe uma única entrada da trilha: codigo_emenda, "
+                         "numero_convenio ou id_contrato.")
+    tipo_entrada, entrada = next(iter(entradas.items()))
+    c = cliente()
+    hoje = dt.datetime.now(FUSO).date()
+    alertas: list[str] = []
+    motivos: list[str] = []
+    lacunas: list[str] = []
+
+    # --- Etapa 1: emenda (direta, ou resolvida a partir do convênio) ---
+    codigo: str | None = str(entrada) if tipo_entrada == "codigo_emenda" else None
+    convenio_dados: dict[str, Any] = {}
+    contrato_dados: dict[str, Any] = {}
+
+    async def emenda_parte() -> dict[str, Any]:
+        if tipo_entrada == "id_contrato":
+            return _nao_consultado(
+                "Emendas", "a consulta de contrato não devolve vínculo com emenda; "
+                           "entre por codigo_emenda para ver essa etapa")
+        if tipo_entrada == "numero_convenio":
+            return await _secao_lista(
+                "/api-de-dados/convenios/numero/emendas",
+                {"numeroConvenio": entrada}, paginas, "emendas", "emendas relacionadas")
+        return await _secao_lista(
+            "/api-de-dados/emendas", {"codigoEmenda": entrada}, paginas,
+            "emendas", "emendas com esse código")
+
+    emenda = await _secao(emenda_parte())
+    emendas_lista = emenda.get("emendas") or []
+    if "erro" in emenda:
+        alertas.append(f"Não foi possível consultar a emenda: {emenda['erro']}")
+        motivos.append("a consulta da emenda falhou")
+        lacunas.append("Etapa da emenda não lida: a consulta falhou.")
+    elif emenda.get("nao_consultado"):
+        alertas.append(emenda["motivo"])
+        lacunas.append("Vínculo do contrato com emenda não localizado nesta consulta; "
+                       "isso não prova que o contrato não teve origem parlamentar.")
+    else:
+        if emenda.get("pode_haver_mais"):
+            alertas.append(f"Foram lidas {emenda.get('registros')} emendas; pode haver "
+                           "mais (aumente paginas). Os totais cobrem só os registros lidos.")
+            motivos.append("a consulta da emenda tem mais páginas do que as lidas")
+        if not emendas_lista:
+            lacunas.append("Nenhuma emenda foi devolvida para esse identificador; a "
+                           "cadeia não pôde ser montada a partir dela.")
+            motivos.append("nenhuma emenda foi devolvida para esse identificador")
+        elif tipo_entrada == "numero_convenio":
+            codigos = sorted({str(i["codigoEmenda"]) for i in emendas_lista
+                              if i.get("codigoEmenda")})
+            if len(codigos) == 1:
+                codigo = codigos[0]
+            elif len(codigos) > 1:
+                alertas.append(
+                    f"O convênio tem {len(codigos)} emendas relacionadas "
+                    f"({', '.join(codigos[:10])}); nenhuma foi escolhida "
+                    "automaticamente. Informe codigo_emenda para seguir uma delas.")
+                motivos.append("mais de uma emenda relacionada ao convênio")
+                lacunas.append("Cadeia interrompida na emenda: há mais de uma emenda "
+                               "relacionada e nenhuma foi escolhida automaticamente.")
+            else:
+                lacunas.append("As emendas relacionadas devolvidas não trazem o código "
+                               "da emenda, que é o parâmetro das consultas seguintes.")
+                motivos.append("emendas relacionadas sem código da emenda")
+        elif len(emendas_lista) > 1 and not emenda.get("pode_haver_mais"):
+            # Mesmo código em anos diferentes: os documentos são por código, e a
+            # resposta declara que a leitura junta os registros devolvidos.
+            alertas.append(f"O código devolveu {len(emendas_lista)} registros de "
+                           "emenda (por exemplo, anos diferentes); os documentos são "
+                           "consultados pelo código e juntam esses registros.")
+
+    # --- Etapa 2: instrumento (convênio relacionado ou contrato) ---
+    async def instrumento_parte() -> dict[str, Any]:
+        if tipo_entrada == "id_contrato":
+            bruto = valores.converter(await c.get(
+                "/api-de-dados/contratos/id", {"id": entrada}))
+            dados = bruto if isinstance(bruto, dict) else (
+                bruto[0] if isinstance(bruto, list) and bruto else {})
+            if not dados:
+                return {"registros": 0, "paginas_lidas": 1, "pode_haver_mais": False,
+                        "contratos": [],
+                        "motivo_vazio": "Nenhum contrato foi devolvido para esse id."}
+            return {"registros": 1, "paginas_lidas": 1, "pode_haver_mais": False,
+                    "contratos": [dados]}
+        if tipo_entrada == "numero_convenio":
+            return await _secao_lista(
+                "/api-de-dados/convenios/numero", {"numero": entrada}, paginas,
+                "convenios", "convênios com esse número")
+        if not codigo:
+            return _nao_consultado("Convênios relacionados",
+                                   "a emenda não foi resolvida para um código único")
+        return await _secao_lista(
+            "/api-de-dados/emendas/convenios", {"codigoEmenda": codigo}, paginas,
+            "convenios", "convênios relacionados à emenda")
+
+    instrumento = await _secao(instrumento_parte())
+    convenios_lista = instrumento.get("convenios") or []
+    contratos_lista = instrumento.get("contratos") or []
+    if "erro" in instrumento:
+        alertas.append(f"Não foi possível consultar o instrumento: {instrumento['erro']}")
+        motivos.append("a consulta do instrumento falhou")
+        lacunas.append("Etapa do convênio/contrato não lida: a consulta falhou.")
+    elif instrumento.get("nao_consultado"):
+        alertas.append(instrumento["motivo"])
+        motivos.append("o instrumento não foi consultado")
+    else:
+        if instrumento.get("pode_haver_mais"):
+            alertas.append(f"Foram lidos {instrumento.get('registros')} registros de "
+                           "instrumento; pode haver mais (aumente paginas).")
+            motivos.append("a consulta do instrumento tem mais páginas do que as lidas")
+        if tipo_entrada == "numero_convenio" and len(convenios_lista) > 1:
+            alertas.append(f"O número devolveu {len(convenios_lista)} convênios; "
+                           "nenhum foi escolhido automaticamente para o resumo e o "
+                           "cruzamento. Os registros estão na etapa do instrumento.")
+            motivos.append("mais de um convênio para esse número")
+        if not convenios_lista and not contratos_lista:
+            lacunas.append("Nenhum convênio ou contrato vinculado foi devolvido nesta "
+                           "consulta; ausência de vínculo aqui não prova ausência do "
+                           "instrumento na realidade.")
+    if len(convenios_lista) == 1:
+        convenio_dados = convenios_lista[0]
+    if len(contratos_lista) == 1:
+        contrato_dados = contratos_lista[0]
+
+    # --- Etapa 3: documentos (empenho, liquidação e pagamento) ---
+    async def documentos_parte() -> dict[str, Any]:
+        if tipo_entrada == "id_contrato":
+            if not contratos_lista:
+                return _nao_consultado("Documentos do contrato",
+                                       "o contrato não foi resolvido")
+            bruto = valores.converter(await c.get(
+                "/api-de-dados/contratos/documentos-relacionados", {"id": entrada}))
+            itens = bruto if isinstance(bruto, list) else [bruto]
+            itens = [i for i in itens if isinstance(i, dict) and i]
+            secao: dict[str, Any] = {"registros": len(itens), "paginas_lidas": 1,
+                                     "pode_haver_mais": False,
+                                     "totais": valores.totais(itens),
+                                     "documentos": itens}
+            if not itens:
+                secao["motivo_vazio"] = ("Nenhum documento relacionado ao contrato foi "
+                                         "devolvido pela consulta.")
+            return secao
+        if not codigo:
+            return _nao_consultado("Documentos da emenda",
+                                   "a emenda não foi resolvida para um código único")
+        return await _secao_lista(
+            "/api-de-dados/emendas/documentos/{codigo}", {"codigo": codigo},
+            paginas, "documentos", "documentos da emenda")
+
+    documentos = await _secao(documentos_parte())
+    documentos_lista = documentos.get("documentos") or []
+    if "erro" in documentos:
+        alertas.append(f"Não foi possível consultar os documentos: {documentos['erro']}")
+        motivos.append("a consulta dos documentos falhou")
+        lacunas.append("Etapas de empenho, liquidação e pagamento não lidas: a "
+                       "consulta de documentos falhou.")
+    elif documentos.get("nao_consultado"):
+        alertas.append(documentos["motivo"])
+        motivos.append("os documentos não foram consultados")
+    else:
+        if documentos.get("pode_haver_mais"):
+            alertas.append(f"Foram lidos {documentos.get('registros')} documentos; "
+                           "pode haver mais (aumente paginas). Os valores por etapa "
+                           "cobrem só os documentos lidos.")
+            motivos.append("a consulta de documentos tem mais páginas do que as lidas")
+        if not documentos_lista:
+            lacunas.append("Nenhum documento de empenho, liquidação ou pagamento foi "
+                           "devolvido nesta consulta; isso não prova que não houve "
+                           "execução.")
+
+    # Valores por etapa, sem misturar empenhado, liquidado e pago. Documento sem
+    # fase declarada entra em "sem_fase_declarada", nunca numa etapa presumida.
+    valores_etapa: dict[str, Any] = {
+        "valor_indicado": None,
+        "valor_indicado_observacao": "A API não devolve o valor indicado da emenda; "
+                                     "ele nunca é substituído pelo empenhado.",
+    }
+    for fase in ("empenho", "liquidacao", "pagamento", "sem_fase_declarada"):
+        da_fase = [d for d in documentos_lista
+                   if (_fase_documento(d) or "sem_fase_declarada") == fase]
+        valores_fase = [v for d in da_fase if (v := _valor_documento(d)) is not None]
+        valores_etapa[fase] = {
+            "documentos": len(da_fase),
+            "documentos_com_valor": len(valores_fase),
+            "valor": round(sum(valores_fase), 2) if valores_fase else None,
+        }
+    if documentos_lista and valores_etapa["sem_fase_declarada"]["documentos"]:
+        alertas.append(
+            f"{valores_etapa['sem_fase_declarada']['documentos']} documento(s) sem "
+            "fase declarada no registro; eles não foram atribuídos a empenho, "
+            "liquidação ou pagamento.")
+    if documentos_lista and not valores_etapa["pagamento"]["documentos"]:
+        lacunas.append("Nenhum documento de pagamento localizado entre os documentos "
+                       "lidos; pode haver pagamento em página não lida ou por outro "
+                       "vínculo que a consulta não devolve.")
+
+    # --- Etapa 4: documentos relacionados e beneficiários finais ---
+    codigos_documento: list[tuple[str, int | None]] = []
+    vistos_doc: set[str] = set()
+    for doc in documentos_lista:
+        cod_doc = _codigo_documento(doc)
+        if cod_doc and cod_doc not in vistos_doc:
+            vistos_doc.add(cod_doc)
+            fase = _fase_documento(doc)
+            codigos_documento.append(
+                (cod_doc, {v: k for k, v in _FASES_DOCUMENTO.items()}.get(fase or "")))
+    consultados = codigos_documento[:_MAX_DOCUMENTOS_TRILHA]
+    if len(codigos_documento) > len(consultados):
+        alertas.append(f"Documentos relacionados e favorecidos finais foram buscados "
+                       f"para {len(consultados)} de {len(codigos_documento)} "
+                       "documentos lidos (limite de requisições).")
+        motivos.append("documentos relacionados lidos só para parte dos documentos")
+
+    async def relacionados_parte() -> dict[str, Any]:
+        if not consultados:
+            return _nao_consultado(
+                "Documentos relacionados",
+                "nenhum documento lido trouxe o código do documento")
+        itens: list[dict[str, Any]] = []
+        for cod_doc, fase_num in consultados:
+            if fase_num is None:
+                continue
+            bruto = valores.converter(await c.get(
+                "/api-de-dados/despesas/documentos-relacionados",
+                {"codigoDocumento": cod_doc, "fase": fase_num}))
+            lista = bruto if isinstance(bruto, list) else [bruto]
+            itens.extend({**i, "codigoDocumentoOrigem": cod_doc}
+                         for i in lista if isinstance(i, dict) and i)
+        secao: dict[str, Any] = {"documentos_consultados": [d for d, _ in consultados],
+                                 "registros": len(itens), "paginas_lidas": 1,
+                                 "pode_haver_mais": False, "itens": itens}
+        if not itens:
+            secao["motivo_vazio"] = ("Nenhum documento relacionado foi devolvido para "
+                                     "os documentos consultados.")
+        return secao
+
+    async def beneficiarios_parte() -> dict[str, Any]:
+        if not consultados:
+            return _nao_consultado(
+                "Favorecidos finais",
+                "nenhum documento lido trouxe o código do documento")
+        itens = []
+        mais = False
+        for cod_doc, _fase_num in consultados:
+            r = await c.get_paginas(
+                "/api-de-dados/despesas/favorecidos-finais-por-documento",
+                {"codigoDocumento": cod_doc, "pagina": 1}, paginas)
+            mais = mais or r.get("proxima_pagina") is not None
+            itens.extend({**i, "codigoDocumentoOrigem": cod_doc}
+                         for i in valores.converter(r.get("itens") or [])
+                         if isinstance(i, dict))
+        secao: dict[str, Any] = {"documentos_consultados": [d for d, _ in consultados],
+                                 "registros": len(itens), "paginas_lidas": 1,
+                                 "pode_haver_mais": mais,
+                                 "totais": valores.totais(itens), "itens": itens}
+        if not itens:
+            secao["motivo_vazio"] = ("Nenhum favorecido final foi devolvido para os "
+                                     "documentos consultados.")
+        return secao
+
+    relacionados, beneficiarios = await asyncio.gather(
+        _secao(relacionados_parte()), _secao(beneficiarios_parte()))
+    for rotulo, parte in (("documentos relacionados", relacionados),
+                          ("favorecidos finais", beneficiarios)):
+        if "erro" in parte:
+            alertas.append(f"Não foi possível consultar {rotulo}: {parte['erro']}")
+            motivos.append(f"a consulta a {rotulo} falhou")
+            lacunas.append(f"Etapa de {rotulo} não lida: a consulta falhou.")
+        elif parte.get("nao_consultado"):
+            alertas.append(parte["motivo"])
+            motivos.append(f"{rotulo} não foram consultados")
+        elif parte.get("pode_haver_mais"):
+            alertas.append(f"Os {rotulo} têm mais registros do que os lidos "
+                           "(aumente paginas).")
+            motivos.append(f"a consulta a {rotulo} tem mais páginas do que as lidas")
+    if beneficiarios.get("registros") == 0 and consultados:
+        lacunas.append("Nenhum beneficiário final localizado para os documentos "
+                       "consultados; o favorecido do documento pode ser intermediário "
+                       "ou o vínculo pode não estar nesta consulta.")
+
+    # Linha do tempo: só eventos com registro na fonte, na ordem das datas
+    # lidas; evento sem data vai ao fim, declarado.
+    eventos: list[dict[str, Any]] = []
+    for item in emendas_lista:
+        eventos.append({"etapa": "emenda", "data": _data_registro(item),
+                        "identificador": _codigo_texto(item.get("codigoEmenda")),
+                        "valor": None,
+                        "descricao": _rotulo_registro(
+                            item, ("nomeAutor", "tipoEmenda", "localidadeDoGasto")),
+                        "vinculo": "registro da emenda devolvido pela consulta"})
+    for item in convenios_lista:
+        eventos.append({"etapa": "convenio", "data": _data_registro(item),
+                        "identificador": _rotulo_registro(
+                            item, ("numero", "numeroConvenio", "id")),
+                        "valor": _valor_numerico(item, ("valorTotal", "valorCelebrado",
+                                                        "valorConvenio")),
+                        "descricao": _rotulo_registro(item, ("objeto", "objetivo")),
+                        "vinculo": "convênio relacionado devolvido pela consulta"})
+    for item in contratos_lista:
+        eventos.append({"etapa": "contrato", "data": _data_registro(item),
+                        "identificador": _rotulo_registro(
+                            item, ("numero", "numeroContrato", "id")),
+                        "valor": _valor_numerico(item, ("valorFinalCompra",
+                                                        "valorContrato", "valor")),
+                        "descricao": _rotulo_registro(item, ("objeto", "descricaoObjeto")),
+                        "vinculo": "registro do contrato devolvido pela consulta"})
+    for item in documentos_lista:
+        eventos.append({"etapa": _fase_documento(item) or "documento_sem_fase",
+                        "data": _data_registro(item),
+                        "identificador": _codigo_documento(item),
+                        "valor": _valor_documento(item),
+                        "descricao": _rotulo_registro(
+                            item, ("favorecido.nome", "nomeFavorecido", "favorecido")),
+                        "vinculo": "documento devolvido pela consulta da cadeia"})
+    for item in beneficiarios.get("itens") or []:
+        eventos.append({"etapa": "beneficiario_final", "data": _data_registro(item),
+                        "identificador": _rotulo_registro(
+                            item, ("codigoFavorecido", "cpfCnpj", "codigo", "id")),
+                        "valor": _valor_numerico(item, ("valor", "valorPago",
+                                                        "valorDocumento")),
+                        "descricao": _rotulo_registro(
+                            item, ("nomeFavorecido", "favorecido.nome", "nome")),
+                        "vinculo": "favorecido final do documento "
+                                   f"{item.get('codigoDocumentoOrigem')}"})
+    eventos.sort(key=lambda e: (e["data"] is None, e["data"] or ""))
+
+    documento_convenente = _documento_convenente(convenio_dados) if convenio_dados else None
+    parametros = {**entradas, "paginas": paginas}
+    return {
+        "parametros": parametros,
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "lacunas": lacunas,
+        "parcial": bool(motivos),
+        "parcial_motivos": motivos,
+        "resumo": {
+            "entrada": tipo_entrada,
+            "codigo_emenda": codigo,
+            "emendas_registros": emenda.get("registros"),
+            "convenios_registros": len(convenios_lista) or None,
+            "contratos_registros": len(contratos_lista) or None,
+            "documentos_registros": documentos.get("registros"),
+            "beneficiarios_finais_registros": beneficiarios.get("registros"),
+            "valores_por_etapa": valores_etapa,
+        },
+        "trilha": eventos,
+        "etapas": {
+            "emenda": emenda,
+            "instrumento": instrumento,
+            "documentos": documentos,
+            "documentos_relacionados": relacionados,
+            "beneficiarios_finais": beneficiarios,
+        },
+        # Só do instrumento resolvido sem ambiguidade; CPF nunca gera cruzamento.
+        "codigo_ibge": _codigo_ibge_convenio(convenio_dados) if convenio_dados else None,
+        "cnpj_convenente": (documento_convenente
+                            if documento_convenente and len(documento_convenente) == 14
+                            else None),
+        "requisicoes": {
+            "paginas_por_consulta": paginas,
+            "maximo": 3 * paginas + _MAX_DOCUMENTOS_TRILHA * (1 + paginas),
+            "observacao": "Até paginas páginas da emenda, do instrumento e dos "
+                          "documentos, mais documentos relacionados e favorecidos "
+                          f"finais de até {_MAX_DOCUMENTOS_TRILHA} documentos (uma "
+                          "página cada); o limitador do servidor respeita o limite "
+                          "por minuto da chave.",
+        },
+        "observacao": "A cadeia é montada só com vínculos que as consultas oficiais "
+                      "devolvem; lacuna é lacuna, com as explicações possíveis "
+                      "declaradas, e não é conclusão sobre o recurso. Empenhado, "
+                      "liquidado e pago são etapas distintas, somadas só dentro da "
+                      "própria etapa e só sobre os documentos lidos. O valor "
+                      "indicado da emenda não é devolvido pela API.",
+        "limitacoes": [
+            "A API nem sempre expõe o vínculo entre etapas; ausência de vínculo na "
+            "consulta não prova ausência na realidade.",
+            "Leitura parcial é declarada por etapa (registros, páginas e "
+            "pode_haver_mais); total só sobre registros efetivamente lidos.",
+            "Candidato ambíguo é devolvido como candidato, sem escolha automática.",
+        ],
+    }
+
+
+# Limites de dispensa por valor do art. 75 da Lei 14.133/2021, atualizados
+# para 2026 pelo Decreto 12.807/2025. São referência declarada e substituível
+# pelos parâmetros: dispensa e inexigibilidade têm outras hipóteses legais
+# além do valor, e o limite anual considera somatórios que esta leitura
+# parcial não fecha.
+_LIMITE_DISPENSA_COMPRAS_2026 = 65492.11
+_LIMITE_DISPENSA_OBRAS_2026 = 130984.20
+_TERMOS_ENGENHARIA = ("obra", "engenharia", "manutencao de veiculo",
+                      "manutencao veicular", "reforma de imovel", "construcao")
+_PALAVRAS_VAZIAS_OBJETO = {
+    "de", "da", "do", "das", "dos", "e", "em", "para", "com", "a", "o", "as",
+    "os", "ao", "aos", "na", "no", "nas", "nos", "por", "pelo", "pela",
+    "contratacao", "empresa", "servico", "servicos", "aquisicao", "fornecimento",
+}
+
+
+def _modalidade_contrato(item: dict[str, Any]) -> str | None:
+    return _rotulo_registro(item, (
+        "modalidadeCompra.descricao", "modalidade.descricao", "modalidadeCompra",
+        "modalidade", "descricaoModalidade", "tipoContrato.descricao",
+        "fundamentoLegal.descricao", "fundamentoLegal"))
+
+
+def _fornecedor_contrato(item: dict[str, Any]) -> tuple[str | None, str | None]:
+    nome = _rotulo_registro(item, ("fornecedor.nome", "fornecedor.razaoSocial",
+                                   "nomeFornecedor", "fornecedor"))
+    documento = None
+    for campo in ("fornecedor.cpfCnpj", "fornecedor.cnpj", "cpfCnpjFornecedor",
+                  "cnpjFornecedor", "codigoFornecedor", "fornecedor.codigo"):
+        digitos = fmt.so_digitos(str(valores.pegar(item, campo) or "")) or ""
+        if len(digitos) in (11, 14):
+            documento = digitos
+            break
+    return nome, documento
+
+
+def _orgao_contrato(item: dict[str, Any]) -> str | None:
+    return _rotulo_registro(item, (
+        "unidadeGestora.orgaoVinculado.nome", "unidadeGestora.orgaoMaximo.nome",
+        "unidadeGestora.nome", "orgao.nome", "nomeOrgao", "unidadeGestora.codigo",
+        "codigoUG", "codigoOrgao"))
+
+
+def _tokens_objeto(texto: str | None) -> set[str]:
+    return {t for t in _normalizar(texto or "").replace("-", " ").split()
+            if len(t) > 2 and t not in _PALAVRAS_VAZIAS_OBJETO}
+
+
+def _objetos_semelhantes(casos: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Agrupa objetos semelhantes por palavras em comum (Jaccard >= 0,5).
+
+    Método declarado e simples de propósito: ele aproxima textos parecidos
+    para leitura, não decide se os objetos são da mesma natureza.
+    """
+    grupos: list[dict[str, Any]] = []
+    for caso in casos:
+        tokens = _tokens_objeto(caso.get("objeto"))
+        destino = None
+        for grupo in grupos:
+            uniao = tokens | grupo["tokens"]
+            if uniao and len(tokens & grupo["tokens"]) / len(uniao) >= 0.5:
+                destino = grupo
+                break
+        if destino is None:
+            destino = {"tokens": set(tokens), "casos": []}
+            grupos.append(destino)
+        destino["tokens"] |= tokens
+        destino["casos"].append(caso)
+    return [{"objeto_exemplo": g["casos"][0].get("objeto"),
+             "palavras_em_comum": sorted(g["tokens"])[:12],
+             "contratos": len(g["casos"]),
+             "valor_total": round(sum(c["valor"] for c in g["casos"]
+                                      if c.get("valor") is not None), 2)}
+            for g in grupos if len(g["casos"]) > 1]
+
+
+@ferramenta
+async def dispensas_repetidas(
+    codigo_orgao: Annotated[str, Field(description="Código do órgão no SIAFI (obrigatório).")],
+    data_inicial: Annotated[str, Field(description="Início da vigência dos contratos (DD/MM/AAAA).")],
+    data_final: Annotated[str, Field(description="Fim da vigência dos contratos (DD/MM/AAAA).")],
+    cpf_cnpj: Annotated[str | None, Field(description="CPF ou CNPJ do fornecedor, para recortar um fornecedor.")] = None,
+    minimo_repeticoes: Annotated[int, Field(ge=2, le=50, description="Mínimo de contratações do mesmo fornecedor para o grupo aparecer.")] = 2,
+    limite_compras_servicos: Annotated[float, Field(gt=0, description="Limite de referência de dispensa por valor para compras e outros serviços (padrão: 2026, Decreto 12.807/2025).")] = _LIMITE_DISPENSA_COMPRAS_2026,
+    limite_obras_engenharia: Annotated[float, Field(gt=0, description="Limite de referência para obras, engenharia e manutenção de veículos (padrão: 2026).")] = _LIMITE_DISPENSA_OBRAS_2026,
+    faixa_proxima_percentual: Annotated[float, Field(ge=1, le=100, description="A partir de que percentual do limite o valor conta como próximo do limite.")] = 80.0,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas de contratos ler (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Descreve padrões de contratação sem licitação de um órgão: mesmo fornecedor
+    repetido por dispensa ou inexigibilidade, valores perto do limite e objetos
+    semelhantes, sem acusar irregularidade. Aceita markdown/csv.
+    Ex.: "Dispensas repetidas do órgão 26000 em 2026?"
+    """
+    documento_filtro = fmt.documento(cpf_cnpj, "cpf_cnpj") if cpf_cnpj else None
+    inicio = fmt.data(data_inicial, "data_inicial")
+    fim = fmt.data(data_final, "data_final")
+    c = cliente()
+    hoje = dt.datetime.now(FUSO).date()
+    alertas: list[str] = []
+    motivos: list[str] = []
+
+    r = await c.get_paginas("/api-de-dados/contratos", {
+        "codigoOrgao": codigo_orgao, "dataInicial": inicio, "dataFinal": fim,
+        "pagina": 1}, paginas)
+    lidos = [i for i in valores.converter(r.get("itens") or []) if isinstance(i, dict)]
+    pode_haver_mais = r.get("proxima_pagina") is not None
+    if pode_haver_mais:
+        alertas.append(f"Foram lidos {len(lidos)} contratos do órgão no período; "
+                       "pode haver mais (aumente paginas). Os padrões cobrem só os "
+                       "contratos lidos.")
+        motivos.append("a consulta de contratos tem mais páginas do que as lidas")
+
+    casos: list[dict[str, Any]] = []
+    sem_modalidade = 0
+    outras_modalidades = 0
+    for item in lidos:
+        modalidade = _modalidade_contrato(item)
+        if not modalidade:
+            sem_modalidade += 1
+            continue
+        texto_modalidade = _normalizar(modalidade)
+        if "dispensa" not in texto_modalidade and "inexigibilidade" not in texto_modalidade:
+            outras_modalidades += 1
+            continue
+        nome, documento = _fornecedor_contrato(item)
+        if documento_filtro and documento != documento_filtro:
+            continue
+        objeto = _rotulo_registro(item, ("objeto", "descricaoObjeto", "objetoContrato"))
+        valor = _valor_numerico(item, ("valorFinalCompra", "valorContrato",
+                                       "valorInicialCompra", "valor"))
+        texto_objeto = _normalizar(objeto or "")
+        eh_engenharia = any(termo in texto_objeto for termo in _TERMOS_ENGENHARIA)
+        limite = limite_obras_engenharia if eh_engenharia else limite_compras_servicos
+        casos.append({
+            "id": valores.pegar(item, "id"),
+            "numero": _rotulo_registro(item, ("numero", "numeroContrato")),
+            "processo": _rotulo_registro(item, ("numeroProcesso", "processo")),
+            "modalidade": modalidade,
+            "objeto": objeto,
+            "fornecedor": nome,
+            "documento_fornecedor": documento,
+            "orgao": _orgao_contrato(item),
+            "data": _data_registro(item),
+            "data_inicio_vigencia": _rotulo_registro(
+                item, ("dataInicioVigencia", "inicioVigencia")),
+            "data_fim_vigencia": _rotulo_registro(item, ("dataFimVigencia", "fimVigencia")),
+            "valor": valor,
+            "limite_referencia": limite,
+            "limite_tipo": ("obras_engenharia" if eh_engenharia
+                            else "compras_outros_servicos"),
+            "percentual_do_limite": (round(valor / limite * 100, 2)
+                                     if valor is not None else None),
+        })
+    if sem_modalidade:
+        alertas.append(f"{sem_modalidade} contrato(s) lido(s) sem modalidade "
+                       "declarada no registro não entraram na classificação; eles "
+                       "podem incluir dispensas que esta leitura não reconhece.")
+        motivos.append("contratos sem modalidade declarada fora da classificação")
+    if not casos:
+        alertas.append("Nenhuma contratação por dispensa ou inexigibilidade foi "
+                       "reconhecida nos contratos lidos com esses filtros; confira "
+                       "órgão e período, ou aumente paginas.")
+
+    # Distribuição dos valores em relação ao limite de referência aplicável.
+    faixas = {"ate_50_por_cento": 0, "de_50_a_faixa_proxima": 0,
+              "faixa_proxima_ate_o_limite": 0, "acima_do_limite": 0,
+              "sem_valor": 0}
+    for caso in casos:
+        percentual = caso["percentual_do_limite"]
+        if percentual is None:
+            faixas["sem_valor"] += 1
+        elif percentual <= 50:
+            faixas["ate_50_por_cento"] += 1
+        elif percentual < faixa_proxima_percentual:
+            faixas["de_50_a_faixa_proxima"] += 1
+        elif percentual < 100:
+            faixas["faixa_proxima_ate_o_limite"] += 1
+        else:
+            faixas["acima_do_limite"] += 1
+    distribuicao = {
+        **faixas,
+        "faixa_proxima_percentual": faixa_proxima_percentual,
+        "limite_compras_servicos": limite_compras_servicos,
+        "limite_obras_engenharia": limite_obras_engenharia,
+        "referencia": "Art. 75, I e II, da Lei 14.133/2021, valores de 2026 pelo "
+                      "Decreto 12.807/2025, salvo limites informados na chamada. A "
+                      "classificação obras/engenharia é por palavras do objeto e "
+                      "pode errar; dispensa e inexigibilidade têm outras hipóteses "
+                      "legais além do valor.",
+    }
+    if faixas["faixa_proxima_ate_o_limite"]:
+        alertas.append(f"{faixas['faixa_proxima_ate_o_limite']} contratação(ões) com "
+                       f"valor entre {faixa_proxima_percentual:.0f}% e 100% do "
+                       "limite de referência aplicável.")
+    if faixas["acima_do_limite"]:
+        alertas.append(f"{faixas['acima_do_limite']} contratação(ões) acima do "
+                       "limite de referência de valor; outras hipóteses legais de "
+                       "dispensa ou inexigibilidade não dependem desse limite.")
+
+    # Concentração por fornecedor (e órgão/UG quando o registro o traz).
+    por_fornecedor: dict[str, list[dict[str, Any]]] = {}
+    for caso in casos:
+        chave = caso["documento_fornecedor"] or _normalizar(caso["fornecedor"] or "") \
+            or "(fornecedor não declarado)"
+        por_fornecedor.setdefault(chave, []).append(caso)
+    grupos: list[dict[str, Any]] = []
+    for chave, itens_grupo in por_fornecedor.items():
+        if len(itens_grupo) < minimo_repeticoes:
+            continue
+        datas = sorted(d for caso in itens_grupo
+                       if (d := _data_iso(caso.get("data"))) is not None)
+        intervalos = [(datas[i + 1] - datas[i]).days for i in range(len(datas) - 1)]
+        valores_grupo = [caso["valor"] for caso in itens_grupo
+                         if caso["valor"] is not None]
+        grupos.append({
+            "fornecedor": itens_grupo[0]["fornecedor"],
+            "documento_fornecedor": itens_grupo[0]["documento_fornecedor"],
+            "orgaos": sorted({caso["orgao"] for caso in itens_grupo if caso["orgao"]}),
+            "contratacoes": len(itens_grupo),
+            "valor_total": round(sum(valores_grupo), 2) if valores_grupo else None,
+            "valor_medio": (round(sum(valores_grupo) / len(valores_grupo), 2)
+                            if valores_grupo else None),
+            "primeira_data": datas[0].isoformat() if datas else None,
+            "ultima_data": datas[-1].isoformat() if datas else None,
+            "intervalo_medio_dias": (round(sum(intervalos) / len(intervalos), 1)
+                                     if intervalos else None),
+            "intervalo_minimo_dias": min(intervalos) if intervalos else None,
+            "proximas_do_limite": sum(
+                1 for caso in itens_grupo
+                if caso["percentual_do_limite"] is not None
+                and faixa_proxima_percentual <= caso["percentual_do_limite"] < 100),
+            "objetos_semelhantes": _objetos_semelhantes(itens_grupo),
+            "casos": sorted(itens_grupo, key=lambda caso: caso["data"] or ""),
+        })
+    grupos.sort(key=lambda g: (g["contratacoes"], g["valor_total"] or 0), reverse=True)
+    for grupo in grupos[:5]:
+        alertas.append(
+            f"{grupo['contratacoes']} contratações sem licitação do mesmo "
+            f"fornecedor ({grupo['fornecedor'] or grupo['documento_fornecedor'] or 'não declarado'}) "
+            f"nos contratos lidos, somando {grupo['valor_total'] if grupo['valor_total'] is not None else 'valor não declarado'}"
+            + (f", com intervalo médio de {grupo['intervalo_medio_dias']} dias "
+               "entre as datas lidas." if grupo["intervalo_medio_dias"] is not None
+               else "."))
+
+    parametros = {k: v for k, v in {
+        "codigo_orgao": codigo_orgao, "data_inicial": inicio, "data_final": fim,
+        "cpf_cnpj": documento_filtro, "minimo_repeticoes": minimo_repeticoes,
+        "limite_compras_servicos": limite_compras_servicos,
+        "limite_obras_engenharia": limite_obras_engenharia,
+        "faixa_proxima_percentual": faixa_proxima_percentual,
+        "paginas": paginas,
+    }.items() if v is not None}
+    return {
+        "parametros": parametros,
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": bool(motivos),
+        "parcial_motivos": motivos,
+        "resumo": {
+            "contratos_lidos": len(lidos),
+            "paginas_lidas": r.get("paginas_lidas"),
+            "pode_haver_mais": pode_haver_mais,
+            "sem_licitacao_reconhecidos": len(casos),
+            "outras_modalidades": outras_modalidades,
+            "sem_modalidade_declarada": sem_modalidade,
+            "fornecedores_com_repeticao": len(grupos),
+            "minimo_repeticoes": minimo_repeticoes,
+            "corte": "Contratos do órgão com vigência no período, modalidade com "
+                     "dispensa ou inexigibilidade no texto do registro; grupo só "
+                     f"com pelo menos {minimo_repeticoes} contratações do mesmo "
+                     "fornecedor nos registros lidos.",
+            "metodo_objetos_semelhantes": "Palavras do objeto sem acento e sem "
+                                          "termos vazios, agrupadas quando a "
+                                          "semelhança de Jaccard é de pelo menos "
+                                          "0,5; aproxima textos parecidos, não "
+                                          "decide a natureza do objeto.",
+        },
+        "distribuicao_limite": distribuicao,
+        "grupos": grupos,
+        "casos": sorted(casos, key=lambda caso: caso["data"] or ""),
+        "explicacoes_legitimas_possiveis": [
+            "Emergência ou urgência declarada no processo.",
+            "Fornecedor exclusivo ou inviabilidade de competição (inexigibilidade).",
+            "Compras e serviços recorrentes de baixo valor, em momentos diferentes.",
+            "Outras hipóteses legais de dispensa além do valor (art. 75 da Lei "
+            "14.133/2021).",
+        ],
+        "requisicoes": {
+            "paginas_por_consulta": paginas,
+            "maximo": paginas,
+            "observacao": "Uma consulta de contratos do órgão, até paginas páginas; "
+                          "a classificação e os agrupamentos são sobre os registros "
+                          "lidos. O limitador do servidor respeita o limite por "
+                          "minuto da chave.",
+        },
+        "observacao": "A ferramenta descreve o padrão nos contratos lidos e declara "
+                      "explicações legítimas possíveis; padrão repetido não prova "
+                      "fracionamento nem qualquer irregularidade. O limite legal "
+                      "anual considera somatórios por unidade gestora e objetos de "
+                      "mesma natureza no exercício, que esta leitura parcial não "
+                      "fecha. Confira a trilha documental de cada caso (id, número "
+                      "e processo) antes de qualquer conclusão.",
+        "limitacoes": [
+            "Só entram contratos cuja modalidade declarada traz dispensa ou "
+            "inexigibilidade; registro sem modalidade fica fora e é contado.",
+            "Valor do contrato é o registrado no contrato, não o que foi pago.",
+            "Leitura parcial é declarada; grupo e distribuição cobrem só os "
+            "contratos lidos.",
         ],
     }
 
