@@ -274,6 +274,7 @@ query, or to `0` to disable the cache.
 
 ## Where this project is listed
 
+- **Project page:** https://gersonfreire.github.io/ — showcase of the four open-data MCP servers
 - **Official MCP server registry:** `io.github.gersonfreire/mcp-portal-transparencia` (current published version)
 - **Glama:** grade A in the directory's evaluation — https://glama.ai/mcp/servers/gersonfreire/mcp-portal-transparencia
 - **M8ven:** Verified Publisher — https://m8ven.ai/mcp/gersonfreire-mcp-portal-transparencia-9aamyj

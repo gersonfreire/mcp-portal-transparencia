@@ -778,6 +778,7 @@ tests/           testes com a API simulada (e test_api_real.py, com a API real)
 
 ## Onde o projeto aparece
 
+- **Página dos projetos:** https://gersonfreire.github.io/ — vitrine dos quatro servidores MCP de dados abertos
 - **Registro oficial de servidores MCP:** `io.github.gersonfreire/mcp-portal-transparencia` (versão atual publicada)
 - **Glama:** nota A na avaliação do diretório — https://glama.ai/mcp/servers/gersonfreire/mcp-portal-transparencia
 - **M8ven:** Verified Publisher — https://m8ven.ai/mcp/gersonfreire-mcp-portal-transparencia-9aamyj
