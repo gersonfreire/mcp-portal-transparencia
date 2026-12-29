@@ -17,7 +17,7 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 37 read-only query tools (34 dedicated, 3 generic) covering all **133 GET queries** in the API
+- 39 read-only query tools (36 dedicated, 3 generic) covering all **133 GET queries** in the API
   catalog, plus 7 ready-made prompts: investigate a supplier, agency spending, federal money
   in a municipality, parliamentary amendments, investigate a bid, check an agreement, and
   period comparison.

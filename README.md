@@ -22,11 +22,11 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 37 ferramentas de consulta somente leitura, sendo 34 dedicadas e 3 genéricas que cobrem as 133
-  consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; a 36ª,
-  `cobertura_e_metodologia`, saiu na 0.18.0). No modo
+- 39 ferramentas de consulta somente leitura, sendo 36 dedicadas e 3 genéricas que cobrem as 133
+  consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
+  `dispensas_repetidas` são as mais recentes, ainda não lançadas em versão). No modo
   HTTP com a chave por usuário ligada, somam-se 2 ferramentas
-  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 39 ferramentas expostas.
+  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 41 ferramentas expostas.
 - 7 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
   dinheiro federal no município, emendas parlamentares, investigar licitação, conferir convênio
   e comparar períodos.
@@ -37,6 +37,17 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   repasse, contrapartida e liberado, com o percentual liberado só quando comparável), emendas
   relacionadas e sanções do convenente, pelo id, número, número original ou processo, com
   candidatos sem escolha automática e falha parcial por seção.
+- Trilha do recurso: emenda → convênio ou contrato → empenho → liquidação → pagamento →
+  beneficiário final numa só resposta, montada só com os vínculos que as consultas oficiais
+  devolvem, com linha do tempo, valores por etapa sem misturar empenhado, liquidado e pago,
+  lacunas declaradas e candidato ambíguo sem escolha automática. Ausência de vínculo na consulta
+  não prova ausência na realidade, e o valor indicado da emenda não é devolvido pela API.
+- Dispensas repetidas: padrões de contratação sem licitação de um órgão num período — mesmo
+  fornecedor repetido por dispensa ou inexigibilidade, distribuição dos valores em relação ao
+  limite de referência (art. 75 da Lei 14.133/2021, valores de 2026 pelo Decreto 12.807/2025,
+  substituível na chamada), frequência, intervalos e objetos semelhantes agrupados com método
+  declarado, com a trilha documental de cada caso e explicações legítimas possíveis. Padrão
+  repetido não prova fracionamento nem irregularidade.
 - Panorama do município: transferências da União, totais de benefícios sociais e maiores
   favorecidos de um município num mês, numa só resposta.
 - Emendas parlamentares: autor, destino e execução por etapa (empenhado, liquidado, pago e
@@ -158,6 +169,8 @@ parâmetros (sem a chave) e o erro recebido.
 | `dossie_licitacao` | Uma licitação pelo id ou processo: itens, participantes, contratos relacionados e empenhos, com totais e alertas descritivos |
 | `listar_convenios` | Convênios e transferências voluntárias |
 | `dossie_convenio` | Um convênio pelo id, número, número original ou processo: dados, valores com percentual liberado só quando comparável, emendas relacionadas e sanções do convenente |
+| `trilha_do_recurso` | A cadeia emenda → convênio/contrato → empenho → liquidação → pagamento → beneficiário final, só com vínculos da fonte e lacunas declaradas |
+| `dispensas_repetidas` | Padrões de contratação sem licitação de um órgão: fornecedor repetido, valores perto do limite de referência, intervalos e objetos semelhantes, sem acusação |
 | `despesas_por_orgao` | Despesa empenhada, liquidada e paga por órgão no ano |
 | `execucao_orcamentaria` | Orçamento do órgão (LOA e atualizado) × empenhado, liquidado e pago, com percentual por etapa e saldo só no mesmo recorte |
 | `despesas_por_favorecido` | Empenhos, liquidações ou pagamentos a um favorecido (API restrita) |
@@ -264,7 +277,7 @@ própria chave.
 
 Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
 `resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
-`dossie_convenio`,
+`dossie_convenio`, `trilha_do_recurso`, `dispensas_repetidas`,
 `comparar_gastos_orgao`, `comparar_periodos_municipio`, `execucao_orcamentaria` e
 `cobertura_e_metodologia`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
