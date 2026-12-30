@@ -142,16 +142,16 @@ tests keep the READMEs and the script in sync.
 
 ### Installable `.mcpb` package (Claude Desktop), with a first guided question
 
-For anyone who would rather not edit JSON/TOML or assemble a command: starting with the
-next release, each release also publishes `mcp-portal-transparencia-<version>.mcpb` (with
-its `.sha256` checksum beside it) as a GitHub release asset. **That asset does not exist
-in the current release (0.23.0) yet** — this section describes the package already built
-and checked in code, and a download link only lands here once the file exists on a
-release. The package is built reproducibly from the version's source by
+For anyone who would rather not edit JSON/TOML or assemble a command: since 0.24.0,
+each release also publishes `mcp-portal-transparencia-<version>.mcpb` (with its
+`.sha256` checksum beside it) as a GitHub release asset. In the current release,
+download `mcp-portal-transparencia-0.24.0.mcpb` from
+https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.24.0.
+The package is built reproducibly from the version's source by
 `python scripts/gerar_mcpb.py` (same input, same file, byte for byte), with no API key
 embedded.
 
-Once the asset exists: download the `.mcpb`, check it against the `.sha256`, open it with
+Download the `.mcpb`, check it against the `.sha256`, open it with
 Claude Desktop and confirm the install — no configured Python needed, since the package
 declares the `uv` server type and the client prepares Python and dependencies. Enter
 **your own** free key in the protected configuration field (get it at
