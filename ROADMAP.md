@@ -597,6 +597,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| Não lançado | Pacote instalável `.mcpb` com primeira pergunta guiada: geração reproduzível com soma de verificação, campo protegido para a chave do próprio usuário e asset na release a partir da próxima versão; instalação real no Claude Desktop ainda sem registro de teste (issue #132) |
 | 0.23.0 | Instalação em um clique por cliente: botões do VS Code e do Cursor nos READMEs com o passo da chave antes dos botões (nenhuma chave real nos links, que leem a chave do ambiente) e configuração gerada para Claude Desktop, Claude Code e Codex, com `scripts/gerar_instalacao.py` como fonte única (issue #129) |
 | 0.22.0 | Como obter e configurar a chave da API em linguagem natural (`como_obter_chave`, 40ª ferramenta, e roteiro *Obter a chave da API*, 8º roteiro; issue #126) |
 | 0.21.0 | Trilha do recurso (emenda → convênio ou contrato → empenho → liquidação → pagamento → beneficiário final, com lacunas declaradas) e dispensas repetidas (concentração por fornecedor, distribuição em relação ao limite de dispensa por valor e objetos semelhantes, em linguagem descritiva), 38ª e 39ª ferramentas (issues #121 e #122) |

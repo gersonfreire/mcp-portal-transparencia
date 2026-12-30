@@ -164,6 +164,29 @@ def roteiro_obter_chave_api() -> str:
 3. Nunca peça para a pessoa colar a chave na conversa."""
 
 
+def roteiro_primeira_pergunta(municipio: str, mes_ano: str | None = None) -> str:
+    nome = (municipio or "").strip()
+    if len(nome) < 2:
+        raise ValueError("Informe o município pelo nome (com a UF, como 'Vitória, ES') ou pelo código IBGE de 7 dígitos.")
+    if mes_ano:
+        mes = fmt.mes_ano_int(mes_ano, "mes_ano")
+        if mes is None:
+            raise ValueError("Informe o mês no formato AAAAMM, AAAA-MM ou MM/AAAA.")
+        mes_texto = f' e mes_ano="{mes}"'
+        periodo = f"o mês {mes} (AAAAMM)"
+    else:
+        mes_texto = ""
+        periodo = "o mês anterior ao atual (padrão da ferramenta, mês já fechado)"
+    return f"""Primeira pergunta guiada: mostre o dinheiro federal que chegou a "{nome}" em {periodo}, segundo o Portal da Transparência.
+
+1. Se "{nome}" não for um código IBGE de 7 dígitos, chame buscar_municipio com esse nome (e a UF, se informada) para confirmar o município. Se vierem vários candidatos, pergunte qual é antes de seguir; não escolha um por conta própria.
+2. Chame panorama_municipio com municipio="{nome}"{mes_texto}. Ela traz numa resposta só as transferências da União, os totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e os maiores favorecidos de recursos recebidos, com alertas de falha parcial.
+3. Se a resposta disser que falta a chave da API, chame como_obter_chave e repasse o passo a passo (cadastro gratuito em {URL_CADASTRO_CHAVE}, com conta gov.br nível prata ou ouro; a chave chega por e-mail e é configurada fora da conversa, no campo protegido da instalação ou na variável PORTAL_TRANSPARENCIA_API_KEY). Nunca peça para a pessoa colar a chave na conversa. Sem a chave, buscar_municipio, listar_endpoints, descrever_endpoint e cobertura_e_metodologia continuam funcionando.
+4. Responda declarando, nesta ordem: a fonte (API de Dados do Portal da Transparência, com as consultas do bloco fonte da resposta), o período (o mês de referência que a ferramenta devolver) e os limites (parte que falhou ou veio vazia, páginas não lidas e o fato de as três partes poderem se sobrepor). Depois mostre: o município confirmado, o total transferido e os principais tipos, o valor e a quantidade de beneficiários de cada programa e os cinco maiores favorecidos. Não some os totais das três partes.
+
+Os benefícios trazem dados de pessoas: mostre só totais, sem listar beneficiários. {AVISO_FINAL}"""
+
+
 def registrar(mcp: MCPServer) -> None:
     mcp.prompt(
         name="investigar_fornecedor",
@@ -200,6 +223,11 @@ def registrar(mcp: MCPServer) -> None:
         title="Obter a chave da API",
         description="Como obter a chave gratuita da API (gov.br prata ou ouro) e configurá-la no uso local ou no HTTP com chave por usuário.",
     )(roteiro_obter_chave_api)
+    mcp.prompt(
+        name="primeira_pergunta",
+        title="Primeira pergunta guiada",
+        description="Comece por aqui: o dinheiro federal num município escolhido por você, com fonte, mês de referência e limites declarados.",
+    )(roteiro_primeira_pergunta)
     mcp.prompt(
         name="comparar_periodos",
         title="Comparar períodos",

@@ -7,6 +7,27 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Pacote instalável `.mcpb` com primeira pergunta guiada (issue #132), ainda sem release:
+  `scripts/gerar_mcpb.py` gera de forma reproduzível (mesma entrada, mesmo arquivo, com
+  soma `.sha256` ao lado) o pacote para o Claude Desktop a partir do código da versão —
+  manifest `0.4` do tipo `uv` (o cliente prepara Python e dependências, sem Python
+  configurado), campo protegido `user_config.api_key` (`sensitive: true`, opcional) para a
+  chave gratuita do próprio usuário, com o link de obtenção
+  https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email e nenhuma chave real
+  embutida, e o código da versão dentro do pacote. A rotina de publicação passa a gerar o
+  `.mcpb` e o `.sha256` e anexá-los à release; os READMEs só apontam para download depois
+  de o asset existir, e a instalação de verdade no Claude Desktop continua sem registro
+  de teste, declarado nos READMEs. `uvx`, Docker e as configurações por cliente seguem
+  equivalentes.
+- Roteiro *Primeira pergunta guiada* (`primeira_pergunta`), 9º roteiro: o município
+  escolhido pela pessoa (nome com UF ou código IBGE) e mês opcional (padrão: mês
+  anterior), confirmando o município sem escolha automática, chamando `panorama_municipio`
+  e respondendo com fonte, período e limites declarados antes dos números, sem somar as
+  três partes. Sem chave, o roteiro chama `como_obter_chave` e explica o que continua
+  funcionando, sem pedir a chave na conversa.
+
 ## [0.23.0] - 2026-12-29
 
 ### Adicionado

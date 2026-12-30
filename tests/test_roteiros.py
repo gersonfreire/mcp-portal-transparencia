@@ -14,7 +14,7 @@ def test_roteiros_aparecem_no_menu():
     prompts = {p.name: p for p in rodar(server.mcp.list_prompts())}
     assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio",
                    "comparar_periodos", "emendas_parlamentares", "investigar_licitacao",
-                   "conferir_convenio", "obter_chave_api"}
+                   "conferir_convenio", "obter_chave_api", "primeira_pergunta"}
     assert prompts["investigar_fornecedor"].title == "Investigar fornecedor"
     obrigatorios = {a.name for a in prompts["investigar_fornecedor"].arguments if a.required}
     assert obrigatorios == {"cnpj"}
@@ -82,3 +82,23 @@ def test_emendas_parlamentares_roteiro():
     assert "valor indicado" in texto
     texto = _texto("emendas_parlamentares", autor="Dep. Exemplo", destino="Vitória")
     assert 'municipio_destino="Vitória"' in texto
+
+
+def test_primeira_pergunta_guiada():
+    texto = _texto("primeira_pergunta", municipio="Vitória, ES")
+    assert "buscar_municipio" in texto and "panorama_municipio" in texto
+    assert 'municipio="Vitória, ES"' in texto
+    # fonte, período e limites declarados, nesta ordem, antes dos números
+    assert texto.index("a fonte") < texto.index("o período") < texto.index("os limites")
+    assert "mês anterior" in texto
+    assert "Não some os totais" in texto
+    # sem chave: explica como obter, sem pedir a chave na conversa
+    assert "como_obter_chave" in texto
+    assert "cadastrar-email" in texto
+    assert "Nunca peça para a pessoa colar a chave na conversa" in texto
+    texto_mes = _texto("primeira_pergunta", municipio="3205309", mes_ano="10/2026")
+    assert 'mes_ano="202610"' in texto_mes
+    with pytest.raises(Exception):
+        _texto("primeira_pergunta", municipio="x")
+    with pytest.raises(Exception):
+        _texto("primeira_pergunta", municipio="Vitória, ES", mes_ano="2026")
