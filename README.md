@@ -22,14 +22,14 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 39 ferramentas de consulta somente leitura, sendo 36 dedicadas e 3 genéricas que cobrem as 133
+- 40 ferramentas somente leitura, sendo 37 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
-  `dispensas_repetidas` são as mais recentes, lançadas na 0.21.0). No modo
-  HTTP com a chave por usuário ligada, somam-se 2 ferramentas
-  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 41 ferramentas expostas.
-- 7 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
-  dinheiro federal no município, emendas parlamentares, investigar licitação, conferir convênio
-  e comparar períodos.
+  `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, ainda não foi lançada).
+  No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas
+  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 42 ferramentas expostas.
+- 8 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
+  dinheiro federal no município, emendas parlamentares, investigar licitação, conferir convênio,
+  obter a chave da API e comparar períodos.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
 - Dossiê da licitação: dados, itens, participantes, contratos relacionados e empenhos de uma
   compra pelo id ou processo, com totais, alertas descritivos e falha parcial por seção.
@@ -59,6 +59,13 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   explícitos (período aberto, falha ou página faltante omite o percentual).
 - Execução orçamentária: orçamento de um órgão (LOA e atualizado) confrontado com empenhado,
   liquidado e pago, com percentual por etapa e saldo só quando ano e recorte coincidem.
+- Chave da API sem procurar na documentação: perguntar "como obtenho a chave?" ou "como
+  configuro a chave?" chama `como_obter_chave` (ou o roteiro *Obter a chave da API*), que
+  devolve o passo a passo completo — cadastro em
+  https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email com conta gov.br nível
+  prata ou ouro, configuração local pela variável `PORTAL_TRANSPARENCIA_API_KEY` e no HTTP
+  com chave por usuário por `configurar_chave`/`esquecer_chave`, o que funciona sem chave e
+  os cuidados. Não consulta a API nem pede chave.
 - Cobertura e método numa ferramenta só (`cobertura_e_metodologia`, sem consultar a API nem
   pedir chave) e, nas respostas com município ou CNPJ, o bloco `cruzamento_sugerido` com o
   identificador e as consultas sugeridas nos projetos irmãos — a mesma simetria dos outros três
@@ -188,6 +195,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `resumir_consulta` | Junta várias páginas de uma consulta e soma por um campo, como "quanto cada fornecedor recebeu" |
 | `notas_fiscais` | Notas fiscais emitidas contra órgãos federais |
 | `cobertura_e_metodologia` | Cobertura do catálogo por grupo, chave, limites, frescor, limitações e projetos irmãos, sem consultar a API |
+| `como_obter_chave` | Passo a passo para obter a chave gratuita da API (cadastro com conta gov.br prata ou ouro) e configurá-la no uso local ou no HTTP com chave por usuário, com o que funciona sem chave e os cuidados; sem consultar a API |
 | `configurar_chave` / `esquecer_chave` | Guarda ou apaga a chave de API de quem está na conversa, por um link seguro (só no modo HTTP, com `MCP_CHAVE_POR_USUARIO=1`; veja [Usar a sua própria chave](#usar-a-sua-própria-chave-de-api)) |
 
 ### Roteiros prontos
@@ -204,6 +212,7 @@ as ferramentas certas.
 | Emendas parlamentares | Parlamentar ou bancada, ano e destino opcionais | Emendas do autor no ano, com execução por etapa, principais destinos e relacionados |
 | Investigar licitação | Id ou número do processo | Itens, participantes, contratos relacionados e empenhos, com totais e alertas |
 | Conferir convênio | Id, número, número original ou processo | Valores liberados, vigência, situação, emendas relacionadas e sanções do convenente |
+| Obter a chave da API | — | Passo a passo para obter a chave gratuita e configurá-la no uso local ou no HTTP com chave por usuário |
 | Comparar períodos | Órgão ou município e dois períodos | Variação entre dois anos de um órgão ou dois meses de um município, com os limites da comparação |
 
 ### Exemplos de perguntas
@@ -345,13 +354,17 @@ município e mês (valor e quantidade de beneficiários), nunca a lista de benef
 ## 1. Obter a chave da API (gratuita)
 
 1. Acesse https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email
-2. Entre com sua conta gov.br. Contas prata ou ouro usam o método do selo; contas sem selo
-   entram com CPF e senha e precisam da verificação em duas etapas ligada.
-3. A chave chega no e-mail da conta gov.br.
+2. Entre com sua conta gov.br nível prata ou ouro e cadastre o seu e-mail.
+3. A chave chega por e-mail.
 
-Guarde a chave como segredo. Ela vai na variável `PORTAL_TRANSPARENCIA_API_KEY` e é enviada à API
-no cabeçalho `chave-api-dados`. Sem a chave o servidor sobe normalmente, mas cada consulta responde
-explicando como obtê-la.
+Guarde a chave como segredo, tratando-a como senha: ela é pessoal e intransferível e não deve
+ser publicada em repositórios, issues ou páginas públicas. No uso local, ela vai na variável
+`PORTAL_TRANSPARENCIA_API_KEY` e é enviada à API no cabeçalho `chave-api-dados`; no uso HTTP
+com chave por usuário, ela é informada pela ferramenta `configurar_chave` (e removida com
+`esquecer_chave`), fora da conversa. Sem a chave o servidor sobe normalmente: as consultas de
+dados respondem explicando como obtê-la, e `como_obter_chave`, `listar_endpoints`,
+`descrever_endpoint`, `buscar_municipio` e `cobertura_e_metodologia` funcionam sem chave. Na
+conversa, basta perguntar "como obtenho a chave?" ou "como configuro a chave?".
 
 ### Limites da API
 

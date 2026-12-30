@@ -14,7 +14,7 @@ def test_roteiros_aparecem_no_menu():
     prompts = {p.name: p for p in rodar(server.mcp.list_prompts())}
     assert set(prompts) == {"investigar_fornecedor", "gastos_de_um_orgao", "dinheiro_federal_no_municipio",
                    "comparar_periodos", "emendas_parlamentares", "investigar_licitacao",
-                   "conferir_convenio"}
+                   "conferir_convenio", "obter_chave_api"}
     assert prompts["investigar_fornecedor"].title == "Investigar fornecedor"
     obrigatorios = {a.name for a in prompts["investigar_fornecedor"].arguments if a.required}
     assert obrigatorios == {"cnpj"}

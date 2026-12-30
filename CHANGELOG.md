@@ -7,6 +7,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `como_obter_chave` e roteiro *Obter a chave da API* (issue #126): perguntas em
+  linguagem natural como "como obtenho a chave?", "qual chave é essa?" ou "como configuro a
+  chave?" devolvem o passo a passo completo em português simples — o que é a chave (gratuita,
+  pessoal e intransferível), o cadastro em
+  https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email com conta gov.br nível
+  prata ou ouro e a chave chegando por e-mail, a configuração no uso local pela variável
+  `PORTAL_TRANSPARENCIA_API_KEY` e no uso HTTP com chave por usuário por
+  `configurar_chave`/`esquecer_chave`, o que funciona sem chave, o que exige chave e os
+  cuidados (tratar como senha, não publicar em repositórios, issues ou páginas públicas). As
+  mensagens de erro por falta de chave apontam para esse caminho, com o mesmo link. O servidor
+  passa a 40 ferramentas e 8 roteiros.
+
 ## [0.21.0] - 2026-12-29
 
 ### Adicionado

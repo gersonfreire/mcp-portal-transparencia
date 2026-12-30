@@ -23,6 +23,8 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
+from .config import URL_CADASTRO_CHAVE
+
 ENV_ATIVAR = "MCP_CHAVE_POR_USUARIO"
 ENV_URL_PUBLICA = "MCP_URL_PUBLICA"
 ENV_HORAS = "MCP_CHAVE_HORAS"
@@ -200,9 +202,9 @@ def formulario(token: str, erro: str | None = None) -> str:
         '<input id="chave" name="chave" type="password" required autofocus spellcheck="false" '
         f'maxlength="{TAMANHO_MAXIMO_CHAVE}">'
         '<button type="submit">Salvar chave</button></form>'
-        "<p>Não tem chave? Cadastre-se em "
-        '<a href="https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email" rel="noreferrer">'
-        "portaldatransparencia.gov.br</a>.</p>",
+        "<p>Não tem chave? Cadastre o seu e-mail, com conta gov.br nível prata ou ouro, em "
+        f'<a href="{URL_CADASTRO_CHAVE}" rel="noreferrer">{URL_CADASTRO_CHAVE}</a>; '
+        "a chave chega por e-mail.</p>",
     )
 
 

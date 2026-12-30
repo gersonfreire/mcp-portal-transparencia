@@ -34,7 +34,7 @@ from .cliente import (
     montar_fonte,
     trilha_da_consulta,
 )
-from .config import ENV_CHAVE, Config
+from .config import ENV_CHAVE, Config, orientacao_chave
 
 INSTRUCOES = """\
 Consulta a API de Dados do Portal da Transparência do Governo Federal (CGU): despesas, contratos,
@@ -65,6 +65,10 @@ Como usar:
   próprio conteúdo e no campo "parcial".
 - Para achar o código de um órgão pelo nome, use buscar_orgao. Para o código IBGE de um
   município pelo nome e UF, use buscar_municipio.
+- Se a pessoa perguntar como obter ou configurar a chave da API ("como obtenho a chave?",
+  "qual chave é essa?", "como configuro a chave?") ou uma consulta falhar por falta de
+  chave, use como_obter_chave e repasse o passo a passo, com o link de cadastro. Nunca
+  peça para a pessoa colar a chave na conversa.
 - Respostas com município ou CNPJ trazem "cruzamento_sugerido" com o identificador (código
   IBGE ou CNPJ) e as consultas sugeridas nos projetos irmãos (preco-na-bomba-mcp,
   escola-da-minha-cidade-mcp e siconfi-mcp). Nenhum servidor chama o outro. Para cobertura,
@@ -941,6 +945,17 @@ async def consultar_endpoint(
 
 
 @ferramenta
+async def como_obter_chave() -> dict[str, Any]:
+    """Explica, em português simples, como obter e configurar a chave gratuita da API:
+    onde cadastrar, conta gov.br prata ou ouro, uso local (variável de ambiente) e uso
+    HTTP com chave por usuário (configurar_chave/esquecer_chave), o que funciona sem
+    chave e os cuidados. Não consulta a API. Ex.: "Como obtenho a chave?" ou "Qual
+    chave é essa e como configuro?"
+    """
+    return orientacao_chave()
+
+
+@ferramenta
 async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
     """Mostra cobertura e método deste conector: consultas do catálogo por grupo, chave,
     limites, frescor, limitações e projetos irmãos, sem consultar a API nem pedir chave.
@@ -992,6 +1007,7 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
                 "As consultas de dados exigem a chave gratuita da API de "
                 "cada usuário (PORTAL_TRANSPARENCIA_API_KEY no modo local, "
                 "ou configurar_chave no modo HTTP com chave por usuário); "
+                "como_obter_chave explica como obter e configurar a chave, e "
                 "listar_endpoints, descrever_endpoint, buscar_municipio e "
                 "cobertura_e_metodologia não consultam a API e não pedem chave."
             ),

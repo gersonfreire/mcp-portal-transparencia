@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from mcp.server.mcpserver import MCPServer
 
 from . import formatos as fmt
+from .config import URL_CADASTRO_CHAVE
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 
@@ -155,6 +156,14 @@ def roteiro_emendas_parlamentares(autor: str, ano: str | None = None, destino: s
 {AVISO_FINAL}"""
 
 
+def roteiro_obter_chave_api() -> str:
+    return f"""Explique como obter e configurar a chave da API de Dados do Portal da Transparência, em português simples.
+
+1. Chame como_obter_chave e use só o passo a passo que ela devolver.
+2. Responda com: o que é a chave (gratuita, pessoal e intransferível), onde obter ({URL_CADASTRO_CHAVE}, com conta gov.br nível prata ou ouro e cadastro do e-mail; a chave chega por e-mail), como configurar no uso local (variável de ambiente PORTAL_TRANSPARENCIA_API_KEY e reiniciar o servidor) e no uso HTTP com chave por usuário (configurar_chave para informar e esquecer_chave para remover), o que funciona sem chave e o que exige chave, e os cuidados (tratar como senha, não publicar em repositórios, issues ou páginas públicas).
+3. Nunca peça para a pessoa colar a chave na conversa."""
+
+
 def registrar(mcp: MCPServer) -> None:
     mcp.prompt(
         name="investigar_fornecedor",
@@ -186,6 +195,11 @@ def registrar(mcp: MCPServer) -> None:
         title="Conferir convênio",
         description="Um convênio pelo id, número, número original ou processo: valores liberados, vigência, emendas e sanções do convenente.",
     )(roteiro_conferir_convenio)
+    mcp.prompt(
+        name="obter_chave_api",
+        title="Obter a chave da API",
+        description="Como obter a chave gratuita da API (gov.br prata ou ouro) e configurá-la no uso local ou no HTTP com chave por usuário.",
+    )(roteiro_obter_chave_api)
     mcp.prompt(
         name="comparar_periodos",
         title="Comparar períodos",
