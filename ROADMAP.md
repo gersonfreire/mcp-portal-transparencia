@@ -84,7 +84,7 @@ outras pessoas, e é esse serviço que o item pressupõe.
   anuncia o emissor nos metadados do recurso (RFC 9728). O token compartilhado continua
   valendo, nenhuma ferramenta ficou atrás de pagamento e o modo local segue gratuito e
   completo. Provedor real e cliente com login ainda não foram testados de ponta a ponta.
-  Lançado na 0.20.0 (28/12/2026); a issue #116 segue aberta para essa validação real.
+  Lançado na 0.20.0 (28/12/2026); a issue #116 foi fechada com essa limitação registrada — provedor externo real e cliente completando o login seguem sem prova.
 - Verificação do plano por usuário a cada requisição e limites por plano (consultas por
   período, ferramentas combinadas, exportação), com mensagem clara quando o limite é
   atingido.
@@ -601,7 +601,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.23.0 | Instalação em um clique por cliente: botões do VS Code e do Cursor nos READMEs com o passo da chave antes dos botões (nenhuma chave real nos links, que leem a chave do ambiente) e configuração gerada para Claude Desktop, Claude Code e Codex, com `scripts/gerar_instalacao.py` como fonte única (issue #129) |
 | 0.22.0 | Como obter e configurar a chave da API em linguagem natural (`como_obter_chave`, 40ª ferramenta, e roteiro *Obter a chave da API*, 8º roteiro; issue #126) |
 | 0.21.0 | Trilha do recurso (emenda → convênio ou contrato → empenho → liquidação → pagamento → beneficiário final, com lacunas declaradas) e dispensas repetidas (concentração por fornecedor, distribuição em relação ao limite de dispensa por valor e objetos semelhantes, em linguagem descritiva), 38ª e 39ª ferramentas (issues #121 e #122) |
-| 0.20.0 | OAuth 2.1 no modo HTTP como resource server, sem cobrança (validação de access tokens JWT de provedor externo, metadados RFC 9728, recusas RFC 6750; modo local gratuito e completo), cenário `api_real` do `dossie_convenio` com roteiro das validações reais pendentes e badges/seção "Onde o projeto aparece" nos READMEs (item 20, issues #115 e #116, que seguem abertas) |
+| 0.20.0 | OAuth 2.1 no modo HTTP como resource server, sem cobrança (validação de access tokens JWT de provedor externo, metadados RFC 9728, recusas RFC 6750; modo local gratuito e completo), cenário `api_real` do `dossie_convenio` com roteiro das validações reais pendentes e badges/seção "Onde o projeto aparece" nos READMEs (item 20, issues #115 e #116, fechadas com as limitações registradas) |
 | 0.19.0 | Dossiê do convênio: concedente, convenente, valores com percentual liberado só quando comparável, vigência, emendas relacionadas e sanções do convenente (`dossie_convenio`, 37ª ferramenta, item 27, issue #111) |
 | 0.18.0 | Simetria com os irmãos: `cobertura_e_metodologia` (36ª ferramenta), bloco `cruzamento_sugerido` por município/CNPJ e exemplo de mapa de emendas nos READMEs (item 26) |
 | 0.17.0 | Execução orçamentária: orçamento previsto × empenhado, liquidado e pago (`execucao_orcamentaria`, item 25, issue #93) |

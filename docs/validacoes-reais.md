@@ -1,15 +1,17 @@
-# Validações reais pendentes (issue #115)
+# Validações reais — estado e roteiro (issue #115, fechada)
 
 Este roteiro prepara tudo o que dá para preparar sem login e deixa o passo
 manual exato de cada conferência que depende de uma pessoa com acesso.
 Nada aqui é resultado: enquanto um item não for executado e registrado com
 data, ele continua **não provado** — e os READMEs continuam dizendo isso.
 
-Estado em 28/12/2026: os 12 cenários `api_real` existem e são coletados
-pela suíte (conferência offline em `tests/test_validacoes_pendentes.py`),
-mas a rodada com o cenário novo do `dossie_convenio` ainda não foi
-disparada; VS Code e Cursor seguem não testados; o botão Sponsor foi
-conferido pelo arquivo de financiamento, não visualmente como visitante.
+Estado em 30/12/2026: a rodada contra a API real com os 12 cenários,
+incluindo o do `dossie_convenio`, foi executada com sucesso em 28/12/2026
+(execução nº 8 da rotina `Teste contra a API real`); o botão Sponsor foi
+conferido visualmente deslogado, apontando para `patreon.com/gersonamorim`;
+e a issue #115 foi fechada com as limitações registradas. O que continua
+**não provado** é VS Code e Cursor com login real — o roteiro da seção 2
+segue valendo para quando esse teste for feito.
 
 ## 1. Rodada contra a API real (12 cenários)
 
@@ -26,9 +28,9 @@ Passo manual (quem tem acesso ao repositório, no navegador):
 3. Clicar em **Run workflow**, manter a branch `main` e confirmar.
 4. Esperar terminar e abrir o resumo da execução: ele lista quantos
    cenários rodaram, passaram, falharam e foram pulados.
-5. Registrar na issue #115: data, link da execução e os números do
-   resumo. Se algum cenário falhar, a própria rotina abre ou atualiza a
-   issue de alerta — registrar também o link dela.
+5. Registrar data, link da execução e os números do resumo (na issue de
+   alerta, se algum cenário falhar — a própria rotina abre ou atualiza
+   essa issue).
 
 Alternativa sem navegador, para quem tem a chave no próprio ambiente
 (nunca cole a chave em issue, chat ou arquivo versionado):
@@ -52,7 +54,7 @@ prova o texto, não o cliente. Para provar o cliente:
 4. Fazer uma consulta sem chave (ex.: `buscar_municipio` de Vitória/ES,
    código IBGE 3205309) e uma com chave (ex.: `listar_orgaos`), numa
    conversa de verdade com o modelo do cliente.
-5. Registrar na issue #115: cliente, versão, data, sistema operacional e
+5. Registrar cliente, versão, data, sistema operacional e
    o resultado de cada passo. Só então a tabela de compatibilidade dos
    READMEs ganha a linha do cliente — com a versão e a data registradas,
    sem estimar de memória.
@@ -63,14 +65,14 @@ O arquivo `.github/FUNDING.yml` na `main` aponta para
 `patreon: gersonamorim`. Isso prova o arquivo, não o botão: o botão
 também depende da opção Sponsorships nas configurações do repositório.
 
-Passo manual: abrir a página do repositório deslogado (janela anônima),
-confirmar que o botão **Sponsor** aparece e que o destino é
-`patreon.com/gersonamorim`, e registrar data e resultado na issue #115.
-Se o botão não aparecer, ativar em **Settings → General → Features →
+Conferido deslogado em 28/12/2026: o botão **Sponsor** aparece e o destino
+é `patreon.com/gersonamorim`. Para reconferir: abrir a página do
+repositório deslogado (janela anônima) e confirmar botão e destino. Se o
+botão não aparecer, ativar em **Settings → General → Features →
 Sponsorships** e conferir de novo deslogado antes de declarar pronto.
 
-## O que fecha a issue
+## O que continua pendente
 
-Os três registros acima, com data e resultado, na issue #115. Rodada da
-API real verde sozinha não fecha a issue enquanto VS Code/Cursor e o
-botão Sponsor não tiverem registro próprio.
+VS Code e Cursor com login real (seção 2). A issue #115 foi fechada com
+essa limitação registrada; quando o teste for feito, o registro de
+cliente, versão e data entra na tabela de compatibilidade dos READMEs.

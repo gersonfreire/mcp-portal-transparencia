@@ -434,16 +434,16 @@ links acima; os testes garantem que README e script não divergem.
 
 ### Pacote instalável `.mcpb` (Claude Desktop), com primeira pergunta guiada
 
-Para quem não quer editar JSON/TOML nem montar comando: a partir da próxima release, cada
+Para quem não quer editar JSON/TOML nem montar comando: desde a 0.24.0, cada
 release publica também o arquivo `mcp-portal-transparencia-<versão>.mcpb` (com o
 `.sha256` ao lado, para conferir a soma de verificação) como asset da release no GitHub.
-**Ainda não há esse asset na release atual (0.23.0)** — esta seção descreve o pacote já
-gerado e conferido no código, e o link de download só entra aqui depois de o arquivo
-existir na release. O pacote é gerado de forma reproduzível a partir do código da versão
+Na release atual, baixe `mcp-portal-transparencia-0.24.0.mcpb` em
+https://github.com/gersonfreire/mcp-portal-transparencia/releases/tag/v0.24.0.
+O pacote é gerado de forma reproduzível a partir do código da versão
 por `python scripts/gerar_mcpb.py` (mesma entrada, mesmo arquivo, byte a byte), sem
 nenhuma chave de API embutida.
 
-Quando o asset existir, o caminho é:
+O caminho é:
 
 1. Baixe o `.mcpb` da release e confira a soma com o arquivo `.sha256` publicado ao lado.
 2. Abra o arquivo com o Claude Desktop (duplo clique) e confirme a instalação na tela
