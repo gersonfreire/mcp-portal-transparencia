@@ -389,6 +389,48 @@ todas as consultas, defina `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` com um número 
 
 Requer Python 3.10 ou mais novo.
 
+### Instalação em um clique, por cliente
+
+Sem montar JSON/TOML à mão. Antes dos botões, o passo da chave (detalhes na
+[seção 1](#1-obter-a-chave-da-api-gratuita)):
+
+1. Obtenha a chave gratuita em
+   https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email (conta gov.br nível prata
+   ou ouro; a chave chega por e-mail). Trate-a como senha: pessoal, intransferível e fora de
+   repositórios, issues e páginas públicas.
+2. Deixe a chave na variável `PORTAL_TRANSPARENCIA_API_KEY` do seu sistema, trocando
+   `sua-chave` pela chave recebida — Windows (PowerShell):
+   `$env:PORTAL_TRANSPARENCIA_API_KEY = "sua-chave"`; Linux/macOS:
+   `export PORTAL_TRANSPARENCIA_API_KEY="sua-chave"`. Feche e reabra o cliente para ele
+   enxergar a variável. Os botões abaixo leem a chave dessa variável: nenhuma chave real vai
+   dentro do link (quem vê o link consegue decodificá-lo).
+3. Com o [uv](https://docs.astral.sh/uv/) instalado (é o `uvx` que sobe o servidor), clique
+   no botão do seu cliente e confirme a instalação na tela que ele abre:
+
+[![Instalar no VS Code](https://img.shields.io/badge/VS_Code-Instalar_servidor-0098FF?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522portal-transparencia%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522mcp-portal-transparencia%2522%255D%252C%2522env%2522%253A%257B%2522PORTAL_TRANSPARENCIA_API_KEY%2522%253A%2522%2524%257BPORTAL_TRANSPARENCIA_API_KEY%257D%2522%257D%257D)
+[![Adicionar ao Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=portal-transparencia&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtY3AtcG9ydGFsLXRyYW5zcGFyZW5jaWEiXSwiZW52Ijp7IlBPUlRBTF9UUkFOU1BBUkVOQ0lBX0FQSV9LRVkiOiIke2VudjpQT1JUQUxfVFJBTlNQQVJFTkNJQV9BUElfS0VZfSJ9fQ%3D%3D)
+
+Os links seguem o formato oficial de cada editor e são conferidos por teste automatizado, que
+decodifica os dois e compara com a configuração publicada abaixo; o clique dentro do VS Code e
+do Cursor ainda **não foram testados** neste projeto (ver
+[Compatibilidade](#compatibilidade)) — se usar, conte o resultado nas issues. Sem a chave
+definida, o servidor sobe mesmo assim e as consultas de dados respondem explicando como
+obtê-la; na conversa, perguntar "como obtenho a chave?" chama `como_obter_chave`.
+
+Para os demais clientes, a configuração já vem gerada — é só copiar (trocando `sua-chave`
+pela sua chave onde ela aparece):
+
+| Cliente | Como instalar |
+|---|---|
+| Claude Desktop | Cole o bloco JSON de [Claude Desktop (stdio)](#claude-desktop-stdio) no `claude_desktop_config.json` e reinicie o aplicativo |
+| Claude Code | Rode `claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=sua-chave -- uvx mcp-portal-transparencia` |
+| Codex | Rode `codex mcp add portal-transparencia --env PORTAL_TRANSPARENCIA_API_KEY=sua-chave -- uvx mcp-portal-transparencia` ou cole o bloco TOML de [Outros clientes](#outros-clientes-vs-code-cursor-e-codex) em `~/.codex/config.toml` |
+
+Quem preferir gerar tudo de novo no terminal (links e configurações, sem chave real — o
+script nem aceita chave como argumento): `python scripts/gerar_instalacao.py` (ou
+`--cliente vscode|cursor|claude-desktop|claude-code|codex`). É esse script que gera os
+links acima; os testes garantem que README e script não divergem.
+
 ### Pelo PyPI (mais simples)
 
 Com o [uv](https://docs.astral.sh/uv/) instalado, não é preciso clonar nada:

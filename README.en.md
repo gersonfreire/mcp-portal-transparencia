@@ -114,6 +114,32 @@ one, and asking "how do I get the key?" calls `como_obter_chave` for the full st
 
 Requires Python 3.10+. With [uv](https://docs.astral.sh/uv/) installed, no cloning needed:
 
+### One-click install, by client
+
+No hand-written JSON/TOML. First the key step (details in
+[section 1](#1-get-a-free-api-key)): get the free key at
+https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email (gov.br silver or gold
+account; the key arrives by email), set it in the `PORTAL_TRANSPARENCIA_API_KEY` environment
+variable (replace `your-key` with the key you received; treat it like a password), restart
+the client so it sees the variable, and make sure [uv](https://docs.astral.sh/uv/) is
+installed. The buttons below read the key from that variable — no real key is embedded in
+either link (anyone who sees a link can decode it):
+
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522portal-transparencia%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522mcp-portal-transparencia%2522%255D%252C%2522env%2522%253A%257B%2522PORTAL_TRANSPARENCIA_API_KEY%2522%253A%2522%2524%257BPORTAL_TRANSPARENCIA_API_KEY%257D%2522%257D%257D)
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=portal-transparencia&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtY3AtcG9ydGFsLXRyYW5zcGFyZW5jaWEiXSwiZW52Ijp7IlBPUlRBTF9UUkFOU1BBUkVOQ0lBX0FQSV9LRVkiOiIke2VudjpQT1JUQUxfVFJBTlNQQVJFTkNJQV9BUElfS0VZfSJ9fQ%3D%3D)
+
+The links follow each editor's official format and are checked by an automated test that
+decodes both and compares them with the configuration published below; clicking through
+inside VS Code and Cursor has **not been tested yet** by this project — reports are welcome
+in the issues. For the other clients, the configuration is generated for you: Claude
+Desktop takes the JSON block under [Claude Desktop](#claude-desktop-stdio-tested), Claude
+Code takes `claude mcp add portal-transparencia -e PORTAL_TRANSPARENCIA_API_KEY=your-key -- uvx mcp-portal-transparencia`,
+and Codex takes `codex mcp add portal-transparencia --env PORTAL_TRANSPARENCIA_API_KEY=your-key -- uvx mcp-portal-transparencia`
+(or the TOML block under [Codex](#codex-stdio-tested)). Running
+`python scripts/gerar_instalacao.py` regenerates every link and configuration (in
+Portuguese, with no real key — the script does not even accept a key as an argument); the
+tests keep the READMEs and the script in sync.
+
 ```bash
 uvx mcp-portal-transparencia                 # stdio
 uvx mcp-portal-transparencia --transport http
