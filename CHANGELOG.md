@@ -7,6 +7,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Instalação em um clique por cliente (issue #129): botões do VS Code e do Cursor nos
+  READMEs (formatos oficiais de cada editor, com o passo de obter a chave gratuita e
+  deixá-la na variável `PORTAL_TRANSPARENCIA_API_KEY` antes dos botões; nenhuma chave real
+  vai dentro dos links, que leem a chave do ambiente) e configuração gerada para Claude
+  Desktop, Claude Code e Codex. `scripts/gerar_instalacao.py` é a fonte única dos links e
+  das configurações (sem aceitar chave como argumento) e os testes decodificam os links
+  publicados e comparam com o script. O clique dentro do VS Code e do Cursor continua sem
+  registro de teste, como já declarado na tabela de compatibilidade.
+
 ## [0.22.0] - 2026-12-29
 
 ### Adicionado
