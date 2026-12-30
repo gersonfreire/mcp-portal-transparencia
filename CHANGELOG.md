@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.23.0] - 2026-12-29
+
 ### Adicionado
 
 - Instalação em um clique por cliente (issue #129): botões do VS Code e do Cursor nos
@@ -517,7 +519,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.22.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.19.0...v0.20.0
