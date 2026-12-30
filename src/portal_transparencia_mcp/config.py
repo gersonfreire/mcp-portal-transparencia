@@ -7,16 +7,103 @@ from dataclasses import dataclass
 
 ENV_CHAVE = "PORTAL_TRANSPARENCIA_API_KEY"
 BASE_URL_PADRAO = "https://api.portaldatransparencia.gov.br"
+URL_CADASTRO_CHAVE = "https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email"
 
 COMO_OBTER_CHAVE = (
     "A chave da API do Portal da Transparência não está configurada. "
     "Para obter uma chave gratuita: 1) entre em "
-    "https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email ; "
-    "2) faça login com sua conta gov.br (nível prata ou ouro, ou CPF e senha com "
-    "verificação em duas etapas ligada); 3) a chave chega no e-mail da sua conta gov.br. "
-    f"Depois defina a variável de ambiente {ENV_CHAVE} com essa chave no ambiente "
-    "onde o servidor roda e reinicie o servidor. Não cole a chave na conversa."
+    f"{URL_CADASTRO_CHAVE} ; "
+    "2) faça login com sua conta gov.br nível prata ou ouro e cadastre o seu e-mail; "
+    "3) a chave chega por e-mail. "
+    f"No uso local (stdio), defina a variável de ambiente {ENV_CHAVE} com essa chave "
+    "no ambiente onde o servidor roda e reinicie o servidor. No uso HTTP com chave "
+    "por usuário, use a ferramenta configurar_chave (e esquecer_chave para remover). "
+    "Para o passo a passo completo, chame a ferramenta como_obter_chave. "
+    "Não cole a chave na conversa."
 )
+
+
+def orientacao_chave() -> dict:
+    """Passo a passo para obter e configurar a chave, em português simples.
+
+    Não consulta a API nem pede chave; é o conteúdo da ferramenta
+    ``como_obter_chave`` e não traz nenhuma chave real de exemplo.
+    """
+    return {
+        "resumo": (
+            "A chave da API de Dados do Portal da Transparência é gratuita, "
+            "pessoal e intransferível. Sem ela, as consultas de dados não "
+            "trazem números; com ela configurada, todas as ferramentas de "
+            "consulta funcionam."
+        ),
+        "o_que_e": (
+            "É a chave gratuita da API de Dados do Portal da Transparência "
+            "(CGU). Ela identifica quem consulta, vale só para a pessoa que "
+            "a pediu e deve ser tratada como uma senha."
+        ),
+        "onde_obter": {
+            "link": URL_CADASTRO_CHAVE,
+            "requisito": "Conta gov.br nível prata ou ouro.",
+            "passo_a_passo": [
+                f"Acesse {URL_CADASTRO_CHAVE}.",
+                "Entre com a sua conta gov.br nível prata ou ouro.",
+                "Cadastre o seu e-mail nesse endereço.",
+                "A chave chega por e-mail; guarde-a como segredo.",
+            ],
+        },
+        "como_configurar": {
+            "uso_local_stdio": {
+                "variavel_de_ambiente": ENV_CHAVE,
+                "passo_a_passo": [
+                    f"Defina a variável de ambiente {ENV_CHAVE} com a chave "
+                    "recebida por e-mail, na configuração do cliente MCP ou "
+                    "no ambiente onde o servidor roda.",
+                    "Reinicie o servidor (ou o cliente MCP) para ele ler a "
+                    "variável.",
+                    "Faça uma consulta simples para conferir; se a API "
+                    "recusar a chave, confira se ela foi copiada sem espaços.",
+                ],
+            },
+            "uso_http_chave_por_usuario": {
+                "ferramentas": ["configurar_chave", "esquecer_chave"],
+                "passo_a_passo": [
+                    "Na conversa, peça para configurar a chave: a ferramenta "
+                    "configurar_chave devolve um link de uso único.",
+                    "Abra o link no navegador e cole a chave na página do "
+                    "servidor, fora da conversa.",
+                    "Para remover a chave guardada na sessão, use a "
+                    "ferramenta esquecer_chave.",
+                    "Essas duas ferramentas só aparecem no modo HTTP com a "
+                    "chave por usuário ligada (MCP_CHAVE_POR_USUARIO=1); sem "
+                    "elas, quem opera o servidor define a chave na variável "
+                    f"{ENV_CHAVE} do próprio servidor.",
+                ],
+            },
+        },
+        "sem_chave": {
+            "funciona": [
+                "como_obter_chave (este passo a passo)",
+                "listar_endpoints e descrever_endpoint (o catálogo de consultas)",
+                "buscar_municipio (código IBGE pelo nome e UF)",
+                "cobertura_e_metodologia (cobertura, método e limitações)",
+            ],
+            "exige_chave": (
+                "Todas as consultas de dados do Portal (despesas, contratos, "
+                "licitações, convênios, sanções, emendas, benefícios, "
+                "servidores, viagens, cartões e as demais ferramentas de "
+                "consulta, incluindo consultar_endpoint e resumir_consulta)."
+            ),
+        },
+        "cuidados": [
+            "Trate a chave como senha: ela é pessoal e intransferível.",
+            "Não publique a chave em repositórios, issues ou páginas públicas.",
+            "Não cole a chave na conversa; no uso local ela vai na variável "
+            f"{ENV_CHAVE} e no uso HTTP com chave por usuário ela vai na "
+            "página aberta pelo link de configurar_chave.",
+            "Se a chave vazar, peça uma nova pelo mesmo cadastro e troque a "
+            "configurada.",
+        ],
+    }
 
 
 def _float(nome: str, padrao: float) -> float:

@@ -19,9 +19,11 @@ própria.
   limite por padrão e tenta de novo em HTTP 429.
 - Para grandes volumes, a própria CGU recomenda as planilhas de dados abertos em vez de
   consultas pontuais em massa pela API.
-- A chave é pessoal e gratuita, obtida com conta gov.br em
-  https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email — guarde-a como segredo e
-  nunca a cole numa conversa.
+- A chave é pessoal, intransferível e gratuita, obtida com conta gov.br nível prata ou ouro
+  e cadastro do e-mail em
+  https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email (a chave chega por e-mail;
+  a ferramenta `como_obter_chave` traz o passo a passo) — guarde-a como segredo, não a
+  publique em repositórios, issues ou páginas públicas e nunca a cole numa conversa.
 
 ## Quem responde pelo quê
 

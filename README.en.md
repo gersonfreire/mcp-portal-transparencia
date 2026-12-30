@@ -17,10 +17,10 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 39 read-only query tools (36 dedicated, 3 generic) covering all **133 GET queries** in the API
-  catalog, plus 7 ready-made prompts: investigate a supplier, agency spending, federal money
-  in a municipality, parliamentary amendments, investigate a bid, check an agreement, and
-  period comparison.
+- 40 read-only tools (37 dedicated, 3 generic) covering all **133 GET queries** in the API
+  catalog, plus 8 ready-made prompts: investigate a supplier, agency spending, federal money
+  in a municipality, parliamentary amendments, investigate a bid, check an agreement, get the
+  API key, and period comparison.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
 - Bid dossier: bid details, items, participants, related contracts, and commitments for one
   purchase by id or process number, with totals, descriptive alerts, and partial failure by
@@ -101,9 +101,14 @@ validation report and no independent security audit yet. See the
 ## 1. Get a free API key
 
 Register at https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email (requires a gov.br
-account; the key arrives by email). Keep it secret: it goes in the
-`PORTAL_TRANSPARENCIA_API_KEY` environment variable. Without a key the server still starts, but
-every query replies explaining how to get one.
+account at the silver (*prata*) or gold (*ouro*) level; register your email there and the key
+arrives by email). Keep it secret, like a password: in local use it goes in the
+`PORTAL_TRANSPARENCIA_API_KEY` environment variable; in HTTP mode with per-user keys it is
+entered through `configurar_chave` (and removed with `esquecer_chave`), outside the
+conversation. Without a key the server still starts: data queries reply explaining how to get
+one, and asking "how do I get the key?" calls `como_obter_chave` for the full step-by-step
+(in Portuguese), while `listar_endpoints`, `descrever_endpoint`, `buscar_municipio` and
+`cobertura_e_metodologia` work without a key.
 
 ## 2. Install and run
 
