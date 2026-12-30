@@ -7,9 +7,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.24.0] - 2026-12-30
+
 ### Adicionado
 
-- Pacote instalável `.mcpb` com primeira pergunta guiada (issue #132), ainda sem release:
+- Pacote instalável `.mcpb` com primeira pergunta guiada (issue #132):
   `scripts/gerar_mcpb.py` gera de forma reproduzível (mesma entrada, mesmo arquivo, com
   soma `.sha256` ao lado) o pacote para o Claude Desktop a partir do código da versão —
   manifest `0.4` do tipo `uv` (o cliente prepara Python e dependências, sem Python
@@ -540,7 +542,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.23.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.20.0...v0.21.0
