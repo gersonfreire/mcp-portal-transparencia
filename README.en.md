@@ -18,9 +18,9 @@ agreements, public servants, sanctions, parliamentary amendments, travel, paymen
 benefits, agencies, and records of individuals and companies.
 
 - 40 read-only tools (37 dedicated, 3 generic) covering all **133 GET queries** in the API
-  catalog, plus 8 ready-made prompts: investigate a supplier, agency spending, federal money
-  in a municipality, parliamentary amendments, investigate a bid, check an agreement, get the
-  API key, and period comparison.
+  catalog, plus 9 ready-made prompts: first guided question, investigate a supplier, agency
+  spending, federal money in a municipality, parliamentary amendments, investigate a bid, check
+  an agreement, get the API key, and period comparison.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
 - Bid dossier: bid details, items, participants, related contracts, and commitments for one
   purchase by id or process number, with totals, descriptive alerts, and partial failure by
@@ -139,6 +139,39 @@ and Codex takes `codex mcp add portal-transparencia --env PORTAL_TRANSPARENCIA_A
 `python scripts/gerar_instalacao.py` regenerates every link and configuration (in
 Portuguese, with no real key — the script does not even accept a key as an argument); the
 tests keep the READMEs and the script in sync.
+
+### Installable `.mcpb` package (Claude Desktop), with a first guided question
+
+For anyone who would rather not edit JSON/TOML or assemble a command: starting with the
+next release, each release also publishes `mcp-portal-transparencia-<version>.mcpb` (with
+its `.sha256` checksum beside it) as a GitHub release asset. **That asset does not exist
+in the current release (0.23.0) yet** — this section describes the package already built
+and checked in code, and a download link only lands here once the file exists on a
+release. The package is built reproducibly from the version's source by
+`python scripts/gerar_mcpb.py` (same input, same file, byte for byte), with no API key
+embedded.
+
+Once the asset exists: download the `.mcpb`, check it against the `.sha256`, open it with
+Claude Desktop and confirm the install — no configured Python needed, since the package
+declares the `uv` server type and the client prepares Python and dependencies. Enter
+**your own** free key in the protected configuration field (get it at
+https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email with a gov.br silver or
+gold account; it arrives by email), treat it like a password, and never paste it into the
+conversation. The field may be left empty for now: without a key the server still starts,
+`buscar_municipio`, `listar_endpoints`, `descrever_endpoint` and
+`cobertura_e_metodologia` work, and data queries reply explaining how to get a key. Then
+ask the first question through the **first guided question** prompt (`primeira_pergunta`,
+available in any MCP client): give your municipality (name with state, such as
+"Vitória, ES", or the IBGE code) and optionally a month; the answer declares source,
+reference month and limits before the numbers. To update, install the new version's
+`.mcpb` over it; to remove, uninstall the extension in the client's settings. The `uvx`,
+Docker and manual-configuration paths stay equivalent — the package is not a requirement
+and no tool is limited in it.
+
+Compatibility honesty: the package was built and checked locally (structure, validated
+manifest, and the unpacked server listing its tools and prompts), but a real install in
+Claude Desktop has **not been tested yet** by this project — reports, including where it
+gets stuck, are welcome in the issues. No other client is promised for this format.
 
 ```bash
 uvx mcp-portal-transparencia                 # stdio

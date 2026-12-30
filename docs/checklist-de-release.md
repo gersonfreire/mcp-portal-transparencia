@@ -27,5 +27,8 @@ contarem a mesma versão e as mesmas funcionalidades.
 - [ ] Registro oficial de servidores MCP publicado com a nova versão como `latest`
       (passo a passo em [publicar-no-registro-mcp.md](publicar-no-registro-mcp.md); pede
       autorização no navegador, código válido por cerca de 15 minutos).
+- [ ] Assets `.mcpb` e `.mcpb.sha256` anexados à release pela rotina de publicação e
+      conferidos na lista de assets (nome com a versão da release); só então README e
+      vitrine apontam para o download do pacote.
 - [ ] Nenhuma página pública (GitHub, PyPI, registro) anunciando versão ou
       funcionalidade diferente das demais.

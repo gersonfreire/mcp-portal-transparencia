@@ -27,9 +27,9 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0).
   No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas
   de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 42 ferramentas expostas.
-- 8 roteiros prontos (prompts MCP) no menu do cliente: investigar fornecedor, gastos de um órgão,
-  dinheiro federal no município, emendas parlamentares, investigar licitação, conferir convênio,
-  obter a chave da API e comparar períodos.
+- 9 roteiros prontos (prompts MCP) no menu do cliente: primeira pergunta guiada, investigar
+  fornecedor, gastos de um órgão, dinheiro federal no município, emendas parlamentares, investigar
+  licitação, conferir convênio, obter a chave da API e comparar períodos.
 - Dossiê de fornecedor: cadastro, sanções, contratos e recursos recebidos de um CNPJ numa só resposta.
 - Dossiê da licitação: dados, itens, participantes, contratos relacionados e empenhos de uma
   compra pelo id ou processo, com totais, alertas descritivos e falha parcial por seção.
@@ -206,6 +206,7 @@ as ferramentas certas.
 
 | Roteiro | Pede | O que faz |
 |---|---|---|
+| Primeira pergunta guiada | Município (nome com UF ou código IBGE) e, se quiser, o mês | Comece por aqui: dinheiro federal no município escolhido, com fonte, mês de referência e limites declarados; sem chave, explica como obtê-la |
 | Investigar fornecedor | CNPJ e, se quiser, o ano | Dossiê da empresa, detalhe das sanções e órgãos com que mais contrata |
 | Gastos de um órgão | Nome ou código do órgão e, se quiser, o ano | Despesa empenhada, liquidada e paga, maiores fornecedores e cartão de pagamento |
 | Dinheiro federal no município | Código IBGE (7 dígitos) e mês | Transferências da União, totais de benefícios sociais e maiores favorecidos |
@@ -430,6 +431,47 @@ Quem preferir gerar tudo de novo no terminal (links e configurações, sem chave
 script nem aceita chave como argumento): `python scripts/gerar_instalacao.py` (ou
 `--cliente vscode|cursor|claude-desktop|claude-code|codex`). É esse script que gera os
 links acima; os testes garantem que README e script não divergem.
+
+### Pacote instalável `.mcpb` (Claude Desktop), com primeira pergunta guiada
+
+Para quem não quer editar JSON/TOML nem montar comando: a partir da próxima release, cada
+release publica também o arquivo `mcp-portal-transparencia-<versão>.mcpb` (com o
+`.sha256` ao lado, para conferir a soma de verificação) como asset da release no GitHub.
+**Ainda não há esse asset na release atual (0.23.0)** — esta seção descreve o pacote já
+gerado e conferido no código, e o link de download só entra aqui depois de o arquivo
+existir na release. O pacote é gerado de forma reproduzível a partir do código da versão
+por `python scripts/gerar_mcpb.py` (mesma entrada, mesmo arquivo, byte a byte), sem
+nenhuma chave de API embutida.
+
+Quando o asset existir, o caminho é:
+
+1. Baixe o `.mcpb` da release e confira a soma com o arquivo `.sha256` publicado ao lado.
+2. Abra o arquivo com o Claude Desktop (duplo clique) e confirme a instalação na tela
+   que ele abre. Não é preciso Python configurado: o pacote declara o tipo `uv` e o
+   cliente prepara Python e dependências.
+3. Na tela de configuração, informe a **sua** chave gratuita no campo protegido (obtenha
+   em https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email, com conta gov.br
+   nível prata ou ouro; a chave chega por e-mail). Trate-a como senha e nunca a cole na
+   conversa. Pode deixar o campo vazio por enquanto: sem chave o servidor sobe,
+   `buscar_municipio`, `listar_endpoints`, `descrever_endpoint` e
+   `cobertura_e_metodologia` funcionam, e as consultas de dados respondem explicando como
+   obter a chave (perguntar "como obtenho a chave?" chama `como_obter_chave`).
+4. Faça a primeira pergunta pelo roteiro **Primeira pergunta guiada** no menu de comandos
+   do cliente: informe o seu município (nome com UF, como "Vitória, ES", ou o código
+   IBGE) e, se quiser, o mês. A resposta declara fonte, mês de referência e limites antes
+   dos números. Em qualquer cliente MCP, o mesmo roteiro está disponível como
+   `primeira_pergunta`.
+
+Para atualizar, instale o `.mcpb` da versão nova por cima; para remover, desinstale a
+extensão nas configurações do cliente (a chave guardada no campo protegido sai junto).
+Os caminhos por `uvx`, Docker e configuração manual continuam equivalentes: o pacote não
+é requisito e nenhuma ferramenta fica limitada nele.
+
+Honestidade de compatibilidade: o pacote foi gerado e conferido localmente (estrutura,
+manifest validado e servidor descompactado listando as ferramentas e os roteiros), mas a
+instalação de verdade no Claude Desktop ainda **não foi testada** neste projeto — se
+instalar, conte o resultado nas issues, inclusive se travar: é assim que o cliente entra
+na tabela de compatibilidade. Outros clientes não são prometidos para este formato.
 
 ### Pelo PyPI (mais simples)
 
