@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.26.0] - 2026-12-31
+
 ### Adicionado
 
 - Vigia local de novidades da minha cidade (issue #139): ferramentas
@@ -32,8 +34,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   sociedade civil organizada; defasagem mensal da fonte declarada em toda resposta;
   exportação Markdown/CSV da conferência com fonte e parcialidade dentro do conteúdo.
   Transferências e benefícios nunca são somados entre si, e variação mensal não prova
-  irregularidade, causa nem tendência. Na `main` o servidor passa a 45 ferramentas; a
-  versão publicada segue sendo a 0.25.0, com 41.
+  irregularidade, causa nem tendência. O servidor passa a 45 ferramentas.
 
 ## [0.25.0] - 2026-12-30
 
@@ -589,7 +590,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.25.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.22.0...v0.23.0
