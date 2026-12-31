@@ -113,6 +113,37 @@ antes conferir fonte, termos de uso e o que já existe de parecido.
 
 Itens desta lista já entregues, fora da ordem de prioridade.
 
+### 28. O que mudou na minha cidade: resumo mensal de mudanças com cartão compartilhável (issue #136)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 4/5 · **Tipo:** recurso
+
+Transformar o panorama mensal em resumo de mudanças que a pessoa reconhece como notícia
+da própria cidade, com fonte, período, limites e faltante declarado em cada item — motivo
+pessoal, recorrente e compartilhável para voltar todo mês, em vez de mais endpoints.
+
+- Ferramenta `o_que_mudou_na_cidade`: município e mês de referência comparados ao mês
+  anterior e ao mesmo mês do ano anterior, com transferências da União por grupo e
+  benefícios sociais por programa (beneficiários somados dentro do programa, com o aviso
+  de sobreposição entre programas), maiores mudanças, o que não mudou de forma relevante
+  e critério de relevância declarado.
+- Transferências e benefícios nunca somados entre si; seção vazia ou indisponível
+  declarada, nunca como zero nem como estabilidade; percentual omitido com base zero,
+  negativa ou parcial, com períodos e denominadores explícitos.
+- `cartao_compartilhavel` de até 700 caracteres para WhatsApp/redes, com cidade, meses
+  comparados, três maiores mudanças, fonte e link da vitrine, sem linguagem acusatória
+  nem recomendação; roteiro de acompanhamento para cidadão, auditor independente e
+  sociedade civil organizada.
+- Exportação Markdown/CSV com fonte e parcialidade dentro do conteúdo; testes offline de
+  mudança relevante, estabilidade, base zero, seção indisponível, cartão e exportação.
+- Limite honesto: variação mensal descreve os registros lidos e não prova irregularidade,
+  causa nem tendência; alertas automáticos, contas e envio de mensagens ficam fora.
+- Pronto quando: a ferramenta devolve as duas comparações ou declara, por seção, por que
+  ela veio vazia ou falhou, e o cartão cabe no limite testado.
+
+*(Implementado na ferramenta `o_que_mudou_na_cidade`, 41ª ferramenta, aguardando release;
+a medição de atração — visitas únicas, estrelas e relatos de uso do cartão — só existe
+depois de publicado.)*
+
 ### 27. Dossiê do convênio: concedente, convenente, valores liberados, vigência e emendas relacionadas (issue #111)
 
 **Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
@@ -597,6 +628,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| Não lançado | O que mudou na minha cidade (`o_que_mudou_na_cidade`, 41ª ferramenta): resumo mensal de mudanças com comparação mensal e interanual, o que não mudou, cartão compartilhável e roteiro de acompanhamento (issue #136) |
 | 0.24.0 | Pacote instalável `.mcpb` com primeira pergunta guiada: geração reproduzível com soma de verificação, campo protegido para a chave do próprio usuário e asset na release a partir desta versão; instalação real no Claude Desktop ainda sem registro de teste (issue #132) |
 | 0.23.0 | Instalação em um clique por cliente: botões do VS Code e do Cursor nos READMEs com o passo da chave antes dos botões (nenhuma chave real nos links, que leem a chave do ambiente) e configuração gerada para Claude Desktop, Claude Code e Codex, com `scripts/gerar_instalacao.py` como fonte única (issue #129) |
 | 0.22.0 | Como obter e configurar a chave da API em linguagem natural (`como_obter_chave`, 40ª ferramenta, e roteiro *Obter a chave da API*, 8º roteiro; issue #126) |
