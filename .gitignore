@@ -4,6 +4,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 dist/
+# Arquivo local das vigias da cidade (padrão dados/vigias-cidade.json)
+dados/
 build/
 *.egg-info/
 

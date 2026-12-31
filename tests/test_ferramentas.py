@@ -12,17 +12,22 @@ def test_lista_ferramentas_somente_leitura():
     tools = rodar(server.mcp.list_tools())
     nomes = {t.name for t in tools}
     assert {"consultar_endpoint", "verificar_sancoes", "listar_contratos", "beneficios_por_municipio"} <= nomes
-    assert all(t.annotations and t.annotations.read_only_hint for t in tools)
+    # Consulta é somente leitura; só o vigia local grava, e só o arquivo local dele.
+    escrita = {t.name for t in tools if not (t.annotations and t.annotations.read_only_hint)}
+    assert escrita == {"criar_vigia_cidade", "conferir_vigias_cidade", "remover_vigia_cidade"}
+    remover = next(t for t in tools if t.name == "remover_vigia_cidade")
+    assert remover.annotations.destructive_hint
 
 
 def test_descricoes_das_ferramentas_enxutas_e_com_exemplo():
     tools = rodar(server.mcp.list_tools())
     descricoes = {t.name: " ".join((t.description or "").split()) for t in tools}
-    assert len(descricoes) == 41
+    # 45 na main (41 publicadas na 0.25.0 + 4 do vigia local, aguardando release)
+    assert len(descricoes) == 45
     assert all("Ex.:" in d for d in descricoes.values())
     assert all(len(d) <= 400 for d in descricoes.values())
-    # teto subiu de 11_500 para 11_800 com o_que_mudou_na_cidade
-    assert sum(len(d) for d in descricoes.values()) <= 11_800
+    # teto subiu de 11_800 para 12_600 com as 4 ferramentas do vigia local
+    assert sum(len(d) for d in descricoes.values()) <= 12_600
 
 
 def test_listar_contratos_converte_datas(cliente, gravador):

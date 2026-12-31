@@ -113,6 +113,45 @@ antes conferir fonte, termos de uso e o que já existe de parecido.
 
 Itens desta lista já entregues, fora da ordem de prioridade.
 
+### 29. Vigia local de novidades da minha cidade (issue #139)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+Acompanhamento contínuo da cidade sem conta: a pessoa cadastra o que quer acompanhar,
+confere quando quiser e recebe só o que mudou desde a última conferência — o motivo de
+retorno mensal que a foto pontual de `o_que_mudou_na_cidade` não dá sozinha.
+
+- Ferramentas `criar_vigia_cidade`, `listar_vigias_cidade`, `conferir_vigias_cidade` e
+  `remover_vigia_cidade`: vigia por município (código IBGE) e recorte opcional —
+  transferências por grupo, benefícios por programa (Novo Bolsa Família, BPC,
+  Pé-de-Meia, Gás do Povo) e limiar de variação em % ou em R$ — num arquivo JSON local
+  configurável, sem nenhum dado saindo da máquina além das consultas à API oficial e
+  sem a chave da API no arquivo.
+- Conferência explícita contra a última leitura guardada (mês, valores, data), com
+  estado declarado: linha de base na primeira conferência, novidade, sem novidade
+  relevante ou indisponível/parcial; seção vazia ou com falha nunca vira zero nem
+  estabilidade, percentual omitido com base zero, negativa ou parcial, e a base de uma
+  seção que falhou é preservada para a conferência seguinte.
+- Cartão compartilhável de até 700 caracteres só quando houver novidade, com cidade,
+  meses comparados, fonte e link da vitrine, sem linguagem acusatória nem
+  recomendação; roteiro de acompanhamento mensal para cidadão, auditor independente e
+  sociedade civil organizada, com a defasagem mensal da fonte declarada em toda
+  resposta e o documento a pedir quando algo chamar atenção.
+- Transferências e benefícios nunca somados entre si; beneficiários somados dentro de
+  cada programa, com o aviso de sobreposição; exportação Markdown/CSV da conferência
+  com fonte e parcialidade dentro do conteúdo; vigia guardada corrompida vira bloco
+  indisponível com motivo, sem derrubar a conferência das demais.
+- Fora de escopo: alerta automático, notificação, e-mail, conta, sincronização e
+  tempo real; variação mensal não conclui irregularidade, causa nem tendência.
+- Pronto quando: criar, listar, conferir e remover funcionam offline nos testes de
+  transição de estado, linha de base, limiar, parcialidade e arquivo corrompido, e os
+  READMEs distinguem a contagem publicada (41 ferramentas na 0.25.0) da `main` (45).
+
+*(Implementado nas quatro ferramentas do vigia local, na `main` aguardando release:
+45 ferramentas na `main`, 41 na 0.25.0 publicada; a medição de atração — visitas
+únicas e estrelas comparadas à leitura de 30/12/2026 — só existe depois de publicado,
+sem atribuir causalidade a um único recurso.)*
+
 ### 28. O que mudou na minha cidade: resumo mensal de mudanças com cartão compartilhável (issue #136)
 
 **Valor para o usuário:** 5/5 · **Complexidade:** 4/5 · **Tipo:** recurso
@@ -140,9 +179,9 @@ pessoal, recorrente e compartilhável para voltar todo mês, em vez de mais endp
 - Pronto quando: a ferramenta devolve as duas comparações ou declara, por seção, por que
   ela veio vazia ou falhou, e o cartão cabe no limite testado.
 
-*(Implementado na ferramenta `o_que_mudou_na_cidade`, 41ª ferramenta, aguardando release;
-a medição de atração — visitas únicas, estrelas e relatos de uso do cartão — só existe
-depois de publicado.)*
+*(Implementado na ferramenta `o_que_mudou_na_cidade`, 41ª ferramenta, lançado na
+0.25.0; a medição de atração — visitas únicas, estrelas e relatos de uso do cartão —
+segue nas semanas seguintes à release.)*
 
 ### 27. Dossiê do convênio: concedente, convenente, valores liberados, vigência e emendas relacionadas (issue #111)
 

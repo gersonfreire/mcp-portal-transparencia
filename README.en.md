@@ -17,10 +17,13 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 41 read-only tools (38 dedicated, 3 generic) covering all **133 GET queries** in the API
-  catalog, plus 9 ready-made prompts: first guided question, investigate a supplier, agency
-  spending, federal money in a municipality, parliamentary amendments, investigate a bid, check
-  an agreement, get the API key, and period comparison.
+- 41 tools in the published 0.25.0 release (38 dedicated, 3 generic) covering all **133 GET
+  queries** in the API catalog, plus 9 ready-made prompts: first guided question, investigate a
+  supplier, agency spending, federal money in a municipality, parliamentary amendments,
+  investigate a bid, check an agreement, get the API key, and period comparison. On `main`,
+  awaiting release, 4 local city-watch tools bring the total to 45 in this installation:
+  query tools stay read-only, and creating/checking/removing a watch writes only the local
+  watch file.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
 - Bid dossier: bid details, items, participants, related contracts, and commitments for one
   purchase by id or process number, with totals, descriptive alerts, and partial failure by
@@ -67,6 +70,18 @@ benefits, agencies, and records of individuals and companies.
   within each program (one person may be in more than one), and an empty or unavailable
   section is declared as such, never as zero or stability. A monthly change does not prove
   wrongdoing, cause, or trend. Example: "What changed in Vitória-ES in October 2026?"
+- Local city watch (on `main`, awaiting release; `criar_vigia_cidade`,
+  `listar_vigias_cidade`, `conferir_vigias_cidade`, `remover_vigia_cidade`): follow a
+  municipality with no account, no sign-up, and no automatic alert. The scope (federal
+  transfers by group, benefits by program — Novo Bolsa Família, BPC, Pé-de-Meia, Gás do
+  Povo — and an optional change threshold in % or BRL) lives in a configurable local JSON
+  file (`PORTAL_TRANSPARENCIA_VIGIAS_CIDADE`, default `dados/vigias-cidade.json`); checking
+  is explicit and reports only what changed since the last stored reading, in a declared
+  state: baseline (first check), news, no relevant news, or unavailable/partial. A shareable
+  card of up to 700 characters comes only with news, with source, months, and showcase link.
+  Nothing leaves the machine beyond queries to the official API, the API key is never written
+  to the watch file, and the monthly lag of the source is declared in every answer.
+  Example: "Follow Vitória-ES and tell me, when I check, if anything changed."
 - Budget execution: an agency's budget (initial LOA and updated) against committed, accrued,
   and paid amounts, with a percentage per stage and a balance only when year and scope match.
   Example: "How much of its updated 2025 budget did the Ministry of Education execute?"
@@ -77,7 +92,9 @@ benefits, agencies, and records of individuals and companies.
 - Money values arrive as numbers (`1234.56`, not `"1.234,56"`), with totals on every list.
 - `stdio` transport for local clients and `streamable-http` for remote connectors.
 - Respects the portal's rate limits, joins pages, and returns clear error messages (in Portuguese).
-- The API key comes from an environment variable; nothing is written to disk by default. In HTTP
+- The API key comes from an environment variable; nothing is written to disk by default,
+  except the local city-watch file, created only when a watch is requested (deleting the
+  file deletes every watch). In HTTP
   mode, each user can optionally enter their own key on a server page, outside the conversation,
   kept only in memory for the session.
 
