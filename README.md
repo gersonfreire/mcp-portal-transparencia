@@ -11,7 +11,7 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão 0.24.0 (30/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> **Versão 0.25.0 (30/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
 > roteiros prontos e uma rodada de validação contra a API real publicada, mas ainda não há
 > validação em uso contínuo nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
@@ -25,7 +25,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 - 41 ferramentas somente leitura, sendo 38 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
   `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0;
-  `o_que_mudou_na_cidade`, a 41ª, está na seção não lançada do CHANGELOG).
+  `o_que_mudou_na_cidade`, a 41ª, saiu na 0.25.0).
   No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas
   de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 43 ferramentas expostas.
 - 9 roteiros prontos (prompts MCP) no menu do cliente: primeira pergunta guiada, investigar
@@ -123,7 +123,7 @@ sendo a forma imediata de ajudar.
 
 ## Estado do projeto e validação
 
-A versão atual é a **0.24.0**, de 30/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+A versão atual é a **0.25.0**, de 30/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
 Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
 fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
 

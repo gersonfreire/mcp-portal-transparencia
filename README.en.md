@@ -58,7 +58,7 @@ benefits, agencies, and records of individuals and companies.
 - Period comparison: agency spending between two years and municipality transfers/benefits
   between two months, with absolute and percentage change and explicit limits (an open period,
   a failed query, or missing pages omit the percentage).
-- What changed in my city (`o_que_mudou_na_cidade`, 41st tool, unreleased): a monthly summary
+- What changed in my city (`o_que_mudou_na_cidade`, 41st tool, in 0.25.0): a monthly summary
   of changes in federal transfers by group and social benefits by program, against the
   previous month and the same month a year earlier, with the largest changes, what did not
   change materially, a short shareable card (up to 700 characters, with source and project
@@ -103,7 +103,7 @@ Anyone who wants to support the maintenance with a monthly amount can do so on P
 the server stays free and complete for everyone, and the star above remains the immediate way
 to help.
 
-Version 0.24.0 (2026-12-30). Young, fast-moving project: there is no published continuous-use
+Version 0.25.0 (2026-12-30). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 
