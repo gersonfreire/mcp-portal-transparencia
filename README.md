@@ -62,6 +62,18 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   beneficiários são somados dentro de cada programa (uma pessoa pode estar em mais de um)
   e seção vazia ou indisponível vem declarada, nunca como zero nem como estabilidade.
   Variação mensal não prova irregularidade, causa nem tendência.
+- Painel visual da cidade (MCP App; issue #145, ainda não lançado): em clientes com
+  suporte à extensão MCP Apps, `panorama_municipio` e `o_que_mudou_na_cidade` mostram
+  um painel interativo na conversa — seletores de município, UF e mês, transferências
+  da União por grupo e benefícios sociais por programa em seções separadas (nunca
+  somados), meses comparados com denominador, maiores mudanças, o que não mudou,
+  seções indisponíveis declaradas, fonte, período e parcialidade visíveis e botão de
+  copiar o cartão textual exatamente como veio. O painel lê os mesmos campos da
+  resposta textual, sem cálculo novo, sem recurso externo nem rastreamento, e a chave
+  da API nunca é exibida nem pedida nele. Sem suporte ao painel, nada muda: a resposta
+  textual continua completa. Limite honesto: testado sem internet (registro do recurso
+  e das ferramentas, documento e renderização sobre respostas sintéticas), ainda não
+  num cliente MCP Apps real; nenhum cliente é declarado como testado para o painel.
 - Vigia local de novidades da minha cidade (lançado na 0.26.0;
   `criar_vigia_cidade`, `listar_vigias_cidade`, `conferir_vigias_cidade` e
   `remover_vigia_cidade`): acompanhar um município sem conta, sem cadastro e sem alerta
@@ -191,10 +203,10 @@ parâmetros (sem a chave) e o erro recebido.
 | `consultar_pessoa_juridica` | Registro de um CNPJ |
 | `consultar_pessoa_fisica` | Registro de um CPF ou NIS |
 | `dossie_fornecedor` | Junta numa resposta o cadastro, as sanções, os contratos (vigentes, por órgão, mais recentes) e os recursos recebidos no ano de um CNPJ, com alertas |
-| `panorama_municipio` | Junta numa resposta as transferências da União, os totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e os maiores favorecidos de um município num mês (código IBGE ou nome com UF), com alertas |
+| `panorama_municipio` | Junta numa resposta as transferências da União, os totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e os maiores favorecidos de um município num mês (código IBGE ou nome com UF), com alertas; painel visual da cidade em clientes MCP Apps |
 | `comparar_gastos_orgao` | Compara empenhado, liquidado e pago de um órgão entre dois anos, com variação absoluta e percentual |
 | `comparar_periodos_municipio` | Compara transferências e totais de benefícios de um município entre dois meses, com variação absoluta e percentual |
-| `o_que_mudou_na_cidade` | Resumo mensal de mudanças do município (mês anterior e mesmo mês do ano anterior): maiores mudanças, o que não mudou, cartão compartilhável e roteiro de acompanhamento |
+| `o_que_mudou_na_cidade` | Resumo mensal de mudanças do município (mês anterior e mesmo mês do ano anterior): maiores mudanças, o que não mudou, cartão compartilhável e roteiro de acompanhamento; painel visual da cidade em clientes MCP Apps |
 | `criar_vigia_cidade` / `listar_vigias_cidade` / `conferir_vigias_cidade` / `remover_vigia_cidade` | Vigia local de novidades da cidade (lançado na 0.26.0): criar, listar, conferir e remover vigias por município e recorte num arquivo JSON local, sem conta nem alerta automático; a conferência diz só o que mudou desde a última leitura |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
@@ -356,6 +368,31 @@ caracteres, traz cidade, meses comparados, as três maiores mudanças, fonte e l
 sem linguagem acusatória e sem recomendação. Limite honesto: a comparação mensal descreve os
 registros lidos e não prova irregularidade, causa nem tendência — pode refletir calendário de
 pagamento, revisão de valores ou mudança de metodologia que a API não sinaliza.
+Painel visual da cidade (MCP App, issue #145, ainda não lançado): em clientes com
+suporte à extensão MCP Apps (`io.modelcontextprotocol/ui`), `panorama_municipio` e
+`o_que_mudou_na_cidade` declaram `_meta.ui.resourceUri` para o recurso
+`ui://portal-transparencia/painel-cidade.html` (`text/html;profile=mcp-app`, documento
+único e autossuficiente, sem recurso externo nem rastreamento). O painel mostra, dentro
+da conversa, seletores de município, UF e mês; no panorama, transferências da União por
+grupo e por órgão, benefícios por programa (Novo Bolsa Família, BPC, Pé-de-Meia e Gás
+do Povo, com beneficiários somados dentro de cada programa) e maiores favorecidos; no
+que mudou, as comparações contra o mês anterior e contra o mesmo mês do ano anterior,
+com denominador do percentual, maiores mudanças, o que não mudou e seções
+indisponíveis. Fonte, período, registros lidos e parcialidade ficam visíveis;
+transferências e benefícios aparecem em seções separadas e nunca são somados no
+painel; seção vazia ou indisponível é declarada como tal, nunca como zero nem como
+estabilidade; aumento/queda sempre com palavra e sinal, nunca só por cor; e o botão de
+copiar usa o `cartao_compartilhavel` exatamente como veio, quando a resposta o traz.
+Os seletores chamam as próprias ferramentas pelo cliente (`tools/call`) e o painel lê
+os mesmos campos da resposta textual (`structuredContent`), sem cálculo novo e sem
+número que a ferramenta não declare; a chave da API nunca é exibida nem pedida no
+painel. Acessibilidade: rótulos nos campos, navegação por teclado, foco visível,
+contraste nos temas claro e escuro e aviso para leitores de tela. Sem suporte ao
+painel, nada muda: a resposta textual continua completa. Limite honesto: o painel foi
+testado sem internet (registro do recurso e das ferramentas, documento e renderização
+sobre respostas sintéticas com seção vazia, falha parcial e cartão), mas **ainda não
+foi testado num cliente MCP Apps real**; nenhum cliente é declarado como testado para
+o painel.
 Vigia local da cidade: `criar_vigia_cidade` guarda município, recorte (grupos de
 transferência e/ou programas; omitir um dos dois acompanha todos, lista vazia exclui a
 seção) e limiar opcional (percentual e/ou em reais; sem limiar vale o critério padrão

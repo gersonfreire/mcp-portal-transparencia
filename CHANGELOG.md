@@ -7,6 +7,30 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Painel visual da cidade (MCP App, issue #145): `panorama_municipio` e
+  `o_que_mudou_na_cidade` declaram `_meta.ui.resourceUri` para o recurso
+  `ui://portal-transparencia/painel-cidade.html` (`text/html;profile=mcp-app`,
+  documento único e autossuficiente, sem recurso externo nem rastreamento), no mesmo
+  padrão do cartão semanal do Preço na Bomba. Em cliente com suporte à extensão MCP
+  Apps, o painel mostra seletores de município, UF e mês; transferências da União por
+  grupo e benefícios sociais por programa em seções separadas, nunca somados; meses
+  comparados (mês anterior e mesmo mês do ano anterior) com denominador do
+  percentual; maiores mudanças, o que não mudou e seções indisponíveis; fonte,
+  período, registros lidos e parcialidade visíveis; e botão de copiar o cartão
+  textual exatamente como veio, quando a resposta o traz. O painel lê os mesmos campos
+  da resposta textual, sem cálculo novo; seção vazia ou indisponível é declarada como
+  tal, nunca como zero nem como estabilidade; aumento/queda sempre com palavra e
+  sinal, nunca só por cor; sem recomendação nem linguagem acusatória; e a chave da API
+  nunca é exibida nem pedida no painel. Sem suporte a MCP Apps, a resposta textual
+  continua completa. Limite honesto: testado sem internet (registro do recurso e das
+  ferramentas, documento e renderização sobre respostas sintéticas), ainda não num
+  cliente MCP Apps real; nenhum cliente é declarado como testado para o painel. A
+  medição honesta — visitas únicas e estrelas nas 4 semanas após a release contra a
+  média anterior — só existe depois de publicado. Nenhuma ferramenta nova: o servidor
+  segue com 45 ferramentas.
+
 ## [0.26.0] - 2026-12-31
 
 ### Adicionado

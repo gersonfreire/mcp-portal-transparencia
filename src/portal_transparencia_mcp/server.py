@@ -23,7 +23,7 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 
-from . import __version__, catalogo, chave_usuario, exportacao, fonte as fonte_irmaos, municipios, roteiros, valores, vigias_cidade
+from . import __version__, catalogo, chave_usuario, exportacao, fonte as fonte_irmaos, municipios, painel, roteiros, valores, vigias_cidade
 from . import formatos as fmt
 from .cliente import (
     ChaveAusente,
@@ -66,6 +66,13 @@ Como usar:
   próprio conteúdo e no campo "parcial".
 - Para achar o código de um órgão pelo nome, use buscar_orgao. Para o código IBGE de um
   município pelo nome e UF, use buscar_municipio.
+- panorama_municipio e o_que_mudou_na_cidade mostram um painel visual da cidade
+  na conversa em clientes com suporte a MCP Apps (seletores de município/UF/mês,
+  transferências por grupo e benefícios por programa em seções separadas, meses
+  comparados, fonte e parcialidade visíveis, copiar o cartão textual). Sem
+  suporte ao painel, a resposta textual continua completa; apresente-a como
+  sempre, sem prometer o painel. O painel não calcula número novo nem soma
+  transferências com benefícios.
 - Para acompanhar uma cidade ao longo dos meses, use o vigia local
   (criar_vigia_cidade, listar_vigias_cidade, conferir_vigias_cidade e
   remover_vigia_cidade): as vigias e a última leitura ficam num arquivo JSON na
@@ -893,18 +900,20 @@ def _talvez_cruzamento(res: dict[str, Any], argumentos: dict[str, Any]) -> None:
 
 
 
-def ferramenta(func=None, *, anotacoes: ToolAnnotations = LEITURA):
+def ferramenta(func=None, *, anotacoes: ToolAnnotations = LEITURA, meta: dict[str, Any] | None = None):
     """Registra a ferramenta (somente leitura, salvo anotação explícita) e traduz erros.
 
     As ferramentas do vigia local gravam o arquivo de vigias desta máquina e
-    declaram isso nas anotações; as de consulta seguem somente leitura.
+    declaram isso nas anotações; as de consulta seguem somente leitura. As do
+    painel da cidade declaram ``_meta.ui.resourceUri`` (MCP Apps); sem suporte
+    à extensão, o metadado é ignorado e a resposta textual continua completa.
     """
     if func is None:
-        return functools.partial(ferramenta, anotacoes=anotacoes)
-    return _registrar_ferramenta(func, anotacoes)
+        return functools.partial(ferramenta, anotacoes=anotacoes, meta=meta)
+    return _registrar_ferramenta(func, anotacoes, meta)
 
 
-def _registrar_ferramenta(func, anotacoes: ToolAnnotations):
+def _registrar_ferramenta(func, anotacoes: ToolAnnotations, meta: dict[str, Any] | None = None):
     """Registra a ferramenta com as anotações dadas e traduz erros para mensagens claras.
 
     Também recebe o contexto da requisição para usar a chave que o usuário informou na sessão, quando
@@ -959,7 +968,7 @@ def _registrar_ferramenta(func, anotacoes: ToolAnnotations):
         "ctx": Context,
         "return": assinatura.return_annotation,
     }
-    return mcp.tool(annotations=anotacoes)(envolvida)
+    return mcp.tool(annotations=anotacoes, meta=meta)(envolvida)
 
 
 async def _listar(caminho: str, params: dict[str, Any], pagina: int = 1, paginas: int = 1) -> dict[str, Any]:
@@ -1159,6 +1168,14 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "Exportação markdown/csv carrega título, parâmetros, fonte, "
             "cruzamento sugerido e aviso de parcialidade dentro do próprio "
             "conteúdo; exportação e erro não carregam o pedido de estrela.",
+            "Painel visual da cidade (MCP Apps) em panorama_municipio e "
+            "o_que_mudou_na_cidade: recurso ui:// autossuficiente, sem recurso "
+            "externo nem rastreamento, que exibe os mesmos campos da resposta "
+            "textual (fonte, período, denominador, registros lidos e "
+            "parcialidade), sem cálculo novo, sem somar transferências com "
+            "benefícios e sem exibir nem pedir a chave da API. Sem suporte a "
+            "MCP Apps no cliente, a resposta textual continua completa; o "
+            "painel ainda não foi provado num cliente MCP Apps real.",
             "Vigia local de novidades da cidade: criar, listar, conferir e remover "
             "vigias por município e recorte num arquivo JSON local configurável "
             "(PORTAL_TRANSPARENCIA_VIGIAS_CIDADE), sem conta, sem alerta automático "
@@ -3765,7 +3782,7 @@ def _resolver_municipio(municipio: str, uf: str | None) -> dict[str, Any]:
                      f"({candidatos}). Informe a UF ou o código IBGE.")
 
 
-@ferramenta
+@ferramenta(meta=painel.META_FERRAMENTA_PAINEL)
 async def panorama_municipio(
     municipio: Annotated[str, Field(description="Código IBGE de 7 dígitos ou nome do município, com a UF no fim se quiser ('Vitória, ES').")],
     mes_ano: Annotated[str | None, Field(description="Mês de referência (AAAAMM, AAAA-MM ou MM/AAAA). Padrão: mês anterior.")] = None,
@@ -3773,10 +3790,10 @@ async def panorama_municipio(
     paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler de transferências e de recursos recebidos (1 a 20).")] = 5,
     formato: Formato = "json",
 ) -> dict[str, Any]:
-    """Dinheiro federal de um município num mês: transferências da União, totais de
-    Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e maiores favorecidos, com alertas.
-    Aceita markdown/csv. Não lista beneficiários e as
-    partes podem se sobrepor: não some os totais. Ex.: "Panorama de Vitória-ES em 10/2026?"
+    """Dinheiro de um município num mês: transferências da União, totais de
+    Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e maiores favorecidos, com alertas
+    e painel MCP Apps. Aceita markdown/csv. Não lista beneficiários
+    e as partes podem se sobrepor: não some os totais. Ex.: "Panorama de Vitória-ES em 10/2026?"
     """
     mun = _resolver_municipio(municipio, uf)
     codigo = mun["codigo_ibge"]
@@ -4255,7 +4272,7 @@ def _cartao_cidade(mun: dict[str, Any], mes_ref: int, mes_anterior: int,
     return cartao
 
 
-@ferramenta
+@ferramenta(meta=painel.META_FERRAMENTA_PAINEL)
 async def o_que_mudou_na_cidade(
     municipio: Annotated[str, Field(description="Código IBGE de 7 dígitos ou nome do município, com a UF no fim se quiser ('Vitória, ES').")],
     mes_ano: Annotated[str | None, Field(description="Mês de referência (AAAAMM, AAAA-MM ou MM/AAAA). Padrão: mês anterior.")] = None,
@@ -4265,7 +4282,7 @@ async def o_que_mudou_na_cidade(
 ) -> dict[str, Any]:
     """O que mudou na cidade num mês: transferências por grupo e benefícios por
     programa contra o mês anterior e o mesmo mês do ano anterior, com maiores
-    mudanças, o que não mudou, cartão compartilhável e roteiro. Aceita
+    mudanças, o que não mudou, cartão, roteiro e painel MCP Apps. Aceita
     markdown/csv. Não soma transferências com benefícios; variação não prova
     irregularidade. Ex.: "O que mudou em Vitória-ES em 10/2026?"
     """
@@ -5447,6 +5464,32 @@ def desativar_chave_por_usuario() -> None:
             pass
     mcp._custom_starlette_routes[:] = [
         r for r in mcp._custom_starlette_routes if getattr(r, "endpoint", None) is not _pagina_chave]
+
+
+# ------------------------------------------------- painel visual (MCP App)
+
+
+@mcp.resource(
+    painel.URI_PAINEL,
+    name="painel_cidade_visual",
+    title="Painel visual da cidade",
+    description=(
+        "Painel interativo do panorama do município e do que mudou na cidade "
+        "(MCP Apps): seletores de município, UF e mês, transferências da União "
+        "por grupo e benefícios sociais por programa em seções separadas (nunca "
+        "somados), meses comparados com denominador, maiores mudanças, o que "
+        "não mudou, seções indisponíveis declaradas, fonte, período e "
+        "parcialidade visíveis, com botão de copiar o cartão textual. Lê os "
+        "mesmos números das ferramentas panorama_municipio e "
+        "o_que_mudou_na_cidade, sem cálculo novo; a chave da API nunca é "
+        "exibida nem pedida no painel; sem suporte ao painel, a resposta "
+        "textual continua completa."
+    ),
+    mime_type=painel.MIME_PAINEL,
+    meta=painel.META_RECURSO_PAINEL,
+)
+def painel_cidade() -> str:
+    return painel.html_painel(__version__)
 
 
 # ---------------------------------------------------------------- HTTP e execução
