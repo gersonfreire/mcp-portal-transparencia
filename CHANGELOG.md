@@ -7,6 +7,23 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `o_que_mudou_na_cidade` (issue #136): resumo mensal de mudanças de um
+  município — transferências da União por grupo e benefícios sociais por programa
+  (Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo, com beneficiários somados dentro
+  de cada programa e o aviso de que uma pessoa pode estar em mais de um) comparados ao
+  mês anterior e ao mesmo mês do ano anterior, com períodos e denominadores explícitos,
+  maiores mudanças, o que não mudou de forma relevante, cartão compartilhável de até
+  700 caracteres (cidade, meses comparados, três maiores mudanças, fonte e link da
+  vitrine, sem linguagem acusatória nem recomendação) e roteiro de acompanhamento para
+  cidadão, auditor independente e sociedade civil organizada. Transferências e
+  benefícios nunca são somados entre si; seção vazia ou indisponível vem declarada,
+  nunca como zero nem como estabilidade; percentual é omitido com base zero, negativa
+  ou parcial. Exportação Markdown/CSV com fonte e parcialidade dentro do conteúdo.
+  Variação mensal não prova irregularidade, causa nem tendência. O servidor passa a
+  41 ferramentas.
+
 ## [0.24.0] - 2026-12-30
 
 ### Adicionado

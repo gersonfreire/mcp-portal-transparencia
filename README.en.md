@@ -17,7 +17,7 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 40 read-only tools (37 dedicated, 3 generic) covering all **133 GET queries** in the API
+- 41 read-only tools (38 dedicated, 3 generic) covering all **133 GET queries** in the API
   catalog, plus 9 ready-made prompts: first guided question, investigate a supplier, agency
   spending, federal money in a municipality, parliamentary amendments, investigate a bid, check
   an agreement, get the API key, and period comparison.
@@ -58,6 +58,15 @@ benefits, agencies, and records of individuals and companies.
 - Period comparison: agency spending between two years and municipality transfers/benefits
   between two months, with absolute and percentage change and explicit limits (an open period,
   a failed query, or missing pages omit the percentage).
+- What changed in my city (`o_que_mudou_na_cidade`, 41st tool, unreleased): a monthly summary
+  of changes in federal transfers by group and social benefits by program, against the
+  previous month and the same month a year earlier, with the largest changes, what did not
+  change materially, a short shareable card (up to 700 characters, with source and project
+  showcase link), and a follow-up guide for citizens, independent auditors, and organized
+  civil society. Transfers and benefits are never added together, beneficiaries are summed
+  within each program (one person may be in more than one), and an empty or unavailable
+  section is declared as such, never as zero or stability. A monthly change does not prove
+  wrongdoing, cause, or trend. Example: "What changed in Vitória-ES in October 2026?"
 - Budget execution: an agency's budget (initial LOA and updated) against committed, accrued,
   and paid amounts, with a percentage per stage and a balance only when year and scope match.
   Example: "How much of its updated 2025 budget did the Ministry of Education execute?"

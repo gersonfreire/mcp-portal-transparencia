@@ -57,7 +57,8 @@ Como usar:
 - Nas ferramentas de lista e nas combinadas (dossie_fornecedor, dossie_licitacao,
   trilha_do_recurso, dispensas_repetidas,
   dossie_convenio, verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
-  comparar_gastos_orgao, comparar_periodos_municipio, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
+  comparar_gastos_orgao, comparar_periodos_municipio, o_que_mudou_na_cidade,
+  execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
   ou planilha com
   números crus (coluna "secao" nas combinadas).
@@ -538,6 +539,36 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
         motivos.extend(res.get("parcial_motivos") or [])
         return ("Portal da Transparência — execução orçamentária",
                 res.get("parametros") or {}, secoes, motivos)
+    if "cartao_compartilhavel" in res and "comparacoes" in res:  # o_que_mudou_na_cidade
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        for chave, rotulo in (("mensal", "mês anterior"),
+                              ("interanual", "mesmo mês do ano anterior")):
+            comp = (res.get("comparacoes") or {}).get(chave) or {}
+            secoes.append((f"Maiores mudanças — {rotulo}", list(comp.get("maiores_mudancas") or [])))
+            secoes.append((f"Transferências por grupo — {rotulo}",
+                           list(comp.get("transferencias_por_grupo") or [])))
+            secoes.append((f"Benefícios por programa — {rotulo}",
+                           list(comp.get("beneficios_por_programa") or [])))
+            secoes.append((f"O que não mudou de forma relevante — {rotulo}",
+                           list(comp.get("o_que_nao_mudou") or [])))
+            secoes.append((f"Seções indisponíveis — {rotulo}",
+                           list(comp.get("secoes_indisponiveis") or [])))
+        secoes.append(("Cartão compartilhável", [{"cartao": res.get("cartao_compartilhavel")}]))
+        roteiro = res.get("roteiro_acompanhamento") or {}
+        secoes.append(("Roteiro de acompanhamento",
+                       [{"publico": publico, "passo": passo}
+                        for publico, passos in roteiro.items() for passo in passos]))
+        secoes.append(("Limitações", [{"limitacao": item}
+                                      for item in res.get("limitacoes") or []]))
+        motivos.extend(res.get("parcial_motivos") or [])
+        mun = res.get("municipio") or {}
+        parametros = {"municipio": f"{mun.get('nome')}-{mun.get('uf')} ({mun.get('codigo_ibge')})",
+                      **(res.get("meses_comparados") or {}),
+                      "consultado_em": res.get("consultado_em")}
+        return ("Portal da Transparência — o que mudou na minha cidade",
+                parametros, secoes, motivos)
     if "municipio" in res and "transferencias" in res and "beneficios" in res:  # panorama_municipio
         secoes = []
         if res.get("alertas"):
@@ -604,7 +635,8 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
                     "dispensas_repetidas, verificar_sancoes, "
                     "resumir_consulta, panorama_municipio, panorama_emendas, "
                     "comparar_gastos_orgao, "
-                    "comparar_periodos_municipio, execucao_orcamentaria e "
+                    "comparar_periodos_municipio, o_que_mudou_na_cidade, "
+                    "execucao_orcamentaria e "
                     "cobertura_e_metodologia. "
                     "Use formato='json' nesta consulta."
                 )
@@ -4033,6 +4065,368 @@ async def comparar_periodos_municipio(
                       "beneficios_por_municipio com os mesmos parâmetros. A API não sinaliza "
                       "mudança de metodologia entre meses nem revisão de valores já publicados: "
                       "confira na fonte antes de publicar a variação.",
+    }
+
+
+
+
+# ---------------------------------------------------------------- o que mudou na cidade
+
+_LIMITE_CARTAO = 700
+_MESES_PT = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
+             "agosto", "setembro", "outubro", "novembro", "dezembro")
+_NOMES_PROGRAMAS = {
+    "novo-bolsa-familia": "Novo Bolsa Família",
+    "bpc": "BPC",
+    "pe-de-meia": "Pé-de-Meia",
+    "gas-do-povo": "Gás do Povo",
+}
+
+
+def _mes_deslocado(mes: int, meses: int) -> int:
+    total = (mes // 100) * 12 + (mes % 100 - 1) + meses
+    return (total // 12) * 100 + total % 12 + 1
+
+
+def _rotulo_mes(mes: int) -> str:
+    return f"{_MESES_PT[mes % 100 - 1]}/{mes // 100}"
+
+
+def _reais(valor: float) -> str:
+    texto = f"{abs(valor):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"{'-' if valor < 0 else ''}R$ {texto}"
+
+
+def _linha_mudanca(secao: str, indicador: str, unidade: str, mes_base: int,
+                   valor_base: float | None, mes_ref: int, valor_ref: float | None,
+                   motivos_parcial: list[str], observacao_extra: str | None = None) -> dict[str, Any]:
+    """Linha de mudança com denominador explícito.
+
+    Percentual só sobre base positiva e comparação completa; ausência (None)
+    nunca vira zero nem estabilidade.
+    """
+    linha: dict[str, Any] = {
+        "categoria": secao, "indicador": indicador, "unidade": unidade,
+        "mes_base": mes_base, "valor_base": valor_base,
+        "mes_referencia": mes_ref, "valor_referencia": valor_ref,
+        "variacao_absoluta": None, "variacao_percentual": None,
+        "relevante": False, "parcial": bool(motivos_parcial),
+        "observacao": observacao_extra,
+    }
+    if valor_base is None or valor_ref is None:
+        linha["observacao"] = ("Sem comparação: a seção veio vazia ou indisponível em um dos "
+                               "meses; ausência não é zero nem estabilidade.")
+        return linha
+    variacao = round(valor_ref - valor_base, 2)
+    linha["variacao_absoluta"] = variacao
+    if motivos_parcial:
+        linha["observacao"] = ("Comparação parcial (" + "; ".join(motivos_parcial) +
+                               "): percentual omitido; a variação absoluta cobre só os "
+                               "registros lidos.")
+    elif valor_base <= 0:
+        linha["observacao"] = ("Percentual não calculado: a base é zero ou negativa "
+                               f"({valor_base}), e variação percentual sobre essa base "
+                               "não faz sentido.")
+        if observacao_extra:
+            linha["observacao"] += " " + observacao_extra
+    else:
+        linha["variacao_percentual"] = round(variacao / valor_base * 100, 2)
+    minimo = 1000.0 if unidade == "R$" else 10.0
+    percentual = linha["variacao_percentual"]
+    linha["relevante"] = bool(
+        abs(variacao) >= minimo
+        and (percentual is None and valor_base <= 0 and valor_ref > 0
+             or percentual is not None and abs(percentual) >= 5.0)
+    )
+    return linha
+
+
+def _cartao_cidade(mun: dict[str, Any], mes_ref: int, mes_anterior: int,
+                   mes_interanual: int, maiores: list[dict[str, Any]],
+                   parcial: bool) -> str:
+    linhas = [f"O que mudou em {mun['nome']}-{mun['uf']} — {_rotulo_mes(mes_ref)} "
+              f"(comparado a {_rotulo_mes(mes_anterior)} e a {_rotulo_mes(mes_interanual)})"]
+    if maiores:
+        for linha in maiores[:3]:
+            sinal = "+" if (linha["variacao_absoluta"] or 0) >= 0 else ""
+            if linha["unidade"] == "R$":
+                detalhe = f"{sinal}{_reais(linha['variacao_absoluta'])}"
+            else:
+                detalhe = f"{sinal}{linha['variacao_absoluta']:,.0f} beneficiários somados".replace(",", ".")
+            if linha["variacao_percentual"] is not None:
+                detalhe += f" ({sinal}{linha['variacao_percentual']:.1f}%)".replace(".", ",")
+            linhas.append(f"• {linha['indicador']}: {detalhe} em relação a "
+                          f"{_rotulo_mes(linha['mes_base'])}")
+    else:
+        linhas.append("• Nenhuma mudança relevante foi localizada nas seções comparáveis.")
+    if parcial:
+        linhas.append("Resumo parcial: alguma seção falhou, veio vazia ou tem mais páginas; "
+                      "ausência não foi tratada como zero.")
+    linhas.append("Transferências e benefícios não foram somados entre si.")
+    linhas.append("Fonte: API de Dados do Portal da Transparência (CGU). "
+                  "Projetos: https://gersonfreire.github.io/")
+    cartao = "\n".join(linhas)
+    while len(cartao) > _LIMITE_CARTAO and len(linhas) > 3:
+        # Encurta a linha de detalhe mais longa, nunca a fonte nem o aviso.
+        detalhe = max(range(1, len(linhas) - 2), key=lambda i: len(linhas[i]))
+        if len(linhas[detalhe]) <= 40:
+            break
+        linhas[detalhe] = linhas[detalhe][:len(linhas[detalhe]) - 20].rstrip() + "…"
+        cartao = "\n".join(linhas)
+    return cartao
+
+
+@ferramenta
+async def o_que_mudou_na_cidade(
+    municipio: Annotated[str, Field(description="Código IBGE de 7 dígitos ou nome do município, com a UF no fim se quiser ('Vitória, ES').")],
+    mes_ano: Annotated[str | None, Field(description="Mês de referência (AAAAMM, AAAA-MM ou MM/AAAA). Padrão: mês anterior.")] = None,
+    uf: Annotated[str | None, Field(description="Sigla da UF, para desambiguar nomes repetidos.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler das transferências de cada mês (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """O que mudou na cidade num mês: transferências por grupo e benefícios por
+    programa contra o mês anterior e o mesmo mês do ano anterior, com maiores
+    mudanças, o que não mudou, cartão compartilhável e roteiro. Aceita
+    markdown/csv. Não soma transferências com benefícios; variação não prova
+    irregularidade. Ex.: "O que mudou em Vitória-ES em 10/2026?"
+    """
+    mun = _resolver_municipio(municipio, uf)
+    codigo = mun["codigo_ibge"]
+    hoje = dt.datetime.now(FUSO).date()
+    if mes_ano:
+        mes_ref = fmt.mes_ano_int(mes_ano, "mes_ano")
+    else:
+        mes_ref = _mes_deslocado(hoje.year * 100 + hoje.month, -1)
+    mes_anterior = _mes_deslocado(mes_ref, -1)
+    mes_interanual = _mes_deslocado(mes_ref, -12)
+    meses = (mes_ref, mes_anterior, mes_interanual)
+    mes_atual = hoje.year * 100 + hoje.month
+    c = cliente()
+
+    async def transferencias_parte(mes: int) -> dict[str, Any]:
+        r = await c.get_paginas("/api-de-dados/despesas/transferencias",
+                                {"mesAno": mes, "codigoIbge": codigo, "pagina": 1}, paginas)
+        itens = valores.converter(r.get("itens") or [])
+        por_grupo = {linha["tipoTransferencia"]: linha["valor"]
+                     for linha in _agrupar_rotulo(itens, "tipoTransferencia", limite=10_000)}
+        return {"registros": len(itens), "pode_haver_mais": r.get("proxima_pagina") is not None,
+                "por_grupo": por_grupo}
+
+    async def programa_parte(programa: str, mes: int) -> dict[str, Any]:
+        r = await c.get_paginas(_PROGRAMAS[programa],
+                                {"mesAno": mes, "codigoIbge": codigo, "pagina": 1}, 1)
+        itens = valores.converter(r.get("itens") or [])
+        if not itens:
+            return {"sem_registros": True, "valor": None, "quantidade_beneficiados": None}
+        return {
+            "sem_registros": False,
+            "valor": round(sum(i["valor"] for i in itens if isinstance(i, dict)
+                               and isinstance(i.get("valor"), (int, float))), 2),
+            "quantidade_beneficiados": sum(i["quantidadeBeneficiados"] for i in itens
+                                           if isinstance(i, dict)
+                                           and isinstance(i.get("quantidadeBeneficiados"),
+                                                          (int, float))),
+        }
+
+    async def mes_parte(mes: int) -> dict[str, Any]:
+        transf, *programas = await asyncio.gather(
+            _secao(transferencias_parte(mes)),
+            *(_secao(programa_parte(p, mes)) for p in _PROGRAMAS_PANORAMA))
+        return {"mes_ano": mes, "transferencias": transf,
+                "programas": dict(zip(_PROGRAMAS_PANORAMA, programas))}
+
+    dados = dict(zip(meses, await asyncio.gather(*(mes_parte(m) for m in meses))))
+    alertas: list[str] = []
+    motivos_gerais: list[str] = []
+    for mes in meses:
+        parte = dados[mes]
+        transf = parte["transferencias"]
+        if "erro" in transf:
+            alertas.append(f"Não foi possível consultar as transferências de {mes}: {transf['erro']}")
+        elif transf["registros"] == 0:
+            alertas.append(f"Nenhuma transferência para {mun['nome']}-{mun['uf']} em {mes}: "
+                           "seção vazia, declarada como indisponível para comparação, "
+                           "nunca como zero; o mês pode ainda não estar publicado.")
+        elif transf.get("pode_haver_mais"):
+            alertas.append(f"Foram lidas {transf['registros']} transferências de {mes}; pode "
+                           "haver mais (aumente paginas). Os valores cobrem só os registros lidos.")
+        for programa, prog in parte["programas"].items():
+            if "erro" in prog:
+                alertas.append(f"Não foi possível consultar o programa {programa} em {mes}: {prog['erro']}")
+            elif prog.get("sem_registros"):
+                alertas.append(f"Programa {programa} sem registros em {mes}: seção vazia, "
+                               "declarada como indisponível para comparação, nunca como zero.")
+        if mes == mes_atual:
+            alertas.append(f"O mês {mes} ainda está aberto: os valores são parciais e não são "
+                           "comparáveis a um mês fechado.")
+            motivos_gerais.append(f"o mês {mes} ainda está aberto")
+        elif mes > mes_atual:
+            alertas.append(f"O mês {mes} ainda não começou ou não foi publicado.")
+            motivos_gerais.append(f"o mês {mes} ainda não foi publicado")
+
+    def comparar(mes_base: int) -> dict[str, Any]:
+        base, ref = dados[mes_base], dados[mes_ref]
+        indisponiveis: list[dict[str, Any]] = []
+
+        def motivos_transf() -> list[str]:
+            motivos = list(motivos_gerais)
+            for mes, parte in ((mes_base, base), (mes_ref, ref)):
+                transf = parte["transferencias"]
+                if "erro" in transf:
+                    motivos.append(f"a consulta às transferências de {mes} falhou")
+                elif transf["registros"] == 0:
+                    motivos.append(f"as transferências de {mes} vieram vazias")
+                elif transf.get("pode_haver_mais"):
+                    motivos.append(f"as transferências de {mes} têm mais páginas do que as lidas")
+            return motivos
+
+        linhas_transf: list[dict[str, Any]] = []
+        transf_base, transf_ref = base["transferencias"], ref["transferencias"]
+        if ("erro" in transf_base or "erro" in transf_ref
+                or transf_base.get("registros") == 0 or transf_ref.get("registros") == 0):
+            indisponiveis.append({
+                "categoria": "transferências da União por grupo", "mes_base": mes_base,
+                "mes_referencia": mes_ref,
+                "motivo": "Seção vazia ou indisponível em um dos meses; ausência não é "
+                          "zero nem estabilidade."})
+        else:
+            grupos = sorted(set(transf_base["por_grupo"]) | set(transf_ref["por_grupo"]))
+            for grupo in grupos:
+                extra = None
+                if grupo not in transf_base["por_grupo"] or grupo not in transf_ref["por_grupo"]:
+                    extra = ("Grupo sem registro nos registros lidos de um dos meses; o zero "
+                             "vale só dentro dos registros lidos dessa seção.")
+                linhas_transf.append(_linha_mudanca(
+                    "transferências da União", f"Transferências — {grupo}", "R$",
+                    mes_base, transf_base["por_grupo"].get(grupo, 0.0),
+                    mes_ref, transf_ref["por_grupo"].get(grupo, 0.0),
+                    motivos_transf(), extra))
+
+        linhas_benef: list[dict[str, Any]] = []
+        for programa in _PROGRAMAS_PANORAMA:
+            nome = _NOMES_PROGRAMAS.get(programa, programa)
+            prog_base, prog_ref = base["programas"][programa], ref["programas"][programa]
+            if "erro" in prog_base or "erro" in prog_ref \
+                    or prog_base.get("sem_registros") or prog_ref.get("sem_registros"):
+                indisponiveis.append({
+                    "categoria": f"benefícios — {nome}", "mes_base": mes_base,
+                    "mes_referencia": mes_ref,
+                    "motivo": "Seção vazia ou indisponível em um dos meses; ausência não é "
+                              "zero nem estabilidade."})
+                continue
+            motivos = list(motivos_gerais)
+            linhas_benef.append(_linha_mudanca(
+                "benefícios sociais", f"{nome} (valor)", "R$",
+                mes_base, prog_base["valor"], mes_ref, prog_ref["valor"], motivos))
+            linhas_benef.append(_linha_mudanca(
+                "benefícios sociais", f"{nome} (beneficiários somados)",
+                "beneficiários somados", mes_base, prog_base["quantidade_beneficiados"],
+                mes_ref, prog_ref["quantidade_beneficiados"], motivos,
+                "Beneficiários somados dentro do programa; uma mesma pessoa pode estar "
+                "em mais de um programa, então não some programas entre si."))
+
+        todas = linhas_transf + linhas_benef
+        maiores = sorted((linha for linha in todas if linha["relevante"]),
+                         key=lambda linha: abs(linha["variacao_absoluta"] or 0),
+                         reverse=True)[:5]
+        nao_mudou = [linha for linha in todas
+                     if not linha["relevante"] and not linha["parcial"]
+                     and linha["variacao_absoluta"] is not None]
+        return {
+            "mes_base": mes_base, "mes_referencia": mes_ref,
+            "base_de_comparacao": (f"{_rotulo_mes(mes_ref)} comparado a "
+                                   f"{_rotulo_mes(mes_base)}; o denominador do percentual "
+                                   f"é o valor de {_rotulo_mes(mes_base)}"),
+            "maiores_mudancas": maiores,
+            "transferencias_por_grupo": linhas_transf,
+            "beneficios_por_programa": linhas_benef,
+            "o_que_nao_mudou": nao_mudou,
+            "secoes_indisponiveis": indisponiveis,
+        }
+
+    comparacoes = {"mensal": comparar(mes_anterior),
+                   "interanual": comparar(mes_interanual)}
+    parcial_motivos = list(motivos_gerais)
+    for mes in meses:
+        transf = dados[mes]["transferencias"]
+        if "erro" in transf:
+            parcial_motivos.append(f"a consulta às transferências de {mes} falhou")
+        elif transf["registros"] == 0:
+            parcial_motivos.append(f"as transferências de {mes} vieram vazias")
+        elif transf.get("pode_haver_mais"):
+            parcial_motivos.append(
+                f"as transferências de {mes} têm mais páginas do que as lidas")
+        for programa, prog in dados[mes]["programas"].items():
+            if "erro" in prog:
+                parcial_motivos.append(f"o programa {programa} falhou em {mes}")
+            elif prog.get("sem_registros"):
+                parcial_motivos.append(f"o programa {programa} veio sem registros em {mes}")
+    parcial_motivos = sorted(set(parcial_motivos))
+    parcial = bool(parcial_motivos)
+    maiores_cartao = (comparacoes["mensal"]["maiores_mudancas"]
+                      or comparacoes["interanual"]["maiores_mudancas"])
+    return {
+        "municipio": {"nome": mun["nome"], "uf": mun["uf"], "codigo_ibge": codigo},
+        "mes_referencia": mes_ref,
+        "meses_comparados": {"referencia": mes_ref, "mes_anterior": mes_anterior,
+                             "mesmo_mes_ano_anterior": mes_interanual},
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": parcial,
+        "parcial_motivos": parcial_motivos,
+        "criterio_relevancia": (
+            "Mudança relevante: variação de pelo menos 5% sobre a base e pelo menos "
+            "R$ 1.000,00 (ou 10 beneficiários somados); grupo que sai de base zero "
+            "para valor positivo também entra, sem percentual. Abaixo disso, a linha "
+            "vai para o_que_nao_mudou. Seção vazia ou indisponível nunca entra como "
+            "estabilidade."),
+        "comparacoes": comparacoes,
+        "cartao_compartilhavel": _cartao_cidade(
+            mun, mes_ref, mes_anterior, mes_interanual, maiores_cartao, parcial),
+        "limite_caracteres_cartao": _LIMITE_CARTAO,
+        "roteiro_acompanhamento": {
+            "cidadao": [
+                "Repita a consulta todo mês para o mesmo município e guarde o cartão com a data.",
+                "Confira no bloco fonte os meses e as consultas antes de compartilhar um número.",
+                "Compare também com o mesmo mês do ano anterior: mês isolado pode ser calendário "
+                "de pagamento, não tendência.",
+            ],
+            "auditor_independente": [
+                "Registre município, mês de referência, páginas lidas e parcialidade de cada rodada.",
+                "Para uma mudança relevante, abra panorama_municipio e comparar_periodos_municipio "
+                "nos mesmos meses e confira os registros que formam o grupo ou programa.",
+                "Trate variação como pergunta de partida: procure a explicação na fonte oficial "
+                "antes de qualquer conclusão.",
+            ],
+            "sociedade_civil_organizada": [
+                "Publique a série mensal com fonte, meses comparados e seções indisponíveis, "
+                "sem somar transferências com benefícios.",
+                "Mostre também o que não mudou, para a série não virar só alarme.",
+                "Cruze pelo código IBGE com os projetos irmãos (preço de combustível e GLP, "
+                "escolas e IDEB, finanças da prefeitura) usando cruzamento_sugerido.",
+            ],
+        },
+        "requisicoes": {"consultas_por_mes": 1 + len(_PROGRAMAS_PANORAMA),
+                        "meses": 3, "paginas_transferencias": paginas,
+                        "maximo": 3 * (paginas + len(_PROGRAMAS_PANORAMA)),
+                        "observacao": "Três meses (referência, anterior e mesmo mês do ano "
+                                      "anterior); por mês, uma consulta de transferências "
+                                      "(até paginas páginas) e uma por programa. O limitador "
+                                      "do servidor respeita o limite por minuto da chave."},
+        "limitacoes": [
+            "Variação mensal descreve o que a API devolveu nos registros lidos; não prova "
+            "irregularidade, causa nem tendência, e pode refletir calendário de pagamento, "
+            "revisão de valores ou mudança de metodologia que a API não sinaliza.",
+            "Transferências e benefícios podem se sobrepor e nunca são somados entre si; "
+            "beneficiários são somados dentro de cada programa e uma mesma pessoa pode "
+            "estar em mais de um programa.",
+            "Seção vazia ou indisponível é declarada como tal, nunca como zero nem como "
+            "estabilidade; percentual é omitido com base zero, negativa ou parcial.",
+            "Totais por grupo cobrem os registros lidos das páginas pedidas; com mais "
+            "páginas por ler, a comparação é parcial e vem declarada.",
+        ],
+        "observacao": "Só totais por grupo e por programa, sem listar beneficiários. "
+                      "Confira na fonte oficial antes de publicar um número.",
     }
 
 

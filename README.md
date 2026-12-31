@@ -22,11 +22,12 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 40 ferramentas somente leitura, sendo 37 dedicadas e 3 genéricas que cobrem as 133
+- 41 ferramentas somente leitura, sendo 38 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
-  `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0).
+  `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0;
+  `o_que_mudou_na_cidade`, a 41ª, está na seção não lançada do CHANGELOG).
   No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas
-  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 42 ferramentas expostas.
+  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 43 ferramentas expostas.
 - 9 roteiros prontos (prompts MCP) no menu do cliente: primeira pergunta guiada, investigar
   fornecedor, gastos de um órgão, dinheiro federal no município, emendas parlamentares, investigar
   licitação, conferir convênio, obter a chave da API e comparar períodos.
@@ -50,6 +51,15 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   repetido não prova fracionamento nem irregularidade.
 - Panorama do município: transferências da União, totais de benefícios sociais e maiores
   favorecidos de um município num mês, numa só resposta.
+- O que mudou na minha cidade (`o_que_mudou_na_cidade`): resumo mensal de mudanças em
+  transferências da União por grupo e benefícios sociais por programa, comparado ao mês
+  anterior e ao mesmo mês do ano anterior, com as maiores mudanças, o que não mudou de
+  forma relevante, cartão compartilhável curto (até 700 caracteres, com fonte e link da
+  vitrine dos projetos) e roteiro de acompanhamento para cidadão, auditor independente e
+  sociedade civil organizada. Transferências e benefícios nunca são somados entre si,
+  beneficiários são somados dentro de cada programa (uma pessoa pode estar em mais de um)
+  e seção vazia ou indisponível vem declarada, nunca como zero nem como estabilidade.
+  Variação mensal não prova irregularidade, causa nem tendência.
 - Emendas parlamentares: autor, destino e execução por etapa (empenhado, liquidado, pago e
   restos) numa só resposta, com ranking e convênios, parcerias e documentos relacionados. A API
   não devolve o valor indicado da emenda, e a resposta diz isso em vez de trocar uma etapa por
@@ -167,6 +177,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `panorama_municipio` | Junta numa resposta as transferências da União, os totais de Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo e os maiores favorecidos de um município num mês (código IBGE ou nome com UF), com alertas |
 | `comparar_gastos_orgao` | Compara empenhado, liquidado e pago de um órgão entre dois anos, com variação absoluta e percentual |
 | `comparar_periodos_municipio` | Compara transferências e totais de benefícios de um município entre dois meses, com variação absoluta e percentual |
+| `o_que_mudou_na_cidade` | Resumo mensal de mudanças do município (mês anterior e mesmo mês do ano anterior): maiores mudanças, o que não mudou, cartão compartilhável e roteiro de acompanhamento |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
 | `listar_contratos` | Contratos por órgão, UG e período |
@@ -240,6 +251,8 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
 - **Comparar períodos:** "O Ministério da Educação gastou mais em 2025 ou em 2024? E
   Vitória-ES recebeu mais transferências em outubro de 2026 ou de 2025?" — usa o roteiro
   *Comparar períodos*.
+- **O que mudou:** "O que mudou em Vitória-ES em outubro de 2026?" — usa
+  `o_que_mudou_na_cidade`, com cartão compartilhável e o que não mudou.
 - **Execução orçamentária:** "O Ministério da Educação executou quanto do orçamento
   atualizado de 2025? Quanto foi empenhado, liquidado e pago, e qual o saldo após o
   empenho?" — usa `execucao_orcamentaria`.
@@ -288,7 +301,8 @@ própria chave.
 Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `verificar_sancoes`,
 `resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
 `dossie_convenio`, `trilha_do_recurso`, `dispensas_repetidas`,
-`comparar_gastos_orgao`, `comparar_periodos_municipio`, `execucao_orcamentaria` e
+`comparar_gastos_orgao`, `comparar_periodos_municipio`, `o_que_mudou_na_cidade`,
+`execucao_orcamentaria` e
 `cobertura_e_metodologia`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
@@ -311,6 +325,15 @@ requisições); o limitador do servidor respeita o limite por minuto da chave. A
 percentual não é calculada sobre base zero nem sobre amostra parcial (período aberto, consulta
 que falhou ou página faltante): nesses casos ela vem vazia, com o motivo, e a variação absoluta
 continua disponível sobre os registros lidos.
+O que mudou na cidade: `o_que_mudou_na_cidade` consulta três meses (referência, anterior e
+mesmo mês do ano anterior), por mês uma consulta de transferências (até `paginas` páginas) e
+uma por programa (no máximo 72 requisições com o padrão de 5 páginas). Mudança relevante é
+variação de pelo menos 5% sobre a base e pelo menos R$ 1.000,00 (ou 10 beneficiários somados);
+abaixo disso a linha vai para "o que não mudou". O cartão compartilhável tem no máximo 700
+caracteres, traz cidade, meses comparados, as três maiores mudanças, fonte e link da vitrine,
+sem linguagem acusatória e sem recomendação. Limite honesto: a comparação mensal descreve os
+registros lidos e não prova irregularidade, causa nem tendência — pode refletir calendário de
+pagamento, revisão de valores ou mudança de metodologia que a API não sinaliza.
 Execução orçamentária: `execucao_orcamentaria` faz uma consulta de orçamento da despesa e
 uma de despesas (até `paginas` páginas cada, no máximo 40 requisições). O denominador é o
 orçamento atualizado — o autorizado após créditos e remanejamentos —, não a LOA inicial, que
