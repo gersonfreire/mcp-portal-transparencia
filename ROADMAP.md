@@ -145,7 +145,7 @@ segue completa para quem não tem suporte à extensão.
   estado de erro), com a limitação declarada de não haver prova num cliente MCP Apps
   real.
 
-*(Implementado no painel visual das duas ferramentas, ainda não lançado; a medição
+*(Implementado no painel visual das duas ferramentas, lançado na 0.27.0; a medição
 honesta — visitas únicas e estrelas nas 4 semanas após a release contra a média
 anterior — só existe depois de publicado, sem atribuir causalidade a um único
 recurso.)*
@@ -704,6 +704,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.27.0 | Painel visual da cidade (MCP App) em `panorama_municipio` e `o_que_mudou_na_cidade`: painel interativo em clientes MCP Apps com seletores de município, UF e mês, seções separadas nunca somadas, meses comparados com denominador, indisponível declarado e copiar o cartão exatamente como veio, com fallback textual completo; testado sem internet, ainda não num cliente MCP Apps real; nenhuma ferramenta nova, segue com 45 (issue #145) |
 | 0.26.0 | Vigia local de novidades da minha cidade (`criar_vigia_cidade`, `listar_vigias_cidade`, `conferir_vigias_cidade` e `remover_vigia_cidade`, 42ª a 45ª ferramentas): acompanhamento de um município sem conta nem alerta automático, com recorte e última leitura num arquivo JSON local, conferência explícita com estado declarado, cartão só com novidade e roteiro de acompanhamento mensal (issue #139) |
 | 0.25.0 | O que mudou na minha cidade (`o_que_mudou_na_cidade`, 41ª ferramenta): resumo mensal de mudanças com comparação mensal e interanual, o que não mudou, cartão compartilhável e roteiro de acompanhamento (issue #136) |
 | 0.24.0 | Pacote instalável `.mcpb` com primeira pergunta guiada: geração reproduzível com soma de verificação, campo protegido para a chave do próprio usuário e asset na release a partir desta versão; instalação real no Claude Desktop ainda sem registro de teste (issue #132) |
