@@ -113,6 +113,43 @@ antes conferir fonte, termos de uso e o que já existe de parecido.
 
 Itens desta lista já entregues, fora da ordem de prioridade.
 
+### 30. Painel visual da cidade (MCP App) com fallback textual (issue #145)
+
+**Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+Primeira experiência visual na conversa, sem virar nova fonte de verdade: o panorama
+e o que mudou na cidade ganham painel interativo em clientes MCP Apps, replicando o
+padrão já provado no cartão semanal do Preço na Bomba, enquanto a resposta textual
+segue completa para quem não tem suporte à extensão.
+
+- `panorama_municipio` e `o_que_mudou_na_cidade` declaram `_meta.ui.resourceUri` para
+  o recurso `ui://portal-transparencia/painel-cidade.html`
+  (`text/html;profile=mcp-app`, documento único e autossuficiente, sem recurso externo
+  nem rastreamento), com seletores de município, UF e mês que chamam as próprias
+  ferramentas pelo cliente (`tools/call`).
+- O painel exibe só o que a ferramenta já declara, sem cálculo novo: transferências da
+  União por grupo e benefícios sociais por programa em seções separadas, nunca
+  somados; meses comparados com denominador do percentual; maiores mudanças, o que
+  não mudou e seções indisponíveis; fonte, período, registros lidos e parcialidade
+  visíveis; copiar usa o `cartao_compartilhavel` exatamente como veio.
+- Seção vazia ou indisponível declarada como tal, nunca como zero nem como
+  estabilidade; aumento/queda com palavra e sinal, nunca só por cor; sem recomendação
+  nem linguagem acusatória; a chave da API nunca é exibida nem pedida no painel.
+- Fallback textual completo: sem suporte a MCP Apps, a resposta em texto continua
+  íntegra e testada; acessibilidade com rótulos, teclado, foco visível, contraste nos
+  temas claro e escuro e aviso para leitores de tela.
+- Fora de escopo: dashboard web separado, mapa, conta, sincronização e qualquer dado
+  saindo da máquina além da consulta já feita.
+- Pronto quando: registro do recurso e das ferramentas, documento e renderização
+  passam nos testes offline (panorama, mudança, seção vazia, falha parcial, cartão e
+  estado de erro), com a limitação declarada de não haver prova num cliente MCP Apps
+  real.
+
+*(Implementado no painel visual das duas ferramentas, ainda não lançado; a medição
+honesta — visitas únicas e estrelas nas 4 semanas após a release contra a média
+anterior — só existe depois de publicado, sem atribuir causalidade a um único
+recurso.)*
+
 ### 29. Vigia local de novidades da minha cidade (issue #139)
 
 **Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso

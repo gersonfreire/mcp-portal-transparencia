@@ -70,6 +70,19 @@ benefits, agencies, and records of individuals and companies.
   within each program (one person may be in more than one), and an empty or unavailable
   section is declared as such, never as zero or stability. A monthly change does not prove
   wrongdoing, cause, or trend. Example: "What changed in Vitória-ES in October 2026?"
+- City visual panel (MCP App; issue #145, not yet released): in clients that support
+  the MCP Apps extension, `panorama_municipio` and `o_que_mudou_na_cidade` show an
+  interactive panel in the conversation — municipality, state (UF), and month
+  selectors, federal transfers by group and social benefits by program in separate
+  sections (never added together), compared months with the percentage denominator,
+  largest changes, what did not change, declared unavailable sections, visible source,
+  period, and partiality, and a button to copy the shareable card exactly as returned.
+  The panel reads the same fields as the text answer, with no new calculation, no
+  external resource, and no tracking, and the API key is never shown or requested in
+  it. Without panel support, nothing changes: the text answer stays complete. Honest
+  limit: tested offline (resource and tool registration, document, and rendering over
+  synthetic answers), not yet in a real MCP Apps client; no client is declared as
+  tested for the panel.
 - Local city watch (released in 0.26.0; `criar_vigia_cidade`,
   `listar_vigias_cidade`, `conferir_vigias_cidade`, `remover_vigia_cidade`): follow a
   municipality with no account, no sign-up, and no automatic alert. The scope (federal
