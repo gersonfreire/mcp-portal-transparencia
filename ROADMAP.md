@@ -145,10 +145,10 @@ retorno mensal que a foto pontual de `o_que_mudou_na_cidade` não dá sozinha.
   tempo real; variação mensal não conclui irregularidade, causa nem tendência.
 - Pronto quando: criar, listar, conferir e remover funcionam offline nos testes de
   transição de estado, linha de base, limiar, parcialidade e arquivo corrompido, e os
-  READMEs distinguem a contagem publicada (41 ferramentas na 0.25.0) da `main` (45).
+  READMEs contam 45 ferramentas na versão publicada 0.26.0.
 
-*(Implementado nas quatro ferramentas do vigia local, na `main` aguardando release:
-45 ferramentas na `main`, 41 na 0.25.0 publicada; a medição de atração — visitas
+*(Implementado nas quatro ferramentas do vigia local, lançado na 0.26.0:
+45 ferramentas na versão publicada; a medição de atração — visitas
 únicas e estrelas comparadas à leitura de 30/12/2026 — só existe depois de publicado,
 sem atribuir causalidade a um único recurso.)*
 
@@ -667,6 +667,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.26.0 | Vigia local de novidades da minha cidade (`criar_vigia_cidade`, `listar_vigias_cidade`, `conferir_vigias_cidade` e `remover_vigia_cidade`, 42ª a 45ª ferramentas): acompanhamento de um município sem conta nem alerta automático, com recorte e última leitura num arquivo JSON local, conferência explícita com estado declarado, cartão só com novidade e roteiro de acompanhamento mensal (issue #139) |
 | 0.25.0 | O que mudou na minha cidade (`o_que_mudou_na_cidade`, 41ª ferramenta): resumo mensal de mudanças com comparação mensal e interanual, o que não mudou, cartão compartilhável e roteiro de acompanhamento (issue #136) |
 | 0.24.0 | Pacote instalável `.mcpb` com primeira pergunta guiada: geração reproduzível com soma de verificação, campo protegido para a chave do próprio usuário e asset na release a partir desta versão; instalação real no Claude Desktop ainda sem registro de teste (issue #132) |
 | 0.23.0 | Instalação em um clique por cliente: botões do VS Code e do Cursor nos READMEs com o passo da chave antes dos botões (nenhuma chave real nos links, que leem a chave do ambiente) e configuração gerada para Claude Desktop, Claude Code e Codex, com `scripts/gerar_instalacao.py` como fonte única (issue #129) |

@@ -21,7 +21,7 @@ def test_cobertura_sem_chave_nem_consulta(cliente, gravador):
     assert res["cobertura"]["consultas_restritas_180_por_minuto"] == 8
     assert res["cobertura"]["municipios_na_lista_do_pacote"] == 5571
     assert "cobertura_e_metodologia" in res["ferramentas"]
-    # 45 na main; a 0.25.0 publicada tem 41 (vigia local aguardando release)
+    # 45 ferramentas na 0.26.0 publicada (41 + 4 do vigia local)
     assert res["quantidade_ferramentas"] == len(res["ferramentas"]) == 45
     assert res["projetos_irmaos"] == [
         "preco-na-bomba-mcp", "escola-da-minha-cidade-mcp", "siconfi-mcp"]
@@ -31,7 +31,8 @@ def test_cobertura_sem_chave_nem_consulta(cliente, gravador):
     assert "saiu na 0.19.0" in res["estado_do_projeto"]
     assert "saiu na 0.20.0" in res["estado_do_projeto"]
     assert "saíram na 0.21.0" in res["estado_do_projeto"]
-    assert "41ª, na 0.25.0 publicada" in res["estado_do_projeto"]
+    assert "41ª, na 0.25.0" in res["estado_do_projeto"]
+    assert "lançado na 0.26.0" in res["estado_do_projeto"]
     assert "vigia local de novidades da cidade" in res["estado_do_projeto"]
 
 
@@ -130,4 +131,4 @@ def test_panorama_municipio_traz_cruzamento(cliente, gravador):
 def test_ferramentas_contam_cobertura():
     nomes = {t.name for t in rodar(server.mcp.list_tools())}
     assert "cobertura_e_metodologia" in nomes
-    assert len(nomes) == 45  # 41 publicadas na 0.25.0 + 4 do vigia na main
+    assert len(nomes) == 45  # 45 publicadas na 0.26.0 (41 + 4 do vigia local)
