@@ -17,11 +17,12 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 45 tools in the published 0.26.0 release (42 dedicated, 3 generic) covering all **133 GET
+- 45 tools in the published 0.27.0 release (42 dedicated, 3 generic) covering all **133 GET
   queries** in the API catalog, plus 9 ready-made prompts: first guided question, investigate a
   supplier, agency spending, federal money in a municipality, parliamentary amendments,
   investigate a bid, check an agreement, get the API key, and period comparison. The 4 local
-  city-watch tools released in 0.26.0 bring the total to 45 in this installation:
+  city-watch tools released in 0.26.0 bring the total to 45, and the city visual panel
+  released in 0.27.0 adds no new tool:
   query tools stay read-only, and creating/checking/removing a watch writes only the local
   watch file.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
@@ -70,7 +71,7 @@ benefits, agencies, and records of individuals and companies.
   within each program (one person may be in more than one), and an empty or unavailable
   section is declared as such, never as zero or stability. A monthly change does not prove
   wrongdoing, cause, or trend. Example: "What changed in Vitória-ES in October 2026?"
-- City visual panel (MCP App; issue #145, not yet released): in clients that support
+- City visual panel (MCP App; released in 0.27.0, issue #145): in clients that support
   the MCP Apps extension, `panorama_municipio` and `o_que_mudou_na_cidade` show an
   interactive panel in the conversation — municipality, state (UF), and month
   selectors, federal transfers by group and social benefits by program in separate
@@ -133,7 +134,7 @@ Anyone who wants to support the maintenance with a monthly amount can do so on P
 the server stays free and complete for everyone, and the star above remains the immediate way
 to help.
 
-Version 0.26.0 (2026-12-31). Young, fast-moving project: there is no published continuous-use
+Version 0.27.0 (2026-12-31). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 

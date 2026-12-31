@@ -11,7 +11,7 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão 0.26.0 (31/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> **Versão 0.27.0 (31/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
 > roteiros prontos e uma rodada de validação contra a API real publicada, mas ainda não há
 > validação em uso contínuo nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
@@ -22,11 +22,12 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 45 ferramentas na versão publicada 0.26.0, sendo 42 dedicadas e 3 genéricas que cobrem as 133
+- 45 ferramentas na versão publicada 0.27.0, sendo 42 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
   `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0;
   `o_que_mudou_na_cidade`, a 41ª, saiu na 0.25.0; e as 4 ferramentas do vigia local de
-  novidades da cidade saíram na 0.26.0): as de consulta seguem somente leitura, e
+  novidades da cidade saíram na 0.26.0; e o painel visual da cidade saiu na 0.27.0, sem
+  ferramenta nova): as de consulta seguem somente leitura, e
   criar/conferir/remover vigia gravam só o arquivo local de vigias. No modo HTTP com a chave
   por usuário ligada, somam-se 2 ferramentas de configuração (`configurar_chave` e
   `esquecer_chave`), totalizando até 47 ferramentas expostas.
@@ -62,7 +63,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   beneficiários são somados dentro de cada programa (uma pessoa pode estar em mais de um)
   e seção vazia ou indisponível vem declarada, nunca como zero nem como estabilidade.
   Variação mensal não prova irregularidade, causa nem tendência.
-- Painel visual da cidade (MCP App; issue #145, ainda não lançado): em clientes com
+- Painel visual da cidade (MCP App; lançado na 0.27.0, issue #145): em clientes com
   suporte à extensão MCP Apps, `panorama_municipio` e `o_que_mudou_na_cidade` mostram
   um painel interativo na conversa — seletores de município, UF e mês, transferências
   da União por grupo e benefícios sociais por programa em seções separadas (nunca
@@ -152,7 +153,7 @@ sendo a forma imediata de ajudar.
 
 ## Estado do projeto e validação
 
-A versão atual é a **0.26.0**, de 31/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+A versão atual é a **0.27.0**, de 31/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
 Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
 fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
 
@@ -368,7 +369,7 @@ caracteres, traz cidade, meses comparados, as três maiores mudanças, fonte e l
 sem linguagem acusatória e sem recomendação. Limite honesto: a comparação mensal descreve os
 registros lidos e não prova irregularidade, causa nem tendência — pode refletir calendário de
 pagamento, revisão de valores ou mudança de metodologia que a API não sinaliza.
-Painel visual da cidade (MCP App, issue #145, ainda não lançado): em clientes com
+Painel visual da cidade (MCP App, lançado na 0.27.0, issue #145): em clientes com
 suporte à extensão MCP Apps (`io.modelcontextprotocol/ui`), `panorama_municipio` e
 `o_que_mudou_na_cidade` declaram `_meta.ui.resourceUri` para o recurso
 `ui://portal-transparencia/painel-cidade.html` (`text/html;profile=mcp-app`, documento

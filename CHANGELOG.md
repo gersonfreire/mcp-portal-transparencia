@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.27.0] - 2026-12-31
+
 ### Adicionado
 
 - Painel visual da cidade (MCP App, issue #145): `panorama_municipio` e
@@ -614,7 +616,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.26.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.23.0...v0.24.0
