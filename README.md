@@ -22,12 +22,14 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 41 ferramentas somente leitura, sendo 38 dedicadas e 3 genéricas que cobrem as 133
+- 41 ferramentas na versão publicada 0.25.0, sendo 38 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
   `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0;
-  `o_que_mudou_na_cidade`, a 41ª, saiu na 0.25.0).
-  No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas
-  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 43 ferramentas expostas.
+  `o_que_mudou_na_cidade`, a 41ª, saiu na 0.25.0). Na `main`, aguardando release, somam-se as
+  4 ferramentas do vigia local de novidades da cidade (45 no total nesta instalação): as de
+  consulta seguem somente leitura, e criar/conferir/remover vigia gravam só o arquivo local
+  de vigias. No modo HTTP com a chave por usuário ligada, somam-se 2 ferramentas
+  de configuração (`configurar_chave` e `esquecer_chave`), totalizando até 47 ferramentas expostas na `main`.
 - 9 roteiros prontos (prompts MCP) no menu do cliente: primeira pergunta guiada, investigar
   fornecedor, gastos de um órgão, dinheiro federal no município, emendas parlamentares, investigar
   licitação, conferir convênio, obter a chave da API e comparar períodos.
@@ -60,6 +62,19 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   beneficiários são somados dentro de cada programa (uma pessoa pode estar em mais de um)
   e seção vazia ou indisponível vem declarada, nunca como zero nem como estabilidade.
   Variação mensal não prova irregularidade, causa nem tendência.
+- Vigia local de novidades da minha cidade (na `main`, aguardando release;
+  `criar_vigia_cidade`, `listar_vigias_cidade`, `conferir_vigias_cidade` e
+  `remover_vigia_cidade`): acompanhar um município sem conta, sem cadastro e sem alerta
+  automático. A pessoa cadastra o recorte (transferências por grupo, benefícios por
+  programa — Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo — e limiar opcional de
+  variação em % ou em R$) num arquivo JSON local configurável
+  (`PORTAL_TRANSPARENCIA_VIGIAS_CIDADE`, padrão `dados/vigias-cidade.json`), confere
+  quando quiser e recebe só o que mudou desde a última leitura guardada, em estado
+  declarado: linha de base (primeira conferência), novidade, sem novidade relevante ou
+  indisponível/parcial. Cartão compartilhável de até 700 caracteres só quando houver
+  novidade, com fonte, meses e link da vitrine. Nenhum dado sai da máquina além das
+  consultas à API oficial, a chave nunca vai para o arquivo de vigias e a defasagem
+  mensal da fonte vem declarada em toda resposta.
 - Emendas parlamentares: autor, destino e execução por etapa (empenhado, liquidado, pago e
   restos) numa só resposta, com ranking e convênios, parcerias e documentos relacionados. A API
   não devolve o valor indicado da emenda, e a resposta diz isso em vez de trocar uma etapa por
@@ -89,7 +104,9 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   quando a exportação é parcial.
 - Transportes `stdio` (Claude Desktop, Claude Code) e HTTP `streamable-http` (conector personalizado).
 - Respeita os limites de requisição do Portal, junta páginas e devolve erros em português claro.
-- Por padrão, a chave da API vem de variável de ambiente e nada é gravado em disco.
+- Por padrão, a chave da API vem de variável de ambiente e nada é gravado em disco; a
+  única exceção é o arquivo local de vigias da cidade, criado só quando a pessoa pede
+  um vigia (apagar o arquivo apaga todas as vigias).
 - Opcional no modo HTTP: cada usuário informa a própria chave numa página do servidor, fora da
   conversa (`configurar_chave`). A chave fica só na memória, ligada à sessão MCP, com limite de
   requisições próprio e validade padrão de 8 horas; `esquecer_chave` a apaga na hora.
@@ -178,6 +195,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `comparar_gastos_orgao` | Compara empenhado, liquidado e pago de um órgão entre dois anos, com variação absoluta e percentual |
 | `comparar_periodos_municipio` | Compara transferências e totais de benefícios de um município entre dois meses, com variação absoluta e percentual |
 | `o_que_mudou_na_cidade` | Resumo mensal de mudanças do município (mês anterior e mesmo mês do ano anterior): maiores mudanças, o que não mudou, cartão compartilhável e roteiro de acompanhamento |
+| `criar_vigia_cidade` / `listar_vigias_cidade` / `conferir_vigias_cidade` / `remover_vigia_cidade` | Vigia local de novidades da cidade (na `main`, aguardando release): criar, listar, conferir e remover vigias por município e recorte num arquivo JSON local, sem conta nem alerta automático; a conferência diz só o que mudou desde a última leitura |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
 | `listar_contratos` | Contratos por órgão, UG e período |
@@ -253,6 +271,10 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
   *Comparar períodos*.
 - **O que mudou:** "O que mudou em Vitória-ES em outubro de 2026?" — usa
   `o_que_mudou_na_cidade`, com cartão compartilhável e o que não mudou.
+- **Vigia da cidade:** "Acompanhe Vitória-ES, só o FPM e o Novo Bolsa Família, e me
+  avise quando eu conferir se variar mais de 10%" — usa `criar_vigia_cidade`; depois,
+  uma vez por mês, "Tem novidade nas cidades que acompanho?" usa
+  `conferir_vigias_cidade`.
 - **Execução orçamentária:** "O Ministério da Educação executou quanto do orçamento
   atualizado de 2025? Quanto foi empenhado, liquidado e pago, e qual o saldo após o
   empenho?" — usa `execucao_orcamentaria`.
@@ -302,7 +324,7 @@ Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `ver
 `resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
 `dossie_convenio`, `trilha_do_recurso`, `dispensas_repetidas`,
 `comparar_gastos_orgao`, `comparar_periodos_municipio`, `o_que_mudou_na_cidade`,
-`execucao_orcamentaria` e
+`conferir_vigias_cidade`, `execucao_orcamentaria` e
 `cobertura_e_metodologia`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
@@ -334,6 +356,31 @@ caracteres, traz cidade, meses comparados, as três maiores mudanças, fonte e l
 sem linguagem acusatória e sem recomendação. Limite honesto: a comparação mensal descreve os
 registros lidos e não prova irregularidade, causa nem tendência — pode refletir calendário de
 pagamento, revisão de valores ou mudança de metodologia que a API não sinaliza.
+Vigia local da cidade: `criar_vigia_cidade` guarda município, recorte (grupos de
+transferência e/ou programas; omitir um dos dois acompanha todos, lista vazia exclui a
+seção) e limiar opcional (percentual e/ou em reais; sem limiar vale o critério padrão
+de 5% e R$ 1.000,00, ou 10 beneficiários somados) num arquivo JSON local —
+`PORTAL_TRANSPARENCIA_VIGIAS_CIDADE` ou o parâmetro `arquivo_vigias`, padrão
+`dados/vigias-cidade.json`. `conferir_vigias_cidade` busca o mês mais recente com
+dados localizados (procurando até 3 meses para trás, ou o mês informado), compara com
+a última leitura guardada e declara o estado: `linha_de_base` na primeira conferência,
+`novidade`, `sem_novidade_relevante` ou `indisponivel_parcial`; seção vazia ou com
+falha nunca vira zero nem estabilidade, percentual é omitido com base zero, negativa
+ou parcial, e a base de uma seção que falhou é preservada para a conferência seguinte.
+Vigia guardada corrompida aparece como bloco indisponível com motivo, sem derrubar a
+conferência das demais; arquivo inteiro ilegível não é sobrescrito. O cartão
+compartilhável (até 700 caracteres) só sai com novidade. O vigia foi desenhado para
+o uso local (`stdio`); no modo HTTP o arquivo fica no servidor de quem opera,
+compartilhado entre sessões, e o caminho só vem da configuração de quem opera — o
+parâmetro `arquivo_vigias` é recusado nesse modo. Roteiro de acompanhamento
+mensal: crie o vigia uma vez, confira uma vez por mês (a fonte é mensal, com
+defasagem declarada — conferir toda semana não traz mês novo), leia variação sem
+concluir irregularidade, causa ou tendência, confira fonte e meses em
+`panorama_municipio`/`o_que_mudou_na_cidade` e, quando algo chamar atenção, peça o
+documento correspondente ao órgão responsável (ouvidoria ou Lei de Acesso à
+Informação) e publique a resposta ao lado do número. A resposta traz esse roteiro
+para cidadão, auditor independente e sociedade civil organizada, e aceita
+`formato="markdown"` ou `"csv"` com fonte e parcialidade dentro do conteúdo.
 Execução orçamentária: `execucao_orcamentaria` faz uma consulta de orçamento da despesa e
 uma de despesas (até `paginas` páginas cada, no máximo 40 requisições). O denominador é o
 orçamento atualizado — o autorizado após créditos e remanejamentos —, não a LOA inicial, que
@@ -837,6 +884,7 @@ Nunca cole a chave na conversa: o link é o único lugar para ela. Se o link ven
 | `PORTAL_TRANSPARENCIA_VALORES_NUMERICOS` | `1` | `0` mantém os valores em reais como texto, como a API envia |
 | `PORTAL_TRANSPARENCIA_CACHE_SEGUNDOS` | — | Tempo de guarda do cache de respostas, em segundos, para todas as consultas; `0` desliga. Sem a variável, vale a tabela por tipo de dado (órgãos 24 h; restritas, sanções, servidores e documento de pessoa 2 min; demais 10 min) |
 | `PORTAL_TRANSPARENCIA_PEDIDO_ESTRELA` | `1` | `0` desliga o pedido de estrela no GitHub que aparece uma vez por sessão, na quinta resposta com sucesso, fora dos dados e do bloco `fonte` |
+| `PORTAL_TRANSPARENCIA_VIGIAS_CIDADE` | `dados/vigias-cidade.json` | Arquivo JSON local das vigias de novidades da cidade (na `main`, aguardando release); apagar o arquivo apaga todas as vigias, e a chave da API nunca é gravada nele |
 
 Veja `.env.example`.
 

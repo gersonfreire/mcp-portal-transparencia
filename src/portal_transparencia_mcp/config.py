@@ -86,6 +86,9 @@ def orientacao_chave() -> dict:
                 "listar_endpoints e descrever_endpoint (o catálogo de consultas)",
                 "buscar_municipio (código IBGE pelo nome e UF)",
                 "cobertura_e_metodologia (cobertura, método e limitações)",
+                "criar_vigia_cidade, listar_vigias_cidade e remover_vigia_cidade "
+                "(o vigia local fica num arquivo desta máquina; só conferir_vigias_cidade "
+                "consulta a API e exige a chave)",
             ],
             "exige_chave": (
                 "Todas as consultas de dados do Portal (despesas, contratos, "

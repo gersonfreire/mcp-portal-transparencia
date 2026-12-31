@@ -7,6 +7,34 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Vigia local de novidades da minha cidade (issue #139): ferramentas
+  `criar_vigia_cidade`, `listar_vigias_cidade`, `conferir_vigias_cidade` e
+  `remover_vigia_cidade` para acompanhar um município sem conta, sem cadastro e sem
+  alerta automático em segundo plano. O recorte (transferências da União por grupo,
+  benefícios por programa — Novo Bolsa Família, BPC, Pé-de-Meia e Gás do Povo, com
+  beneficiários somados dentro de cada programa e o aviso de que uma pessoa pode estar
+  em mais de um — e limiar opcional de variação em % ou em R$) e a última leitura ficam
+  num arquivo JSON local configurável (`PORTAL_TRANSPARENCIA_VIGIAS_CIDADE` ou
+  parâmetro `arquivo_vigias`, padrão `dados/vigias-cidade.json`); nenhum dado sai da
+  máquina além das consultas à API oficial e a chave da API nunca é gravada no arquivo.
+  A conferência é explícita: busca o mês mais recente com dados localizados (até 3
+  meses para trás, ou o mês informado), compara com a última leitura guardada e declara
+  o estado — linha de base na primeira conferência, novidade, sem novidade relevante
+  ou indisponível/parcial — com valores anterior/atual, variação e período. Seção
+  vazia ou com falha nunca vira zero nem estabilidade, percentual é omitido com base
+  zero, negativa ou parcial, a base de uma seção que falhou é preservada, e vigia
+  guardada corrompida vira bloco indisponível com motivo, sem derrubar a conferência
+  das demais. Cartão compartilhável de até 700 caracteres só quando houver novidade,
+  com cidade, meses, fonte e link da vitrine, sem linguagem acusatória nem
+  recomendação; roteiro de acompanhamento mensal para cidadão, auditor independente e
+  sociedade civil organizada; defasagem mensal da fonte declarada em toda resposta;
+  exportação Markdown/CSV da conferência com fonte e parcialidade dentro do conteúdo.
+  Transferências e benefícios nunca são somados entre si, e variação mensal não prova
+  irregularidade, causa nem tendência. Na `main` o servidor passa a 45 ferramentas; a
+  versão publicada segue sendo a 0.25.0, com 41.
+
 ## [0.25.0] - 2026-12-30
 
 ### Adicionado

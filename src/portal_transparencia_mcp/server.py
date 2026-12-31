@@ -23,7 +23,7 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 
-from . import __version__, catalogo, chave_usuario, exportacao, fonte as fonte_irmaos, municipios, roteiros, valores
+from . import __version__, catalogo, chave_usuario, exportacao, fonte as fonte_irmaos, municipios, roteiros, valores, vigias_cidade
 from . import formatos as fmt
 from .cliente import (
     ChaveAusente,
@@ -58,7 +58,7 @@ Como usar:
   trilha_do_recurso, dispensas_repetidas,
   dossie_convenio, verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
   comparar_gastos_orgao, comparar_periodos_municipio, o_que_mudou_na_cidade,
-  execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
+  conferir_vigias_cidade, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
   ou planilha com
   números crus (coluna "secao" nas combinadas).
@@ -66,6 +66,12 @@ Como usar:
   próprio conteúdo e no campo "parcial".
 - Para achar o código de um órgão pelo nome, use buscar_orgao. Para o código IBGE de um
   município pelo nome e UF, use buscar_municipio.
+- Para acompanhar uma cidade ao longo dos meses, use o vigia local
+  (criar_vigia_cidade, listar_vigias_cidade, conferir_vigias_cidade e
+  remover_vigia_cidade): as vigias e a última leitura ficam num arquivo JSON na
+  máquina de quem usa, sem conta nem alerta automático; a conferência é explícita
+  e responde só o que mudou desde a última, com a defasagem mensal da fonte
+  declarada. A primeira conferência é a linha de base.
 - Se a pessoa perguntar como obter ou configurar a chave da API ("como obtenho a chave?",
   "qual chave é essa?", "como configuro a chave?") ou uma consulta falhar por falta de
   chave, use como_obter_chave e repasse o passo a passo, com o link de cadastro. Nunca
@@ -82,6 +88,11 @@ Como usar:
 """
 
 LEITURA = ToolAnnotations(read_only_hint=True, open_world_hint=True, idempotent_hint=True, destructive_hint=False)
+# Vigia local: criar/remover/conferir gravam só o arquivo de vigias desta máquina.
+ESCRITA_LOCAL = ToolAnnotations(read_only_hint=False, open_world_hint=False, idempotent_hint=False, destructive_hint=False)
+ESCRITA_LOCAL_CONSULTA = ToolAnnotations(read_only_hint=False, open_world_hint=True, idempotent_hint=False, destructive_hint=False)
+REMOCAO_LOCAL = ToolAnnotations(read_only_hint=False, open_world_hint=False, idempotent_hint=True, destructive_hint=True)
+LEITURA_LOCAL = ToolAnnotations(read_only_hint=True, open_world_hint=False, idempotent_hint=True, destructive_hint=False)
 
 mcp = MCPServer(
     "portal-transparencia",
@@ -539,6 +550,51 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
         motivos.extend(res.get("parcial_motivos") or [])
         return ("Portal da Transparência — execução orçamentária",
                 res.get("parametros") or {}, secoes, motivos)
+    if "conferencias" in res and "arquivo_vigias" in res:  # conferir_vigias_cidade
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        resumo, novidades, linhas_todas, indisponiveis, cartoes = [], [], [], [], []
+        for conf in res.get("conferencias") or []:
+            mun = conf.get("municipio") or {}
+            resumo.append({
+                "vigia_id": conf.get("vigia_id"),
+                "municipio": f"{mun.get('nome')}-{mun.get('uf')} ({mun.get('codigo_ibge')})",
+                "estado": conf.get("estado"),
+                "mes_conferido": conf.get("mes_conferido"),
+                "mes_leitura_anterior": conf.get("mes_leitura_anterior"),
+                "parcial": conf.get("parcial"),
+                "motivo": conf.get("motivo"),
+            })
+            for linha in conf.get("novidades") or []:
+                novidades.append({"vigia_id": conf.get("vigia_id"), **linha})
+            for linha in conf.get("linhas") or []:
+                linhas_todas.append({"vigia_id": conf.get("vigia_id"), **linha})
+            for item in conf.get("secoes_indisponiveis") or []:
+                indisponiveis.append({"vigia_id": conf.get("vigia_id"), **item})
+            if conf.get("cartao_compartilhavel"):
+                cartoes.append({"vigia_id": conf.get("vigia_id"),
+                                "cartao": conf["cartao_compartilhavel"]})
+        for bloco in res.get("vigias_indisponiveis") or []:
+            indisponiveis.append(dict(bloco))
+        secoes.append(("Conferências", resumo))
+        secoes.append(("Novidades desde a última conferência", novidades))
+        secoes.append(("Linhas comparadas", linhas_todas))
+        secoes.append(("Seções e vigias indisponíveis", indisponiveis))
+        if cartoes:
+            secoes.append(("Cartão compartilhável", cartoes))
+        roteiro = res.get("roteiro_acompanhamento_mensal") or {}
+        secoes.append(("Roteiro de acompanhamento mensal",
+                       [{"publico": publico, "passo": passo}
+                        for publico, passos in roteiro.items() for passo in passos]))
+        secoes.append(("Limitações", [{"limitacao": item}
+                                      for item in res.get("limitacoes") or []]))
+        motivos.extend(res.get("parcial_motivos") or [])
+        parametros = {"arquivo_vigias": res.get("arquivo_vigias"),
+                      "conferido_em": res.get("conferido_em"),
+                      "defasagem_fonte": res.get("defasagem_fonte")}
+        return ("Portal da Transparência — vigia local de novidades da cidade",
+                parametros, secoes, motivos)
     if "cartao_compartilhavel" in res and "comparacoes" in res:  # o_que_mudou_na_cidade
         secoes = []
         if res.get("alertas"):
@@ -636,7 +692,7 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
                     "resumir_consulta, panorama_municipio, panorama_emendas, "
                     "comparar_gastos_orgao, "
                     "comparar_periodos_municipio, o_que_mudou_na_cidade, "
-                    "execucao_orcamentaria e "
+                    "conferir_vigias_cidade, execucao_orcamentaria e "
                     "cobertura_e_metodologia. "
                     "Use formato='json' nesta consulta."
                 )
@@ -837,8 +893,19 @@ def _talvez_cruzamento(res: dict[str, Any], argumentos: dict[str, Any]) -> None:
 
 
 
-def ferramenta(func):
-    """Registra a ferramenta como somente leitura e traduz erros para mensagens claras.
+def ferramenta(func=None, *, anotacoes: ToolAnnotations = LEITURA):
+    """Registra a ferramenta (somente leitura, salvo anotação explícita) e traduz erros.
+
+    As ferramentas do vigia local gravam o arquivo de vigias desta máquina e
+    declaram isso nas anotações; as de consulta seguem somente leitura.
+    """
+    if func is None:
+        return functools.partial(ferramenta, anotacoes=anotacoes)
+    return _registrar_ferramenta(func, anotacoes)
+
+
+def _registrar_ferramenta(func, anotacoes: ToolAnnotations):
+    """Registra a ferramenta com as anotações dadas e traduz erros para mensagens claras.
 
     Também recebe o contexto da requisição para usar a chave que o usuário informou na sessão, quando
     houver; o parâmetro ``ctx`` não aparece no esquema da ferramenta.
@@ -875,7 +942,7 @@ def ferramenta(func):
             dica = (" Ou use a ferramenta configurar_chave para informar a sua chave sem colá-la na conversa."
                     if _cofre else "")
             raise ToolError(str(exc) + dica) from None
-        except ErroPortal as exc:
+        except (ErroPortal, vigias_cidade.ErroVigiaCidade) as exc:
             raise ToolError(str(exc)) from None
         finally:
             trilha_da_consulta.reset(marca_trilha)
@@ -892,7 +959,7 @@ def ferramenta(func):
         "ctx": Context,
         "return": assinatura.return_annotation,
     }
-    return mcp.tool(annotations=LEITURA)(envolvida)
+    return mcp.tool(annotations=anotacoes)(envolvida)
 
 
 async def _listar(caminho: str, params: dict[str, Any], pagina: int = 1, paginas: int = 1) -> dict[str, Any]:
@@ -1006,7 +1073,12 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "irmãos, lançada na 0.18.0. O dossiê do convênio "
             "(dossie_convenio, 37ª ferramenta) saiu na 0.19.0. A trilha do recurso "
             "(trilha_do_recurso) e as dispensas repetidas (dispensas_repetidas) "
-            "são as ferramentas mais recentes, lançadas na 0.21.0. "
+            "saíram na 0.21.0; como_obter_chave, a 40ª, na 0.22.0; e "
+            "o_que_mudou_na_cidade, a 41ª, na 0.25.0 publicada. Na main, "
+            "aguardando release, o vigia local de novidades da cidade "
+            "(criar_vigia_cidade, listar_vigias_cidade, conferir_vigias_cidade "
+            "e remover_vigia_cidade) acompanha um município sem conta, com as "
+            "vigias e a última leitura num arquivo JSON local. "
             "O OAuth 2.1 "
             "do modo HTTP (resource server de provedor externo, sem "
             "cobrança) saiu na 0.20.0. Apoio pelo Patreon (gersonamorim) "
@@ -1087,6 +1159,13 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "Exportação markdown/csv carrega título, parâmetros, fonte, "
             "cruzamento sugerido e aviso de parcialidade dentro do próprio "
             "conteúdo; exportação e erro não carregam o pedido de estrela.",
+            "Vigia local de novidades da cidade: criar, listar, conferir e remover "
+            "vigias por município e recorte num arquivo JSON local configurável "
+            "(PORTAL_TRANSPARENCIA_VIGIAS_CIDADE), sem conta, sem alerta automático "
+            "e sem a chave da API no arquivo; a conferência compara o mês mais "
+            "recente disponível com a última leitura guardada e declara o estado "
+            "(linha de base, novidade, sem novidade relevante ou "
+            "indisponível/parcial), com a defasagem mensal da fonte em toda resposta.",
             "Cache de respostas só em memória e separado por chave de API: "
             "órgãos por um dia, consultas restritas, de sanções, de "
             "servidores ou com documento de pessoa por 2 minutos, demais "
@@ -4431,6 +4510,580 @@ async def o_que_mudou_na_cidade(
 
 
 
+# ---------------------------------------------------------------- vigia local da cidade
+
+_ROTEIRO_VIGIA = {
+    "cidadao": [
+        "Crie o vigia uma vez (criar_vigia_cidade) para a sua cidade, com o recorte "
+        "que importa para você e, se quiser, um limiar de variação em % ou em R$.",
+        "Confira uma vez por mês (conferir_vigias_cidade): a primeira conferência é "
+        "a linha de base e as seguintes dizem só o que mudou desde a última. A fonte "
+        "é mensal e tem defasagem, então conferir toda semana não traz mês novo.",
+        "Leia variação como pergunta, não como conclusão: ela não prova "
+        "irregularidade, causa nem tendência, e pode ser calendário de pagamento.",
+        "Se algo chamar atenção, confira o bloco fonte e abra panorama_municipio e "
+        "o_que_mudou_na_cidade nos mesmos meses antes de compartilhar o cartão.",
+    ],
+    "auditor_independente": [
+        "Registre município, recorte, limiar, mês conferido, mês da leitura anterior "
+        "e parcialidade de cada conferência; o arquivo local guarda a última leitura.",
+        "Para uma novidade, abra panorama_municipio e comparar_periodos_municipio nos "
+        "mesmos meses e confira os registros que formam o grupo ou o programa.",
+        "Trate a variação como pergunta de partida: procure a explicação e o documento "
+        "na fonte oficial (e, se preciso, peça o documento ao órgão responsável pela "
+        "ouvidoria ou pela Lei de Acesso à Informação) antes de qualquer conclusão.",
+        "Seção vazia ou indisponível não é zero nem estabilidade: declare a lacuna na "
+        "trilha e confira de novo no mês seguinte.",
+    ],
+    "sociedade_civil_organizada": [
+        "Publique a série mensal com fonte, meses comparados, limiar usado e seções "
+        "indisponíveis, sem somar transferências com benefícios.",
+        "Compartilhe o cartão só quando houver novidade, e mostre também os meses sem "
+        "novidade relevante, para a série não virar só alarme.",
+        "Cruze pelo código IBGE com os projetos irmãos (preço de combustível e GLP, "
+        "escolas e IDEB, finanças da prefeitura) usando cruzamento_sugerido.",
+        "Quando uma mudança chamar atenção, peça o documento correspondente ao órgão "
+        "responsável e publique a resposta ao lado do número.",
+    ],
+}
+
+ArquivoVigiasParam = Annotated[str | None, Field(description=(
+    "Caminho do arquivo JSON local de vigias. Padrão: variável "
+    "PORTAL_TRANSPARENCIA_VIGIAS_CIDADE ou dados/vigias-cidade.json."))]
+
+
+# Ligado por main() no transporte HTTP: lá o arquivo de vigias é o do servidor
+# de quem opera (compartilhado entre sessões), e o caminho só vem da configuração
+# de quem opera — nunca de parâmetro de quem chama, para a ferramenta não gravar
+# em caminho arbitrário do servidor. O vigia foi desenhado para o uso local.
+_modo_http = False
+
+
+def _caminho_vigias(arquivo_vigias: str | None) -> Any:
+    if _modo_http and arquivo_vigias:
+        raise vigias_cidade.ErroVigiaCidade(
+            "No modo HTTP o caminho do arquivo de vigias não vem de parâmetro: quem "
+            "opera o servidor o define na variável PORTAL_TRANSPARENCIA_VIGIAS_CIDADE. "
+            "O vigia foi desenhado para o uso local (stdio), com o arquivo na máquina "
+            "de cada pessoa.")
+    return vigias_cidade.resolver_caminho(arquivo_vigias)
+
+
+def _resposta_vigia_base(caminho: Any) -> dict[str, Any]:
+    return {
+        "arquivo_vigias": str(caminho),
+        "defasagem_fonte": vigias_cidade.DEFASAGEM_FONTE,
+        "observacao": vigias_cidade.OBSERVACAO,
+    }
+
+
+@ferramenta(anotacoes=ESCRITA_LOCAL)
+async def criar_vigia_cidade(
+    municipio: Annotated[str, Field(description="Código IBGE de 7 dígitos ou nome do município, com a UF no fim se quiser ('Vitória, ES').")],
+    uf: Annotated[str | None, Field(description="Sigla da UF, para desambiguar nomes repetidos.")] = None,
+    grupos_transferencia: Annotated[list[str] | None, Field(description="Grupos de transferência a acompanhar pelo nome (ex.: ['FPM']). Omita para todos; lista vazia acompanha só benefícios.")] = None,
+    programas: Annotated[list[str] | None, Field(description="Programas a acompanhar: novo-bolsa-familia, bpc, pe-de-meia, gas-do-povo. Omita para todos; lista vazia acompanha só transferências.")] = None,
+    limiar_percentual: Annotated[float | None, Field(description="Novidade a partir desta variação percentual sobre a leitura anterior (ex.: 10 para 10%).")] = None,
+    limiar_reais: Annotated[float | None, Field(description="Novidade a partir desta variação em reais nos valores em R$ (ex.: 50000).")] = None,
+    arquivo_vigias: ArquivoVigiasParam = None,
+) -> dict[str, Any]:
+    """Cria um vigia local de novidades de um município (transferências por grupo
+    e/ou benefícios por programa, com limiar opcional), guardado em arquivo JSON
+    nesta máquina, sem conta nem alerta automático. Ex.: "Acompanhe Vitória-ES."
+    """
+    mun = _resolver_municipio(municipio, uf)
+    grupos = vigias_cidade.normalizar_grupos(grupos_transferencia)
+    programas_ok = vigias_cidade.normalizar_programas(programas)
+    if grupos == [] and programas_ok == []:
+        raise vigias_cidade.ErroVigiaCidade(
+            "Recorte vazio: informe grupos de transferência, programas, ou omita os "
+            "dois para acompanhar transferências e benefícios.")
+    recorte = {
+        "grupos_transferencia": grupos,
+        "programas": programas_ok,
+        "limiar_percentual": vigias_cidade.validar_limiar(limiar_percentual, "percentual"),
+        "limiar_reais": vigias_cidade.validar_limiar(limiar_reais, "em reais"),
+    }
+    caminho = _caminho_vigias(arquivo_vigias)
+    arquivo = vigias_cidade.ler_arquivo(caminho)
+    arquivo.exigir_gravavel()
+    vigia = {
+        "id": vigias_cidade.novo_id({v["id"] for v in arquivo.vigias}),
+        "municipio": {"nome": mun["nome"], "uf": mun["uf"],
+                      "codigo_ibge": mun["codigo_ibge"]},
+        "recorte": recorte,
+        "criada_em": dt.datetime.now(FUSO).isoformat(timespec="seconds"),
+        "ultima_leitura": None,
+    }
+    arquivo.brutas.append(vigia)
+    arquivo.vigias.append(vigia)
+    arquivo.gravar()
+    return {
+        "vigia_criada": vigias_cidade.vigia_publica(vigia),
+        "total_vigias": len(arquivo.vigias),
+        "criterio_novidade": vigias_cidade.criterio_limiar(recorte),
+        "proximo_passo": (
+            "Confira o vigia (conferir_vigias_cidade): a primeira conferência vira a "
+            "linha de base, declarada como tal, e as seguintes mostram só o que "
+            "mudou desde a última leitura guardada."),
+        **_resposta_vigia_base(caminho),
+    }
+
+
+@ferramenta(anotacoes=LEITURA_LOCAL)
+async def listar_vigias_cidade(
+    arquivo_vigias: ArquivoVigiasParam = None,
+) -> dict[str, Any]:
+    """Lista os vigias locais de novidades da cidade guardados no arquivo JSON
+    desta máquina, com recorte, limiar e última leitura de cada um; vigia
+    corrompida aparece como bloco indisponível. Ex.: "Quais cidades acompanho?"
+    """
+    caminho = _caminho_vigias(arquivo_vigias)
+    arquivo = vigias_cidade.ler_arquivo(caminho)
+    indisponiveis = list(arquivo.indisponiveis)
+    if arquivo.ilegivel is not None:
+        indisponiveis.append(arquivo.bloco_ilegivel())
+    return {
+        "vigias": [vigias_cidade.vigia_publica(v) for v in arquivo.vigias],
+        "vigias_indisponiveis": indisponiveis,
+        "total_vigias": len(arquivo.vigias),
+        **_resposta_vigia_base(caminho),
+    }
+
+
+@ferramenta(anotacoes=REMOCAO_LOCAL)
+async def remover_vigia_cidade(
+    vigia_id: Annotated[str, Field(description="Id da vigia, como aparece em listar_vigias_cidade.")],
+    arquivo_vigias: ArquivoVigiasParam = None,
+) -> dict[str, Any]:
+    """Remove um vigia local de novidades da cidade do arquivo JSON desta
+    máquina, pelo id; as demais vigias e registros corrompidos ficam como
+    estão. Ex.: "Pare de acompanhar a vigia abc123."
+    """
+    caminho = _caminho_vigias(arquivo_vigias)
+    arquivo = vigias_cidade.ler_arquivo(caminho)
+    arquivo.exigir_gravavel()
+    alvo = next((v for v in arquivo.vigias if v["id"] == (vigia_id or "").strip()), None)
+    if alvo is None:
+        raise vigias_cidade.ErroVigiaCidade(
+            f"Vigia não encontrada: {vigia_id!r}. Use listar_vigias_cidade para ver "
+            "os ids guardados.")
+    arquivo.brutas = [item for item in arquivo.brutas if item is not alvo]
+    arquivo.vigias = [v for v in arquivo.vigias if v is not alvo]
+    arquivo.gravar()
+    return {
+        "vigia_removida": vigias_cidade.vigia_publica(alvo),
+        "total_vigias": len(arquivo.vigias),
+        **_resposta_vigia_base(caminho),
+    }
+
+
+async def _leitura_cidade(codigo: str, mes: int, recorte: dict[str, Any],
+                          paginas: int) -> dict[str, Any]:
+    """Lê as seções do recorte num mês; seção vazia ou com falha vem declarada."""
+    c = cliente()
+    secoes: dict[str, Any] = {}
+
+    async def transferencias_parte() -> dict[str, Any]:
+        try:
+            r = await c.get_paginas("/api-de-dados/despesas/transferencias",
+                                    {"mesAno": mes, "codigoIbge": codigo, "pagina": 1},
+                                    paginas)
+        except (ChaveAusente, ChaveRecusada):
+            raise
+        except ErroPortal as exc:
+            return {"estado": "erro", "mes_ano": mes, "motivo": str(exc)}
+        itens = valores.converter(r.get("itens") or [])
+        if not itens:
+            return {"estado": "vazia", "mes_ano": mes,
+                    "motivo": "Nenhuma transferência localizada no mês; seção vazia, "
+                              "declarada como indisponível para comparação, nunca "
+                              "como zero; o mês pode ainda não estar publicado."}
+        por_grupo = {linha["tipoTransferencia"]: linha["valor"]
+                     for linha in _agrupar_rotulo(itens, "tipoTransferencia",
+                                                  limite=10_000)}
+        grupos = recorte.get("grupos_transferencia")
+        sem_registro: list[str] = []
+        if grupos is not None:
+            filtrado: dict[str, Any] = {}
+            por_norma = {vigias_cidade.normalizar(g): (g, v) for g, v in por_grupo.items()}
+            for grupo in grupos:
+                achado = por_norma.get(vigias_cidade.normalizar(grupo))
+                if achado:
+                    filtrado[achado[0]] = achado[1]
+                else:
+                    filtrado[grupo] = 0.0
+                    sem_registro.append(grupo)
+            por_grupo = filtrado
+        return {"estado": "ok", "mes_ano": mes, "registros": len(itens),
+                "pode_haver_mais": r.get("proxima_pagina") is not None,
+                "por_grupo": por_grupo, "grupos_sem_registro": sem_registro}
+
+    async def programa_parte(programa: str) -> dict[str, Any]:
+        try:
+            r = await c.get_paginas(_PROGRAMAS[programa],
+                                    {"mesAno": mes, "codigoIbge": codigo, "pagina": 1}, 1)
+        except (ChaveAusente, ChaveRecusada):
+            raise
+        except ErroPortal as exc:
+            return {"estado": "erro", "mes_ano": mes, "motivo": str(exc)}
+        itens = valores.converter(r.get("itens") or [])
+        if not itens:
+            return {"estado": "vazia", "mes_ano": mes,
+                    "motivo": "Programa sem registros no mês; seção vazia, declarada "
+                              "como indisponível para comparação, nunca como zero."}
+        return {
+            "estado": "ok", "mes_ano": mes,
+            "valor": round(sum(i["valor"] for i in itens if isinstance(i, dict)
+                               and isinstance(i.get("valor"), (int, float))), 2),
+            "quantidade_beneficiados": sum(
+                i["quantidadeBeneficiados"] for i in itens if isinstance(i, dict)
+                and isinstance(i.get("quantidadeBeneficiados"), (int, float))),
+        }
+
+    programas = recorte.get("programas")
+    if programas is None:
+        programas = list(vigias_cidade.PROGRAMAS_VIGIA)
+    tarefas: dict[str, Any] = {}
+    if recorte.get("grupos_transferencia") != []:
+        tarefas["transferencias"] = transferencias_parte()
+    for programa in programas:
+        tarefas[programa] = programa_parte(programa)
+    resultados = await asyncio.gather(*tarefas.values())
+    secoes.update(zip(tarefas, resultados))
+    return secoes
+
+
+def _linha_vigia(categoria: str, indicador: str, unidade: str,
+                 mes_anterior: int, valor_anterior: float | None,
+                 mes_atual: int, valor_atual: float | None,
+                 motivos_parcial: list[str], recorte: dict[str, Any],
+                 observacao_extra: str | None = None) -> dict[str, Any]:
+    """Linha comparada com a leitura anterior; ausência nunca vira zero."""
+    linha: dict[str, Any] = {
+        "categoria": categoria, "indicador": indicador, "unidade": unidade,
+        "mes_anterior": mes_anterior, "valor_anterior": valor_anterior,
+        "mes_atual": mes_atual, "valor_atual": valor_atual,
+        "variacao_absoluta": None, "variacao_percentual": None,
+        "novidade": False, "parcial": bool(motivos_parcial),
+        "observacao": observacao_extra,
+    }
+    if valor_anterior is None or valor_atual is None:
+        linha["observacao"] = ("Sem comparação: a seção veio vazia ou indisponível "
+                               "numa das leituras; ausência não é zero nem estabilidade.")
+        return linha
+    variacao = round(valor_atual - valor_anterior, 2)
+    linha["variacao_absoluta"] = variacao
+    if motivos_parcial:
+        linha["observacao"] = ("Comparação parcial (" + "; ".join(motivos_parcial) +
+                               "): percentual omitido; a variação absoluta cobre só "
+                               "os registros lidos.")
+    elif valor_anterior <= 0:
+        linha["observacao"] = ("Percentual não calculado: a base é zero ou negativa "
+                               f"({valor_anterior}), e variação percentual sobre essa "
+                               "base não faz sentido.")
+        if observacao_extra:
+            linha["observacao"] += " " + observacao_extra
+    else:
+        linha["variacao_percentual"] = round(variacao / valor_anterior * 100, 2)
+    linha["novidade"] = vigias_cidade.eh_novidade(linha, recorte)
+    return linha
+
+
+def _comparar_vigia(vigia: dict[str, Any], secoes_atual: dict[str, Any],
+                    mes_atual: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]],
+                                             list[str]]:
+    """Compara a leitura atual com a guardada, seção a seção."""
+    recorte = vigia["recorte"]
+    anterior = (vigia.get("ultima_leitura") or {}).get("secoes") or {}
+    linhas: list[dict[str, Any]] = []
+    indisponiveis: list[dict[str, Any]] = []
+    motivos_parcial: list[str] = []
+
+    def indisponivel(categoria: str, motivo: str) -> None:
+        indisponiveis.append({"categoria": categoria, "mes_atual": mes_atual,
+                              "motivo": motivo})
+        motivos_parcial.append(f"{categoria}: {motivo}")
+
+    for chave, atual in secoes_atual.items():
+        nome = ("transferências da União por grupo" if chave == "transferencias"
+                else f"benefícios — {_NOMES_PROGRAMAS.get(chave, chave)}")
+        ant = anterior.get(chave)
+        if atual.get("estado") != "ok":
+            indisponivel(nome, atual.get("motivo") or "seção indisponível na leitura atual")
+            continue
+        if not isinstance(ant, dict) or ant.get("estado") != "ok":
+            indisponivel(nome, "sem leitura anterior comparável desta seção (ela veio "
+                               "vazia ou indisponível na última conferência); a leitura "
+                               "atual passa a ser a base dela, sem fingir comparação")
+            continue
+        mes_anterior = ant["mes_ano"]
+        if chave == "transferencias":
+            motivos = []
+            if ant.get("pode_haver_mais"):
+                motivos.append(f"as transferências de {mes_anterior} tinham mais "
+                               "páginas do que as lidas")
+            if atual.get("pode_haver_mais"):
+                motivos.append(f"as transferências de {mes_atual} têm mais páginas "
+                               "do que as lidas")
+            motivos_parcial.extend(motivos)
+            ant_norma = {vigias_cidade.normalizar(g): (g, v)
+                         for g, v in (ant.get("por_grupo") or {}).items()}
+            atual_norma = {vigias_cidade.normalizar(g): (g, v)
+                           for g, v in (atual.get("por_grupo") or {}).items()}
+            for norma in sorted(set(ant_norma) | set(atual_norma)):
+                grupo = (atual_norma.get(norma) or ant_norma[norma])[0]
+                extra = None
+                if norma not in ant_norma or norma not in atual_norma:
+                    extra = ("Grupo sem registro nos registros lidos de uma das "
+                             "leituras; o zero vale só dentro dos registros lidos "
+                             "dessa seção.")
+                linhas.append(_linha_vigia(
+                    "transferências da União", f"Transferências — {grupo}", "R$",
+                    mes_anterior, ant_norma.get(norma, (grupo, 0.0))[1],
+                    mes_atual, atual_norma.get(norma, (grupo, 0.0))[1],
+                    motivos, recorte, extra))
+        else:
+            nome_programa = _NOMES_PROGRAMAS.get(chave, chave)
+            linhas.append(_linha_vigia(
+                "benefícios sociais", f"{nome_programa} (valor)", "R$",
+                mes_anterior, ant.get("valor"), mes_atual, atual.get("valor"),
+                [], recorte))
+            linhas.append(_linha_vigia(
+                "benefícios sociais", f"{nome_programa} (beneficiários somados)",
+                "beneficiários somados", mes_anterior,
+                ant.get("quantidade_beneficiados"), mes_atual,
+                atual.get("quantidade_beneficiados"), [], recorte,
+                "Beneficiários somados dentro do programa; uma mesma pessoa pode "
+                "estar em mais de um programa, então não some programas entre si."))
+    return linhas, indisponiveis, motivos_parcial
+
+
+def _cartao_vigia(mun: dict[str, Any], mes_anterior: int | None, mes_atual: int,
+                  novidades: list[dict[str, Any]], parcial: bool) -> str:
+    linhas = [f"Novidades em {mun['nome']}-{mun['uf']} — {_rotulo_mes(mes_atual)}"
+              + (f" (comparado a {_rotulo_mes(mes_anterior)})"
+                 if mes_anterior and mes_anterior != mes_atual else
+                 " (revisão do mesmo mês desde a última conferência)")]
+    for linha in novidades[:3]:
+        sinal = "+" if (linha["variacao_absoluta"] or 0) >= 0 else ""
+        if linha["unidade"] == "R$":
+            detalhe = f"{sinal}{_reais(linha['variacao_absoluta'])}"
+        else:
+            detalhe = (f"{sinal}{linha['variacao_absoluta']:,.0f} beneficiários "
+                       "somados").replace(",", ".")
+        if linha["variacao_percentual"] is not None:
+            detalhe += f" ({sinal}{linha['variacao_percentual']:.1f}%)".replace(".", ",")
+        linhas.append(f"• {linha['indicador']}: {detalhe} em relação a "
+                      f"{_rotulo_mes(linha['mes_anterior'])}")
+    if parcial:
+        linhas.append("Resumo parcial: alguma seção falhou ou veio vazia; ausência "
+                      "não foi tratada como zero.")
+    linhas.append("Transferências e benefícios não foram somados entre si.")
+    linhas.append("Fonte: API de Dados do Portal da Transparência (CGU). "
+                  "Projetos: https://gersonfreire.github.io/")
+    cartao = "\n".join(linhas)
+    while len(cartao) > _LIMITE_CARTAO and len(linhas) > 3:
+        detalhe = max(range(1, len(linhas) - 2), key=lambda i: len(linhas[i]))
+        if len(linhas[detalhe]) <= 40:
+            break
+        linhas[detalhe] = linhas[detalhe][:len(linhas[detalhe]) - 20].rstrip() + "…"
+        cartao = "\n".join(linhas)
+    return cartao
+
+
+@ferramenta(anotacoes=ESCRITA_LOCAL_CONSULTA)
+async def conferir_vigias_cidade(
+    vigia_id: Annotated[str | None, Field(description="Conferir só esta vigia (id de listar_vigias_cidade). Omita para conferir todas.")] = None,
+    mes_ano: Annotated[str | None, Field(description="Mês a conferir (AAAAMM, AAAA-MM ou MM/AAAA). Padrão: o mês mais recente com dados localizados, procurando até 3 meses para trás.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler das transferências de cada vigia (1 a 20).")] = 5,
+    arquivo_vigias: ArquivoVigiasParam = None,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Confere os vigias locais da cidade: busca o mês mais recente disponível,
+    compara com a última leitura guardada e diz só o que mudou (novidade, sem
+    novidade relevante, indisponível/parcial ou linha de base). Aceita
+    markdown/csv. Ex.: "Tem novidade nas cidades que acompanho?"
+    """
+    caminho = _caminho_vigias(arquivo_vigias)
+    arquivo = vigias_cidade.ler_arquivo(caminho)
+    hoje = dt.datetime.now(FUSO).date()
+    alertas: list[str] = []
+    parcial_motivos: list[str] = []
+    indisponiveis = list(arquivo.indisponiveis)
+    for bloco in indisponiveis:
+        parcial_motivos.append(bloco["motivo"])
+    if arquivo.ilegivel is not None:
+        bloco = arquivo.bloco_ilegivel()
+        indisponiveis.append(bloco)
+        alertas.append(bloco["motivo"])
+        parcial_motivos.append(bloco["motivo"])
+        return {
+            "conferencias": [], "vigias_indisponiveis": indisponiveis,
+            "total_vigias": 0, "vigias_com_novidade": 0,
+            "conferido_em": hoje.isoformat(), "alertas": alertas,
+            "parcial": True, "parcial_motivos": parcial_motivos,
+            "roteiro_acompanhamento_mensal": _ROTEIRO_VIGIA,
+            "limitacoes": vigias_cidade.LIMITACOES,
+            **_resposta_vigia_base(caminho),
+        }
+    selecionadas = arquivo.vigias
+    if vigia_id:
+        selecionadas = [v for v in arquivo.vigias if v["id"] == vigia_id.strip()]
+        if not selecionadas:
+            raise vigias_cidade.ErroVigiaCidade(
+                f"Vigia não encontrada: {vigia_id!r}. Use listar_vigias_cidade para "
+                "ver os ids guardados.")
+    if not selecionadas:
+        alertas.append("Nenhuma vigia guardada: crie uma com criar_vigia_cidade para "
+                       "acompanhar uma cidade.")
+    mes_pedido = fmt.mes_ano_int(mes_ano, "mes_ano") if mes_ano else None
+    conferencias: list[dict[str, Any]] = []
+    alterou = False
+    for vigia in selecionadas:
+        mun = vigia["municipio"]
+        ultima = vigia.get("ultima_leitura")
+        mes_ultima = ultima["mes_ano"] if ultima else None
+        if mes_pedido is not None:
+            candidatos = [mes_pedido]
+        else:
+            primeiro = _mes_deslocado(hoje.year * 100 + hoje.month, -1)
+            candidatos = [primeiro]
+            for deslocamento in (-2, -3):
+                candidato = _mes_deslocado(hoje.year * 100 + hoje.month, deslocamento)
+                if mes_ultima is None or candidato > mes_ultima:
+                    candidatos.append(candidato)
+        secoes: dict[str, Any] = {}
+        mes_conferido = candidatos[0]
+        meses_tentados: list[int] = []
+        for candidato in candidatos:
+            meses_tentados.append(candidato)
+            secoes = await _leitura_cidade(mun["codigo_ibge"], candidato,
+                                           vigia["recorte"], paginas)
+            mes_conferido = candidato
+            if any(secao.get("estado") == "ok" for secao in secoes.values()):
+                break
+        alguma_ok = any(secao.get("estado") == "ok" for secao in secoes.values())
+        conf: dict[str, Any] = {
+            "vigia_id": vigia["id"], "municipio": mun, "recorte": vigia["recorte"],
+            "criterio_novidade": vigias_cidade.criterio_limiar(vigia["recorte"]),
+            "mes_conferido": mes_conferido,
+            "meses_tentados": meses_tentados,
+            "mes_leitura_anterior": mes_ultima,
+            "leitura_atual": secoes,
+            "linhas": [], "novidades": [], "secoes_indisponiveis": [],
+            "cartao_compartilhavel": None,
+            "limite_caracteres_cartao": _LIMITE_CARTAO,
+            "defasagem_fonte": vigias_cidade.DEFASAGEM_FONTE,
+            "cruzamento_sugerido": fonte_irmaos.cruzamento_sugerido_municipio(
+                mun["codigo_ibge"]),
+        }
+        if ultima is None:
+            if alguma_ok:
+                conf["estado"] = "linha_de_base"
+                conf["motivo"] = (
+                    f"Primeira conferência de {mun['nome']}-{mun['uf']}: a leitura de "
+                    f"{_rotulo_mes(mes_conferido)} virou a linha de base guardada, "
+                    "sem comparação com mês anterior. A próxima conferência mostra só "
+                    "o que mudar desde esta.")
+                vigia["ultima_leitura"] = {
+                    "mes_ano": mes_conferido, "conferida_em": hoje.isoformat(),
+                    "estado_conferencia": "linha_de_base", "secoes": secoes,
+                }
+                alterou = True
+            else:
+                conf["estado"] = "indisponivel_parcial"
+                conf["motivo"] = (
+                    "Nenhuma seção do recorte veio com dados nos meses tentados; a "
+                    "linha de base não foi criada e ausência não foi tratada como zero.")
+            conf["parcial"] = not alguma_ok or any(
+                secao.get("estado") != "ok" or secao.get("pode_haver_mais")
+                for secao in secoes.values())
+            if conf["parcial"]:
+                for chave, secao in secoes.items():
+                    if secao.get("estado") != "ok":
+                        parcial_motivos.append(
+                            f"{mun['nome']}-{mun['uf']}: {chave} indisponível em "
+                            f"{mes_conferido}")
+                    elif secao.get("pode_haver_mais"):
+                        parcial_motivos.append(
+                            f"{mun['nome']}-{mun['uf']}: transferências de "
+                            f"{mes_conferido} têm mais páginas do que as lidas")
+        else:
+            linhas, secoes_indisponiveis, motivos = _comparar_vigia(
+                vigia, secoes, mes_conferido)
+            novidades = sorted((linha for linha in linhas if linha["novidade"]),
+                               key=lambda linha: abs(linha["variacao_absoluta"] or 0),
+                               reverse=True)
+            conf["linhas"] = linhas
+            conf["novidades"] = novidades
+            conf["secoes_indisponiveis"] = secoes_indisponiveis
+            conf["parcial"] = bool(secoes_indisponiveis or motivos)
+            parcial_motivos.extend(
+                f"{mun['nome']}-{mun['uf']}: {motivo}" for motivo in motivos)
+            if novidades:
+                conf["estado"] = "novidade"
+                conf["motivo"] = (
+                    f"{len(novidades)} linha(s) passaram do critério de novidade "
+                    f"desde a leitura de {_rotulo_mes(mes_ultima)}.")
+                conf["cartao_compartilhavel"] = _cartao_vigia(
+                    mun, mes_ultima, mes_conferido, novidades, conf["parcial"])
+            elif conf["parcial"]:
+                conf["estado"] = "indisponivel_parcial"
+                conf["motivo"] = (
+                    "Nenhuma novidade nas seções comparáveis de "
+                    f"{_rotulo_mes(mes_conferido)}, mas alguma seção veio vazia, "
+                    "indisponível ou parcial: não dá para declarar que nada mudou.")
+            else:
+                conf["estado"] = "sem_novidade_relevante"
+                conf["motivo"] = (
+                    f"Sem novidade relevante em {_rotulo_mes(mes_conferido)} pelo "
+                    "critério da vigia, comparando com a leitura de "
+                    f"{_rotulo_mes(mes_ultima)}.")
+            if alguma_ok and mes_conferido >= mes_ultima:
+                # Seção que falhou mantém a leitura anterior dela: a base não se
+                # perde por uma falha, e o mês de cada seção fica declarado.
+                mescladas = dict((ultima.get("secoes") or {}))
+                for chave, secao in secoes.items():
+                    if secao.get("estado") == "ok" or chave not in mescladas:
+                        mescladas[chave] = secao
+                vigia["ultima_leitura"] = {
+                    "mes_ano": mes_conferido, "conferida_em": hoje.isoformat(),
+                    "estado_conferencia": conf["estado"], "secoes": mescladas,
+                }
+                alterou = True
+            elif alguma_ok:
+                alertas.append(
+                    f"{mun['nome']}-{mun['uf']}: mês conferido ({mes_conferido}) é "
+                    f"anterior à última leitura guardada ({mes_ultima}); a leitura "
+                    "guardada não regrediu.")
+        conferencias.append(conf)
+    if alterou:
+        arquivo.gravar()
+    parcial_motivos = sorted(set(parcial_motivos))
+    return {
+        "conferencias": conferencias,
+        "vigias_indisponiveis": indisponiveis,
+        "total_vigias": len(arquivo.vigias),
+        "vigias_com_novidade": sum(1 for conf in conferencias
+                                   if conf["estado"] == "novidade"),
+        "conferido_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": bool(parcial_motivos),
+        "parcial_motivos": parcial_motivos,
+        "roteiro_acompanhamento_mensal": _ROTEIRO_VIGIA,
+        "requisicoes": {
+            "observacao": "Por vigia e mês tentado, uma consulta de transferências "
+                          "(até paginas páginas, se o recorte inclui transferências) "
+                          "e uma por programa do recorte. Sem mês informado, procura "
+                          "o mês mais recente com dados em até 3 meses para trás. O "
+                          "limitador do servidor respeita o limite por minuto da chave.",
+        },
+        "limitacoes": vigias_cidade.LIMITACOES,
+        **_resposta_vigia_base(caminho),
+    }
+
+
 # ---------------------------------------------------------------- execução orçamentária
 
 # Campos da consulta de orçamento da despesa (OrcamentoDespesaDTO do Swagger
@@ -4821,6 +5474,9 @@ def main(argv: list[str] | None = None) -> None:
     if a.transport == "stdio":
         mcp.run("stdio")
         return
+
+    global _modo_http
+    _modo_http = True
 
     from mcp.server.transport_security import TransportSecuritySettings
 
