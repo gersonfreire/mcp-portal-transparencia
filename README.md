@@ -28,11 +28,13 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   `o_que_mudou_na_cidade`, a 41ª, saiu na 0.25.0; e as 4 ferramentas do vigia local de
   novidades da cidade saíram na 0.26.0; e o painel visual da cidade saiu na 0.27.0, sem
   ferramenta nova; e o calendário do dinheiro federal na cidade
-  (`calendario_dinheiro_federal_cidade`), a 46ª ferramenta, saiu na 0.28.0): as de
+  (`calendario_dinheiro_federal_cidade`), a 46ª ferramenta, saiu na 0.28.0; e a
+  concentração de fornecedores federais na cidade
+  (`concentracao_fornecedores_cidade`), a 47ª ferramenta, aguarda release): as de
   consulta seguem somente leitura, e criar/conferir/remover vigia gravam só o arquivo
   local de vigias. No modo HTTP com a chave
   por usuário ligada, somam-se 2 ferramentas de configuração (`configurar_chave` e
-  `esquecer_chave`), totalizando até 48 ferramentas expostas.
+  `esquecer_chave`), totalizando até 49 ferramentas expostas.
 - 9 roteiros prontos (prompts MCP) no menu do cliente: primeira pergunta guiada, investigar
   fornecedor, gastos de um órgão, dinheiro federal no município, emendas parlamentares, investigar
   licitação, conferir convênio, obter a chave da API e comparar períodos.
@@ -80,6 +82,23 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   concentração de fim de ano, sem afirmar irregularidade: calendário é fato a perguntar.
   Exportação Markdown/CSV com fonte e limites. Sem previsão de repasse futuro, score de
   risco nem ranking de municípios.
+- Concentração de fornecedores federais na minha cidade
+  (`concentracao_fornecedores_cidade`, 47ª ferramenta, aguardando release; issue
+  #144): quanto dos recursos recebidos por favorecidos com CNPJ do município num
+  período (padrão: 12 meses até o último mês fechado) ficou com os 5/10 maiores
+  fornecedores, com número de fornecedores, índice de concentração HHI e fórmula
+  declarada, denominador explícito (pessoa física e outro código fora do
+  denominador, contados na cobertura), maiores fornecedores com CNPJ para
+  cruzamento, empate no corte sinalizado, cartão compartilhável de até 700
+  caracteres e roteiro de perguntas (fato da fonte, lacuna, documento a pedir) para
+  cidadão, auditor independente e sociedade civil organizada. Percentual e HHI são
+  omitidos com base zero, negativa ou parcial (mais páginas por ler, período aberto,
+  falha ou seção vazia), e ausência nunca vira zero nem "sem concentração". O recorte
+  é o município do favorecido informado pela fonte, não prova do local de execução;
+  CNPJ inclui empresas, entidades e entes públicos com CNPJ. Exportação
+  Markdown/CSV com fonte e limites. Sem ranking de "suspeitos", score de risco nem
+  recomendação de investigação contra empresa específica: concentração é fato a
+  perguntar, não prova.
 - Painel visual da cidade (MCP App; lançado na 0.27.0, issue #145): em clientes com
   suporte à extensão MCP Apps, `panorama_municipio` e `o_que_mudou_na_cidade` mostram
   um painel interativo na conversa — seletores de município, UF e mês, transferências
@@ -226,6 +245,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `comparar_periodos_municipio` | Compara transferências e totais de benefícios de um município entre dois meses, com variação absoluta e percentual |
 | `o_que_mudou_na_cidade` | Resumo mensal de mudanças do município (mês anterior e mesmo mês do ano anterior): maiores mudanças, o que não mudou, cartão compartilhável e roteiro de acompanhamento; painel visual da cidade em clientes MCP Apps |
 | `calendario_dinheiro_federal_cidade` | Calendário do ano do município (padrão: último ano fechado): transferências e benefícios mês a mês em séries separadas, participação de cada mês, concentração (maior mês, três maiores, último trimestre), comparação com o ano anterior, cartão e roteiro de perguntas; lançado na 0.28.0 |
+| `concentracao_fornecedores_cidade` | Concentração de fornecedores federais no município num período (padrão: 12 meses fechados): participação dos 5/10 maiores com CNPJ, índice HHI com fórmula, denominador e cobertura explícitos, cartão e roteiro de perguntas; aguardando release |
 | `criar_vigia_cidade` / `listar_vigias_cidade` / `conferir_vigias_cidade` / `remover_vigia_cidade` | Vigia local de novidades da cidade (lançado na 0.26.0): criar, listar, conferir e remover vigias por município e recorte num arquivo JSON local, sem conta nem alerta automático; a conferência diz só o que mudou desde a última leitura |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
@@ -358,7 +378,8 @@ Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `ver
 `resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
 `dossie_convenio`, `trilha_do_recurso`, `dispensas_repetidas`,
 `comparar_gastos_orgao`, `comparar_periodos_municipio`, `o_que_mudou_na_cidade`,
-`calendario_dinheiro_federal_cidade`, `conferir_vigias_cidade`, `execucao_orcamentaria` e
+`calendario_dinheiro_federal_cidade`, `concentracao_fornecedores_cidade`,
+`conferir_vigias_cidade`, `execucao_orcamentaria` e
 `cobertura_e_metodologia`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
@@ -403,6 +424,15 @@ mensais idênticas são agrupadas numa entrada só do bloco `fonte` (meses consu
 com `{mesAno}`), para a trilha de 120 consultas não estourar o limite de tamanho da
 resposta; falha continua individual. Limite honesto: concentração mensal descreve os
 registros lidos e não prova irregularidade, causa nem tendência, nem prevê repasse futuro.
+Concentração de fornecedores: `concentracao_fornecedores_cidade` faz uma consulta de
+recursos recebidos do período (até `paginas` páginas, padrão 10) com filtro pelo
+município do favorecido e soma por CNPJ; o denominador é essa soma, com pessoa física
+e outro código contados fora dele. Participação dos 5/10 maiores e HHI só aparecem
+com a base completa e positiva: mais páginas por ler, período aberto, falha, seção
+vazia, valor negativo ou registro sem valor omitem percentual e índice, mantidos os
+valores absolutos lidos. Limite honesto: a consulta de contratos não tem filtro de
+município, então o recorte é o município do favorecido, não o local de execução; e
+CNPJ inclui entidades e entes públicos, que a fonte não separa de fornecedor.
 Painel visual da cidade (MCP App, lançado na 0.27.0, issue #145): em clientes com
 suporte à extensão MCP Apps (`io.modelcontextprotocol/ui`), `panorama_municipio` e
 `o_que_mudou_na_cidade` declaram `_meta.ui.resourceUri` para o recurso

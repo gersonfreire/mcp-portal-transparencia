@@ -93,7 +93,7 @@ def test_registro_mcp_apps_nas_duas_ferramentas_e_no_recurso() -> None:
     # do dinheiro federal (46ª, na main) não declara painel.
     com_painel = {nome for nome, f in ferramentas.items() if f.meta}
     assert com_painel == {"panorama_municipio", "o_que_mudou_na_cidade"}
-    assert len(ferramentas) == 46
+    assert len(ferramentas) == 47
 
     recursos = asyncio.run(server.mcp.list_resources())
     assert len(recursos) == 1

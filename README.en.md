@@ -22,8 +22,10 @@ benefits, agencies, and records of individuals and companies.
   supplier, agency spending, federal money in a municipality, parliamentary amendments,
   investigate a bid, check an agreement, get the API key, and period comparison. The 4 local
   city-watch tools released in 0.26.0 bring the total to 45, and the city visual panel
-  released in 0.27.0 adds no new tool, and the federal-money calendar for my city
-  (`calendario_dinheiro_federal_cidade`), released in 0.28.0, is the 46th tool:
+  released in 0.27.0 adds no new tool, the federal-money calendar for my city
+  (`calendario_dinheiro_federal_cidade`), released in 0.28.0, is the 46th tool, and
+  federal supplier concentration in my city
+  (`concentracao_fornecedores_cidade`), the 47th tool, awaits release:
   query tools stay read-only, and creating/checking/removing a watch writes only the local
   watch file.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
@@ -87,6 +89,23 @@ benefits, agencies, and records of individuals and companies.
   civil society about year-end concentration, without claiming wrongdoing: a calendar
   is a fact to ask about. Markdown/CSV export with source and limits. No forecast of
   future transfers, risk score, or municipality ranking.
+- Federal supplier concentration in my city
+  (`concentracao_fornecedores_cidade`, 47th tool, awaiting release; issue #144):
+  how much of the funds received by CNPJ recipients in the municipality over a
+  period (default: 12 months up to the last closed month) went to the top 5/10
+  suppliers, with supplier count, HHI concentration index and declared formula,
+  explicit denominator (individuals and other codes outside the denominator,
+  counted in coverage), top suppliers with CNPJ for cross-checking, ties at the
+  cutoff flagged, a shareable card of up to 700 characters, and a question guide
+  (source fact, gap, document to request) for citizens, independent auditors, and
+  organized civil society. Percentages and HHI are omitted on a zero, negative, or
+  partial base (more pages to read, open period, failure, or empty section), and
+  absence never becomes zero or "no concentration". The cut is the recipient's
+  municipality as reported by the source, not proof of where execution happened;
+  CNPJ includes companies, entities, and public bodies with a CNPJ. Markdown/CSV
+  export with source and limits. No "suspects" ranking, risk score, or
+  investigation recommendation against a specific company: concentration is a
+  fact to ask about, not proof.
 - City visual panel (MCP App; released in 0.27.0, issue #145): in clients that support
   the MCP Apps extension, `panorama_municipio` and `o_que_mudou_na_cidade` show an
   interactive panel in the conversation — municipality, state (UF), and month

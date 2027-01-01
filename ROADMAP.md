@@ -113,6 +113,38 @@ antes conferir fonte, termos de uso e o que já existe de parecido.
 
 Itens desta lista já entregues, fora da ordem de prioridade.
 
+### 32. Concentração de fornecedores federais na minha cidade (issue #144)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 4/5 · **Tipo:** recurso
+
+Pergunta pessoal, recorrente e compartilhável: quanto das compras/contratos federais
+com execução local se concentra nos maiores fornecedores da cidade, com denominador,
+período e limites declarados — recurso para cidadão, auditor independente e sociedade
+civil organizada, sem linguagem acusatória.
+
+- Ferramenta `concentracao_fornecedores_cidade`: município e período (padrão: 12
+  meses até o último mês fechado, no máximo 24, filtro opcional por órgão superior),
+  a partir dos recursos recebidos por favorecidos do município somados por CNPJ —
+  a consulta de contratos da API não tem filtro de município, e o recorte é o
+  município do favorecido, declarado como tal.
+- Participação dos 5/10 maiores, índice de concentração HHI com fórmula declarada,
+  número de fornecedores e maiores com CNPJ para cruzamento com os projetos irmãos
+  (nenhum servidor chama outro); empate no corte sinalizado.
+- Denominador, cobertura e parcialidade explícitos: pessoa física e outro código
+  fora do denominador e contados; percentual e HHI omitidos com base zero, negativa
+  ou parcial; seção vazia ou indisponível nunca vira zero nem "sem concentração".
+- Cartão compartilhável de até 700 caracteres, roteiro de perguntas para
+  conselho/auditoria cidadã (fato da fonte, lacuna, documento a pedir) e exportação
+  Markdown/CSV com fonte e limites.
+- Fora de escopo: ranking de "suspeitos", score de risco, recomendação de
+  investigação contra empresa específica e dados pessoais de sócios.
+- Pronto quando: testes offline de concentração alta/baixa, empate, parcialidade e
+  base vazia passam, sem prova contra a API real nesta rodada.
+
+*(Implementado na ferramenta `concentracao_fornecedores_cidade`, 47ª ferramenta,
+aguardando release; a medição honesta — visitas únicas e estrelas nas 4 semanas após
+a release contra a média anterior — só existe depois de publicado.)*
+
 ### 31. Calendário do dinheiro federal na minha cidade (issue #148)
 
 **Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
