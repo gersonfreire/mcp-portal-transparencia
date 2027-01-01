@@ -11,7 +11,7 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão 0.28.0 (01/01/2027).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> **Versão 0.29.0 (01/01/2027).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
 > roteiros prontos e uma rodada de validação contra a API real publicada, mas ainda não há
 > validação em uso contínuo nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
@@ -22,7 +22,7 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 46 ferramentas na versão publicada 0.28.0, sendo 43 dedicadas e 3 genéricas que cobrem as 133
+- 47 ferramentas na versão publicada 0.29.0, sendo 44 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
   `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0;
   `o_que_mudou_na_cidade`, a 41ª, saiu na 0.25.0; e as 4 ferramentas do vigia local de
@@ -30,7 +30,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   ferramenta nova; e o calendário do dinheiro federal na cidade
   (`calendario_dinheiro_federal_cidade`), a 46ª ferramenta, saiu na 0.28.0; e a
   concentração de fornecedores federais na cidade
-  (`concentracao_fornecedores_cidade`), a 47ª ferramenta, aguarda release): as de
+  (`concentracao_fornecedores_cidade`), a 47ª ferramenta, saiu na 0.29.0): as de
   consulta seguem somente leitura, e criar/conferir/remover vigia gravam só o arquivo
   local de vigias. No modo HTTP com a chave
   por usuário ligada, somam-se 2 ferramentas de configuração (`configurar_chave` e
@@ -83,7 +83,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   Exportação Markdown/CSV com fonte e limites. Sem previsão de repasse futuro, score de
   risco nem ranking de municípios.
 - Concentração de fornecedores federais na minha cidade
-  (`concentracao_fornecedores_cidade`, 47ª ferramenta, aguardando release; issue
+  (`concentracao_fornecedores_cidade`, 47ª ferramenta, lançado na 0.29.0; issue
   #144): quanto dos recursos recebidos por favorecidos com CNPJ do município num
   período (padrão: 12 meses até o último mês fechado) ficou com os 5/10 maiores
   fornecedores, com número de fornecedores, índice de concentração HHI e fórmula
@@ -189,7 +189,7 @@ sendo a forma imediata de ajudar.
 
 ## Estado do projeto e validação
 
-A versão atual é a **0.28.0**, de 01/01/2027 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+A versão atual é a **0.29.0**, de 01/01/2027 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
 Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
 fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
 
@@ -245,7 +245,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `comparar_periodos_municipio` | Compara transferências e totais de benefícios de um município entre dois meses, com variação absoluta e percentual |
 | `o_que_mudou_na_cidade` | Resumo mensal de mudanças do município (mês anterior e mesmo mês do ano anterior): maiores mudanças, o que não mudou, cartão compartilhável e roteiro de acompanhamento; painel visual da cidade em clientes MCP Apps |
 | `calendario_dinheiro_federal_cidade` | Calendário do ano do município (padrão: último ano fechado): transferências e benefícios mês a mês em séries separadas, participação de cada mês, concentração (maior mês, três maiores, último trimestre), comparação com o ano anterior, cartão e roteiro de perguntas; lançado na 0.28.0 |
-| `concentracao_fornecedores_cidade` | Concentração de fornecedores federais no município num período (padrão: 12 meses fechados): participação dos 5/10 maiores com CNPJ, índice HHI com fórmula, denominador e cobertura explícitos, cartão e roteiro de perguntas; aguardando release |
+| `concentracao_fornecedores_cidade` | Concentração de fornecedores federais no município num período (padrão: 12 meses fechados): participação dos 5/10 maiores com CNPJ, índice HHI com fórmula, denominador e cobertura explícitos, cartão e roteiro de perguntas; lançado na 0.29.0 |
 | `criar_vigia_cidade` / `listar_vigias_cidade` / `conferir_vigias_cidade` / `remover_vigia_cidade` | Vigia local de novidades da cidade (lançado na 0.26.0): criar, listar, conferir e remover vigias por município e recorte num arquivo JSON local, sem conta nem alerta automático; a conferência diz só o que mudou desde a última leitura |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
