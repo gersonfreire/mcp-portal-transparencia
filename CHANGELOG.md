@@ -7,6 +7,26 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `concentracao_fornecedores_cidade` (issue #144): concentração de
+  fornecedores federais na cidade num período (padrão: 12 meses até o último mês
+  fechado, no máximo 24 meses, com filtro opcional por órgão superior). A partir dos
+  recursos recebidos por favorecidos do município (filtro `codigoIBGE`), soma por CNPJ
+  e mostra número de fornecedores, participação dos 5/10 maiores e índice de
+  concentração HHI com fórmula declarada, denominador explícito (só favorecidos com
+  CNPJ; pessoa física e outro código fora do denominador, contados na cobertura),
+  maiores fornecedores com CNPJ e cruzamento sugerido, empate no corte sinalizado,
+  cartão compartilhável de até 700 caracteres, roteiro de perguntas (fato da fonte,
+  lacuna, documento a pedir) para cidadão, auditor independente e sociedade civil
+  organizada e exportação Markdown/CSV com fonte e limites. Percentual e HHI são
+  omitidos com base zero, negativa ou parcial (mais páginas por ler, período aberto,
+  falha ou seção vazia), e ausência nunca vira zero nem "sem concentração". O recorte
+  é o município do favorecido informado pela fonte, não prova do local de execução;
+  CNPJ inclui empresas, entidades e entes públicos com CNPJ. Sem ranking de
+  "suspeitos", score de risco, recomendação de investigação contra empresa específica
+  nem dados pessoais de sócios. O servidor passa a 47 ferramentas.
+
 ## [0.28.0] - 2027-01-01
 
 ### Adicionado

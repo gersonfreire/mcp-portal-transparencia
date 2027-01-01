@@ -58,7 +58,8 @@ Como usar:
   trilha_do_recurso, dispensas_repetidas,
   dossie_convenio, verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
   comparar_gastos_orgao, comparar_periodos_municipio, o_que_mudou_na_cidade,
-  calendario_dinheiro_federal_cidade, conferir_vigias_cidade, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
+  calendario_dinheiro_federal_cidade, concentracao_fornecedores_cidade,
+  conferir_vigias_cidade, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
   ou planilha com
   números crus (coluna "secao" nas combinadas).
@@ -602,6 +603,43 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
                       "defasagem_fonte": res.get("defasagem_fonte")}
         return ("Portal da Transparência — vigia local de novidades da cidade",
                 parametros, secoes, motivos)
+    if "maiores_fornecedores" in res and "denominador" in res:  # concentracao_fornecedores_cidade
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        secoes.append(("Período e cobertura",
+                       _linhas_escalares(res.get("periodo") or {})))
+        denominador = res.get("denominador") or {}
+        linhas_den = _linhas_escalares(denominador, ("registros_fora_do_denominador",))
+        for chave, valor in (denominador.get("registros_fora_do_denominador")
+                             or {}).items():
+            linhas_den.append({"campo": f"fora_do_denominador.{chave}", "valor": valor})
+        secoes.append(("Denominador", linhas_den))
+        secoes.append(("Cobertura", _linhas_escalares(res.get("cobertura") or {})))
+        secoes.append(("Concentração",
+                       _linhas_escalares(res.get("concentracao") or {})))
+        secoes.append(("Fórmula", [{"formula": res.get("formula_concentracao")}]))
+        maiores = []
+        for fornecedor in res.get("maiores_fornecedores") or []:
+            linha = {k: v for k, v in fornecedor.items()
+                     if k != "cruzamento_sugerido"}
+            linha["orgaos_superiores"] = "; ".join(
+                fornecedor.get("orgaos_superiores") or [])
+            maiores.append(linha)
+        secoes.append(("Maiores fornecedores com CNPJ", maiores))
+        secoes.append(("Cartão compartilhável",
+                       [{"cartao": res.get("cartao_compartilhavel")}]))
+        roteiro = res.get("roteiro_perguntas") or {}
+        secoes.append(("Roteiro de perguntas",
+                       [{"publico": publico, "pergunta": pergunta}
+                        for publico, perguntas in roteiro.items()
+                        for pergunta in perguntas]))
+        secoes.append(("Limitações", [{"limitacao": item}
+                                      for item in res.get("limitacoes") or []]))
+        motivos.extend(res.get("parcial_motivos") or [])
+        return ("Portal da Transparência — concentração de fornecedores "
+                "federais na minha cidade",
+                res.get("parametros") or {}, secoes, motivos)
     if "calendario" in res and "comparacao_ano_anterior" in res:  # calendario_dinheiro_federal_cidade
         secoes = []
         if res.get("alertas"):
@@ -751,6 +789,7 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
                     "comparar_gastos_orgao, "
                     "comparar_periodos_municipio, o_que_mudou_na_cidade, "
                     "calendario_dinheiro_federal_cidade, "
+                    "concentracao_fornecedores_cidade, "
                     "conferir_vigias_cidade, execucao_orcamentaria e "
                     "cobertura_e_metodologia. "
                     "Use formato='json' nesta consulta."
@@ -1139,12 +1178,17 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "novidades da cidade, lançado na 0.26.0, "
             "(criar_vigia_cidade, listar_vigias_cidade, conferir_vigias_cidade "
             "e remover_vigia_cidade) acompanha um município sem conta, com as "
-            "vigias e a última leitura num arquivo JSON local. Aguardando "
-            "release, o calendário do dinheiro federal na cidade "
-            "(calendario_dinheiro_federal_cidade, a 46ª ferramenta) mostra "
-            "transferências e benefícios mês a mês de um ano, separados e "
-            "nunca somados, com participação, concentração e comparação com "
-            "o ano anterior. "
+            "vigias e a última leitura num arquivo JSON local. O calendário "
+            "do dinheiro federal na cidade "
+            "(calendario_dinheiro_federal_cidade, a 46ª ferramenta) saiu na "
+            "0.28.0 e mostra transferências e benefícios mês a mês de um "
+            "ano, separados e nunca somados, com participação, "
+            "concentração e comparação com o ano anterior. Aguardando "
+            "release, a concentração de fornecedores federais na cidade "
+            "(concentracao_fornecedores_cidade, a 47ª ferramenta) mostra "
+            "quanto dos recursos recebidos por favorecidos com CNPJ do "
+            "município ficou com os 5/10 maiores, com denominador, índice "
+            "HHI e fórmula declarados. "
             "O OAuth 2.1 "
             "do modo HTTP (resource server de provedor externo, sem "
             "cobrança) saiu na 0.20.0. Apoio pelo Patreon (gersonamorim) "
@@ -1249,6 +1293,15 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "vazio, com falha, aberto, futuro ou com mais páginas por ler "
             "fica fora do total e percentual é omitido com base zero, "
             "negativa ou parcial.",
+            "Concentração de fornecedores federais na cidade: recursos "
+            "recebidos no período por favorecidos com CNPJ do município "
+            "(filtro codigoIBGE; CPF e outro código fora do denominador, "
+            "contados na cobertura), participação dos 5/10 maiores e "
+            "índice HHI com fórmula declarada; percentual e índice são "
+            "omitidos com base zero, negativa ou parcial (mais páginas "
+            "por ler, período aberto, falha ou seção vazia), e ausência "
+            "nunca vira zero nem 'sem concentração'. O recorte é o "
+            "município do favorecido, não prova do local de execução.",
             "Cache de respostas só em memória e separado por chave de API: "
             "órgãos por um dia, consultas restritas, de sanções, de "
             "servidores ou com documento de pessoa por 2 minutos, demais "
@@ -5135,6 +5188,432 @@ async def calendario_dinheiro_federal_cidade(
         "observacao": "Só totais mensais por série e por programa, sem listar "
                       "beneficiários. Confira na fonte oficial antes de "
                       "publicar um número.",
+    }
+
+
+# ---------------------------------------------------------------- concentração de fornecedores
+
+_FORMULA_CONCENTRACAO = (
+    "Participação de um fornecedor = valor recebido por ele no período ÷ "
+    "denominador × 100, onde o denominador é a soma dos valores recebidos "
+    "no período pelos favorecidos com CNPJ do município nos registros "
+    "lidos. Participação dos 5 (ou 10) maiores = soma dos valores dos 5 "
+    "(ou 10) maiores fornecedores ÷ denominador × 100. Índice de "
+    "concentração HHI (Herfindahl-Hirschman) = soma, sobre todos os "
+    "fornecedores com CNPJ, do quadrado da participação percentual de cada "
+    "um; vai de perto de 0 (muitos fornecedores pequenos) a 10.000 (um só "
+    "fornecedor). Número efetivo de fornecedores = 10.000 ÷ HHI: a quantos "
+    "fornecedores de mesmo tamanho a distribuição equivale. Percentual, "
+    "HHI e número efetivo são omitidos quando o denominador é zero ou "
+    "negativo, quando algum fornecedor soma valor negativo, quando há "
+    "registro com CNPJ sem valor numérico, quando há mais páginas por ler "
+    "ou quando o período está aberto ou ainda não chegou (base parcial); "
+    "seção vazia ou indisponível nunca vira zero nem 'sem concentração'.")
+
+
+def _cartao_concentracao(mun: dict[str, Any], periodo: dict[str, Any],
+                         estado: str, concentracao: dict[str, Any],
+                         maiores: list[dict[str, Any]],
+                         denominador: dict[str, Any], parcial: bool) -> str:
+    linhas = [f"Concentração de fornecedores federais em {mun['nome']}-{mun['uf']} "
+              f"— {periodo['rotulo']}"]
+    if estado == "com_dados" and concentracao.get(
+            "participacao_5_maiores_percentual") is not None:
+        percentual = (f"{concentracao['participacao_5_maiores_percentual']:.1f}"
+                      .replace(".", ","))
+        linhas.append(
+            f"• Os 5 maiores, de {concentracao['numero_fornecedores']} "
+            f"fornecedores com CNPJ, receberam {percentual}% de "
+            f"{_reais(denominador['valor'])} no período.")
+        if maiores:
+            maior = maiores[0]
+            percentual_maior = (f"{maior['participacao_percentual']:.1f}"
+                                .replace(".", ","))
+            linhas.append(
+                f"• Maior fornecedor: {maior['nome']} — {_reais(maior['valor'])} "
+                f"({percentual_maior}%).")
+        linhas.append(
+            f"• Índice de concentração HHI: {concentracao['indice_hhi']:.0f} "
+            "de 10.000 (fórmula e denominador na resposta completa).")
+    elif estado == "com_dados":
+        linhas.append(
+            "• Base parcial: participação e índice foram omitidos, porque "
+            "os registros lidos não cobrem o período inteiro.")
+        if maiores:
+            maior = maiores[0]
+            linhas.append(
+                f"• Maior valor lido: {maior['nome']} — {_reais(maior['valor'])} "
+                "(sem percentual, pela parcialidade).")
+        linhas.append(
+            f"• Fornecedores com CNPJ nos registros lidos: "
+            f"{concentracao['numero_fornecedores']}.")
+    elif estado == "sem_fornecedor_cnpj":
+        linhas.append(
+            "• Nenhum favorecido com CNPJ nos registros lidos do período: "
+            "concentração indisponível, nunca 'sem concentração'.")
+    elif estado == "futuro":
+        linhas.append(
+            "• Período ainda não chegou: nada foi consultado e não há "
+            "concentração comparável.")
+    elif estado == "erro":
+        linhas.append(
+            "• A consulta falhou: concentração indisponível neste momento, "
+            "nunca tratada como zero.")
+    else:  # vazio
+        linhas.append(
+            "• Nenhum registro devolvido no período: concentração "
+            "indisponível, nunca 'sem concentração'; o período pode ainda "
+            "não estar publicado.")
+    if parcial and estado == "com_dados" and concentracao.get(
+            "participacao_5_maiores_percentual") is not None:
+        linhas.append("Resumo parcial: veja os motivos na resposta completa.")
+    linhas.append("Concentração é fato a perguntar, não prova de irregularidade.")
+    linhas.append("Fonte: API de Dados do Portal da Transparência (CGU). "
+                  "Projetos: https://gersonfreire.github.io/")
+    cartao = "\n".join(linhas)
+    while len(cartao) > _LIMITE_CARTAO and len(linhas) > 3:
+        detalhe = max(range(1, len(linhas) - 2), key=lambda i: len(linhas[i]))
+        if len(linhas[detalhe]) <= 40:
+            break
+        linhas[detalhe] = linhas[detalhe][:len(linhas[detalhe]) - 20].rstrip() + "…"
+        cartao = "\n".join(linhas)
+    return cartao
+
+
+@ferramenta
+async def concentracao_fornecedores_cidade(
+    municipio: Annotated[str, Field(description="Código IBGE de 7 dígitos ou nome do município, com a UF no fim se quiser ('Vitória, ES').")],
+    mes_inicio: Annotated[str | None, Field(description="Mês inicial do período (AAAAMM, AAAA-MM ou MM/AAAA). Padrão: 12 meses até o último mês fechado.")] = None,
+    mes_fim: Annotated[str | None, Field(description="Mês final do período (AAAAMM, AAAA-MM ou MM/AAAA). Padrão: último mês fechado.")] = None,
+    uf: Annotated[str | None, Field(description="Sigla da UF, para desambiguar nomes repetidos.")] = None,
+    orgao_superior: Annotated[str | None, Field(description="Código SIAFI do órgão superior, para estreitar o recorte (opcional).")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler dos recursos recebidos (1 a 20).")] = 10,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Concentração de fornecedores federais na cidade num período: quanto
+    dos recursos recebidos por favorecidos com CNPJ do município ficou com
+    os 5/10 maiores, índice HHI com fórmula, cartão e roteiro de perguntas.
+    Aceita markdown/csv. Ex.: "Os fornecedores federais de Vitória-ES são
+    concentrados em 2025?"
+    """
+    mun = _resolver_municipio(municipio, uf)
+    codigo = mun["codigo_ibge"]
+    hoje = dt.datetime.now(FUSO).date()
+    mes_atual = hoje.year * 100 + hoje.month
+    ultimo_fechado = _mes_deslocado(mes_atual, -1)
+    inicio = fmt.mes_ano_int(mes_inicio, "mes_inicio") if mes_inicio else None
+    fim = fmt.mes_ano_int(mes_fim, "mes_fim") if mes_fim else None
+    if inicio is None and fim is None:
+        fim = ultimo_fechado
+        inicio = _mes_deslocado(fim, -11)
+    elif inicio is None:
+        inicio = _mes_deslocado(fim, -11)
+    elif fim is None:
+        fim = _mes_deslocado(inicio, 11)
+    if inicio > fim:
+        raise ErroPortal("mes_inicio precisa ser anterior ou igual a mes_fim.")
+    meses_periodo = ((fim // 100 - inicio // 100) * 12
+                     + (fim % 100 - inicio % 100) + 1)
+    if meses_periodo > 24:
+        raise ErroPortal("O período pode ter no máximo 24 meses; estreite "
+                         "mes_inicio/mes_fim ou consulte em duas chamadas.")
+    periodo_aberto = fim >= mes_atual
+    consultado_ate = min(fim, mes_atual)
+    futuro = inicio > mes_atual
+    periodo = {
+        "mes_inicio": inicio, "mes_fim": fim, "meses": meses_periodo,
+        "rotulo": (f"{_rotulo_mes(inicio)} a {_rotulo_mes(fim)}"
+                   if inicio != fim else _rotulo_mes(inicio)),
+        "periodo_aberto": periodo_aberto and not futuro,
+        "meses_futuros_solicitados": futuro or fim > mes_atual,
+        "consultado_ate_mes": None if futuro else consultado_ate,
+        "cobertura": (
+            "Recursos recebidos no período por favorecidos cujo município "
+            "informado pela fonte é o consultado (filtro codigoIBGE de "
+            "despesas/recursos-recebidos); o denominador soma só os "
+            "favorecidos com CNPJ (14 dígitos). Pessoa física (CPF) e "
+            "código de outro tipo ficam fora do denominador e são contados "
+            "na cobertura. O recorte é o município do favorecido, não "
+            "prova do local de execução ou de entrega."),
+    }
+    c = cliente()
+
+    async def recursos_parte() -> dict[str, Any]:
+        r = await c.get_paginas("/api-de-dados/despesas/recursos-recebidos", {
+            "mesAnoInicio": f"{inicio % 100:02d}/{inicio // 100}",
+            "mesAnoFim": f"{consultado_ate % 100:02d}/{consultado_ate // 100}",
+            "codigoIBGE": codigo, "orgaoSuperior": orgao_superior,
+            "pagina": 1}, paginas)
+        return {"itens": valores.converter(r.get("itens") or []),
+                "paginas_lidas": r.get("paginas_lidas"),
+                "pode_haver_mais": r.get("proxima_pagina") is not None}
+
+    parte = ({"itens": [], "paginas_lidas": 0, "pode_haver_mais": False}
+             if futuro else await _secao(recursos_parte()))
+
+    alertas: list[str] = []
+    parcial_motivos: list[str] = []
+    if futuro:
+        estado = "futuro"
+        alertas.append(f"O período {_rotulo_mes(inicio)} a {_rotulo_mes(fim)} "
+                       "ainda não começou: nada foi consultado.")
+        parcial_motivos.append("o período ainda não começou")
+    elif "erro" in parte:
+        estado = "erro"
+        alertas.append(f"Não foi possível consultar os recursos recebidos: "
+                       f"{parte['erro']} A concentração está indisponível, "
+                       "nunca tratada como zero.")
+        parcial_motivos.append(f"a consulta aos recursos recebidos falhou "
+                               f"({parte['erro']})")
+    else:
+        estado = "com_dados"  # refinado abaixo, conforme os registros lidos
+    if periodo_aberto and not futuro:
+        alertas.append("O período inclui o mês atual ou mês futuro: os "
+                       "valores são parciais e participação e índice são "
+                       "omitidos.")
+        parcial_motivos.append("o período está aberto ou inclui mês futuro")
+
+    itens = parte.get("itens") or []
+    fornecedores: dict[str, dict[str, Any]] = {}
+    fora = {"pessoa_fisica_cpf": 0, "outro_codigo": 0, "sem_codigo": 0}
+    valor_fora = 0.0
+    registros_cnpj = 0
+    cnpj_sem_valor = 0
+    for item in itens:
+        if not isinstance(item, dict):
+            fora["sem_codigo"] += 1
+            continue
+        documento = fmt.so_digitos(str(item.get("codigoPessoa") or "")) or ""
+        valor = item.get("valor")
+        numerico = isinstance(valor, (int, float)) and not isinstance(valor, bool)
+        if len(documento) != 14:
+            chave_fora = ("pessoa_fisica_cpf" if len(documento) == 11
+                          else "outro_codigo" if documento else "sem_codigo")
+            fora[chave_fora] += 1
+            if numerico:
+                valor_fora += float(valor)
+            continue
+        registros_cnpj += 1
+        grupo = fornecedores.setdefault(documento, {
+            "cnpj": documento, "nome": None, "valor": 0.0, "registros": 0,
+            "orgaos_superiores": set()})
+        grupo["registros"] += 1
+        nome = item.get("nomePessoa")
+        if not grupo["nome"] and isinstance(nome, str) and nome.strip():
+            grupo["nome"] = nome.strip()
+        orgao = item.get("nomeOrgaoSuperior") or item.get("codigoOrgaoSuperior")
+        if orgao:
+            grupo["orgaos_superiores"].add(str(orgao))
+        if numerico:
+            grupo["valor"] += float(valor)
+        else:
+            cnpj_sem_valor += 1
+
+    ordenados = sorted(
+        fornecedores.values(),
+        key=lambda g: (-round(g["valor"], 2), (g["nome"] or "").casefold(),
+                       g["cnpj"]))
+    for grupo in ordenados:
+        grupo["valor"] = round(grupo["valor"], 2)
+    if estado == "com_dados" and not itens:
+        estado = "vazio"
+        alertas.append(f"Nenhum registro de recursos recebidos para "
+                       f"{mun['nome']}-{mun['uf']} em {periodo['rotulo']}: "
+                       "seção vazia, declarada como indisponível, nunca "
+                       "como zero nem 'sem concentração'; o período pode "
+                       "ainda não estar publicado.")
+        parcial_motivos.append("a consulta voltou sem registros")
+    elif estado == "com_dados" and not ordenados:
+        estado = "sem_fornecedor_cnpj"
+        alertas.append("Nenhum favorecido com CNPJ nos registros lidos: a "
+                       "concentração está indisponível, nunca 'sem "
+                       "concentração'.")
+        parcial_motivos.append("nenhum favorecido com CNPJ nos registros lidos")
+    pode_haver_mais = bool(parte.get("pode_haver_mais"))
+    if pode_haver_mais:
+        alertas.append(f"Foram lidos {len(itens)} registros e pode haver "
+                       "mais (aumente paginas ou estreite o período/órgão): "
+                       "valores cobrem só os registros lidos e participação "
+                       "e índice são omitidos.")
+        parcial_motivos.append("há mais páginas de recursos recebidos do "
+                               "que as lidas")
+    if cnpj_sem_valor:
+        alertas.append(f"{cnpj_sem_valor} registro(s) com CNPJ sem valor "
+                       "numérico ficaram fora das somas: participação e "
+                       "índice são omitidos.")
+        parcial_motivos.append("há registro com CNPJ sem valor numérico")
+
+    denominador_valor = (round(sum(g["valor"] for g in ordenados), 2)
+                         if ordenados else None)
+    algum_negativo = any(g["valor"] < 0 for g in ordenados)
+    if algum_negativo:
+        alertas.append("Algum fornecedor soma valor negativo no período "
+                       "(estorno ou ajuste): participação e índice são "
+                       "omitidos, mantidos os valores absolutos lidos.")
+        parcial_motivos.append("algum fornecedor soma valor negativo")
+    if denominador_valor is not None and denominador_valor <= 0:
+        parcial_motivos.append("o denominador é zero ou negativo")
+    percentual_ok = (estado == "com_dados" and not pode_haver_mais
+                     and not periodo_aberto and not cnpj_sem_valor
+                     and not algum_negativo
+                     and denominador_valor is not None
+                     and denominador_valor > 0)
+    if estado == "com_dados" and not percentual_ok and not parcial_motivos:
+        parcial_motivos.append("a base não é comparável para percentual")
+
+    def participacao(valor: float) -> float | None:
+        return (round(valor / denominador_valor * 100, 2)
+                if percentual_ok else None)
+
+    maiores: list[dict[str, Any]] = []
+    for posicao, grupo in enumerate(ordenados[:10], start=1):
+        maiores.append({
+            "posicao": posicao,
+            "nome": grupo["nome"] or "(sem nome na fonte)",
+            "cnpj": grupo["cnpj"],
+            "valor": grupo["valor"],
+            "registros": grupo["registros"],
+            "participacao_percentual": participacao(grupo["valor"]),
+            "orgaos_superiores": sorted(grupo["orgaos_superiores"]),
+            "cruzamento_sugerido": fonte_irmaos.cruzamento_sugerido_cnpj(
+                grupo["cnpj"]),
+        })
+
+    def empate_no_corte(corte: int) -> bool:
+        return (len(ordenados) > corte
+                and ordenados[corte - 1]["valor"] == ordenados[corte]["valor"])
+
+    hhi = (round(sum((g["valor"] / denominador_valor * 100) ** 2
+                     for g in ordenados), 2) if percentual_ok else None)
+    concentracao = {
+        "numero_fornecedores": (len(ordenados) if estado in
+                                ("com_dados", "sem_fornecedor_cnpj") else None),
+        "participacao_5_maiores_percentual": participacao(
+            sum(g["valor"] for g in ordenados[:5])) if ordenados else None,
+        "participacao_10_maiores_percentual": participacao(
+            sum(g["valor"] for g in ordenados[:10])) if ordenados else None,
+        "indice_hhi": hhi,
+        "numero_efetivo_fornecedores": (round(10_000 / hhi, 2)
+                                        if hhi else None),
+        "empate_no_corte_5": empate_no_corte(5),
+        "empate_no_corte_10": empate_no_corte(10),
+        "observacao": (
+            "Ordenação por valor recebido no período, com desempate por "
+            "nome e CNPJ para a lista ser estável; empate no corte é "
+            "sinalizado e a soma do grupo não muda com a troca entre "
+            "empatados. Concentração descreve a distribuição dos valores "
+            "lidos entre fornecedores com CNPJ; não prova irregularidade, "
+            "mercado relevante nem causa, e soma órgãos e objetos "
+            "diferentes do período."
+            if percentual_ok else
+            "Percentual, HHI e número efetivo omitidos: a base é parcial "
+            "ou não comparável (veja parcial_motivos); os valores "
+            "absolutos são os dos registros lidos e ausência nunca vira "
+            "zero nem 'sem concentração'."),
+    }
+    denominador = {
+        "valor": denominador_valor,
+        "descricao": ("Soma dos valores recebidos no período pelos "
+                      "favorecidos com CNPJ do município, nos registros "
+                      "lidos; é o denominador de todo percentual."),
+        "registros_lidos": len(itens) if estado != "erro" else None,
+        "registros_cnpj": registros_cnpj if estado != "erro" else None,
+        "registros_fora_do_denominador": fora,
+        "valor_fora_do_denominador": round(valor_fora, 2),
+        "registros_cnpj_sem_valor_numerico": cnpj_sem_valor,
+    }
+    parcial_motivos = sorted(set(parcial_motivos))
+    parcial = bool(parcial_motivos)
+    return {
+        "municipio": {"nome": mun["nome"], "uf": mun["uf"],
+                      "codigo_ibge": codigo},
+        "parametros": {"municipio": f"{mun['nome']}-{mun['uf']} ({codigo})",
+                       "mes_inicio": inicio, "mes_fim": fim,
+                       "orgao_superior": orgao_superior,
+                       "paginas": paginas},
+        "periodo": periodo,
+        "estado": estado,
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": parcial,
+        "parcial_motivos": parcial_motivos,
+        "formula_concentracao": _FORMULA_CONCENTRACAO,
+        "denominador": denominador,
+        "cobertura": {
+            "paginas_pedidas": paginas,
+            "paginas_lidas": parte.get("paginas_lidas"),
+            "pode_haver_mais": pode_haver_mais,
+            "registros_lidos": len(itens) if estado != "erro" else None,
+        },
+        "concentracao": concentracao,
+        "maiores_fornecedores": maiores,
+        "cartao_compartilhavel": _cartao_concentracao(
+            mun, periodo, estado, concentracao, maiores, denominador,
+            parcial),
+        "limite_caracteres_cartao": _LIMITE_CARTAO,
+        "roteiro_perguntas": {
+            "cidadao": [
+                "Fato da fonte: quanto ficou com os 5 maiores fornecedores, "
+                "sobre qual denominador e em qual período?",
+                "Lacuna: a concentração vem de um órgão ou objeto só, ou de "
+                "vários? Estreite com orgao_superior e compare períodos "
+                "fechados.",
+                "Guarde o cartão com período, fonte e parcialidade antes "
+                "de compartilhar; concentração é pergunta, não conclusão.",
+            ],
+            "auditor_independente": [
+                "Para cada CNPJ dos maiores, abra dossie_fornecedor e "
+                "verificar_sancoes e confira contratos, objeto e vigência "
+                "antes de qualquer leitura.",
+                "Documento a pedir ao órgão responsável: os contratos e "
+                "documentos de despesa que formam o valor do período, e a "
+                "justificativa de mercado (quantos fornecedores locais "
+                "podem atender ao objeto).",
+                "Confira páginas lidas, registros fora do denominador e a "
+                "fórmula do HHI antes de publicar; some só recortes "
+                "comparáveis de órgão, objeto e período.",
+            ],
+            "sociedade_civil_organizada": [
+                "Leve ao conselho a pergunta completa: fato (participação "
+                "dos maiores), lacuna (objeto, mercado e alternativas) e "
+                "documento a pedir (contratos do período).",
+                "Publique a série de períodos fechados com fonte, "
+                "denominador, cobertura e limites, sem ranking de "
+                "'suspeitos' nem recomendação contra empresa específica.",
+                "Cruze pelo código IBGE com os projetos irmãos e pelo CNPJ "
+                "de cada maior fornecedor (cruzamento_sugerido), sem que "
+                "nenhum servidor chame o outro.",
+            ],
+        },
+        "requisicoes": {"consultas": 0 if futuro else 1,
+                        "paginas": paginas,
+                        "observacao": "Uma consulta de recursos recebidos "
+                                      "do período, com até paginas páginas; "
+                                      "o limitador do servidor respeita o "
+                                      "limite por minuto da chave."},
+        "limitacoes": [
+            "O recorte é o município do favorecido informado pela fonte "
+            "(filtro codigoIBGE), não prova do local de execução, entrega "
+            "ou prestação do serviço; a consulta de contratos da API não "
+            "tem filtro de município.",
+            "CNPJ inclui empresas, entidades e entes públicos com CNPJ: a "
+            "fonte não separa fornecedor de convenente ou ente, e valor "
+            "recebido não é valor de contrato nem prova de entrega.",
+            "Pessoa física (CPF) e código de outro tipo ficam fora do "
+            "denominador e são contados na cobertura; nenhum dado pessoal "
+            "de sócio é consultado.",
+            "Concentração soma órgãos e objetos diferentes do período e "
+            "não define mercado relevante: não prova irregularidade, "
+            "causa nem tendência, e não gera score de risco nem "
+            "recomendação de investigação contra empresa específica.",
+            "Com mais páginas por ler, período aberto, falha, seção vazia "
+            "ou base zero/negativa, percentual e HHI são omitidos e a "
+            "ausência é declarada, nunca tratada como zero nem como "
+            "'sem concentração'.",
+        ],
+        "observacao": "Confira na fonte oficial antes de publicar um "
+                      "número; para o detalhe de um fornecedor, use o CNPJ "
+                      "em dossie_fornecedor e verificar_sancoes.",
     }
 
 
