@@ -7,6 +7,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.29.0] - 2027-01-01
+
 ### Adicionado
 
 - Ferramenta `concentracao_fornecedores_cidade` (issue #144): concentração de
@@ -664,7 +666,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   quando ela falta.
 - Dockerfile, README em português e testes com a API simulada.
 
-[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.28.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/gersonfreire/mcp-portal-transparencia/compare/v0.25.0...v0.26.0

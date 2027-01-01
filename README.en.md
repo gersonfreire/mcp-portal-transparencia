@@ -17,7 +17,7 @@ federal transparency portal. It lets an MCP client query federal spending, contr
 agreements, public servants, sanctions, parliamentary amendments, travel, payment cards, social
 benefits, agencies, and records of individuals and companies.
 
-- 46 tools in the published 0.28.0 release (43 dedicated, 3 generic) covering all **133 GET
+- 47 tools in the published 0.29.0 release (44 dedicated, 3 generic) covering all **133 GET
   queries** in the API catalog, plus 9 ready-made prompts: first guided question, investigate a
   supplier, agency spending, federal money in a municipality, parliamentary amendments,
   investigate a bid, check an agreement, get the API key, and period comparison. The 4 local
@@ -25,7 +25,7 @@ benefits, agencies, and records of individuals and companies.
   released in 0.27.0 adds no new tool, the federal-money calendar for my city
   (`calendario_dinheiro_federal_cidade`), released in 0.28.0, is the 46th tool, and
   federal supplier concentration in my city
-  (`concentracao_fornecedores_cidade`), the 47th tool, awaits release:
+  (`concentracao_fornecedores_cidade`), released in 0.29.0, is the 47th tool:
   query tools stay read-only, and creating/checking/removing a watch writes only the local
   watch file.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
@@ -90,7 +90,7 @@ benefits, agencies, and records of individuals and companies.
   is a fact to ask about. Markdown/CSV export with source and limits. No forecast of
   future transfers, risk score, or municipality ranking.
 - Federal supplier concentration in my city
-  (`concentracao_fornecedores_cidade`, 47th tool, awaiting release; issue #144):
+  (`concentracao_fornecedores_cidade`, 47th tool, released in 0.29.0; issue #144):
   how much of the funds received by CNPJ recipients in the municipality over a
   period (default: 12 months up to the last closed month) went to the top 5/10
   suppliers, with supplier count, HHI concentration index and declared formula,
@@ -169,7 +169,7 @@ Anyone who wants to support the maintenance with a monthly amount can do so on P
 the server stays free and complete for everyone, and the star above remains the immediate way
 to help.
 
-Version 0.28.0 (2027-01-01). Young, fast-moving project: there is no published continuous-use
+Version 0.29.0 (2027-01-01). Young, fast-moving project: there is no published continuous-use
 validation report and no independent security audit yet. See the
 [full documentation in Portuguese](README.md) for project status, security notes, and deployment.
 
