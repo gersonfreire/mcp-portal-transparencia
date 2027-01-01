@@ -113,6 +113,39 @@ antes conferir fonte, termos de uso e o que já existe de parecido.
 
 Itens desta lista já entregues, fora da ordem de prioridade.
 
+### 31. Calendário do dinheiro federal na minha cidade (issue #148)
+
+**Valor para o usuário:** 5/5 · **Complexidade:** 3/5 · **Tipo:** recurso
+
+Pergunta pessoal, recorrente e compartilhável que o catálogo não responde: em quais
+meses do ano o dinheiro federal se concentra na cidade, com fonte, período, denominador
+e limites — profundidade verificável por cidade para cidadão, auditor independente e
+sociedade civil organizada, sem linguagem acusatória.
+
+- Ferramenta `calendario_dinheiro_federal_cidade`: ano (padrão: último ano fechado) e ano
+  anterior mês a mês; transferências da União e benefícios sociais (Novo Bolsa Família,
+  BPC, Pé-de-Meia, Gás do Povo) em séries separadas, nunca somadas, com o total de
+  benefícios só nos meses em que os quatro programas têm dado e a série de cada programa
+  ao lado.
+- Participação de cada mês no total dos meses fechados comparáveis do mesmo ano e da
+  mesma série, com fórmula declarada; concentração com maior mês, três maiores meses,
+  último trimestre e composição do maior mês de transferências por grupo; comparação com
+  o ano anterior só nos meses comparáveis dos dois anos.
+- Período, cobertura e parcialidade explícitos: mês vazio, com falha, aberto, futuro ou
+  com mais páginas por ler fica fora do total e nunca vira zero nem estabilidade;
+  percentual omitido com base zero, negativa ou parcial.
+- Cartão compartilhável de até 700 caracteres, roteiro de perguntas para
+  conselho/auditoria cidadã sobre concentração de fim de ano e exportação Markdown/CSV
+  com fonte e limites; consultas mensais idênticas agrupadas no bloco `fonte`.
+- Fora de escopo: previsão de repasse futuro, score de risco e ranking de municípios.
+- Pronto quando: testes offline de ano completo, ano parcial, mês ausente, base vazia,
+  cartão e exportação passam, sem prova contra a API real nesta rodada.
+
+*(Implementado na ferramenta `calendario_dinheiro_federal_cidade`, 46ª ferramenta, na
+main aguardando release; a medição honesta — visitas únicas, estrelas e vitrine nas 4
+semanas após a release contra a média anterior, com downloads tratados como automação —
+só existe depois de publicado.)*
+
 ### 30. Painel visual da cidade (MCP App) com fallback textual (issue #145)
 
 **Valor para o usuário:** 4/5 · **Complexidade:** 3/5 · **Tipo:** recurso

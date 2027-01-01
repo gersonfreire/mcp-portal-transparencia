@@ -89,11 +89,11 @@ def test_registro_mcp_apps_nas_duas_ferramentas_e_no_recurso() -> None:
         assert ferramentas[nome].meta == {
             "ui": {"resourceUri": "ui://portal-transparencia/painel-cidade.html"}
         }
-    # Só as duas ferramentas do painel declaram interface; nenhuma
-    # ferramenta nova entra (a contagem segue a da versão publicada).
+    # Só as duas ferramentas do painel declaram interface; o calendário
+    # do dinheiro federal (46ª, na main) não declara painel.
     com_painel = {nome for nome, f in ferramentas.items() if f.meta}
     assert com_painel == {"panorama_municipio", "o_que_mudou_na_cidade"}
-    assert len(ferramentas) == 45
+    assert len(ferramentas) == 46
 
     recursos = asyncio.run(server.mcp.list_resources())
     assert len(recursos) == 1

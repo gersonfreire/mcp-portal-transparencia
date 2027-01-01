@@ -22,12 +22,12 @@ def test_lista_ferramentas_somente_leitura():
 def test_descricoes_das_ferramentas_enxutas_e_com_exemplo():
     tools = rodar(server.mcp.list_tools())
     descricoes = {t.name: " ".join((t.description or "").split()) for t in tools}
-    # 45 na 0.26.0 publicada (41 + 4 do vigia local)
-    assert len(descricoes) == 45
+    # 46 na main (45 publicadas na 0.27.0 + calendário do dinheiro federal, aguardando release)
+    assert len(descricoes) == 46
     assert all("Ex.:" in d for d in descricoes.values())
     assert all(len(d) <= 400 for d in descricoes.values())
-    # teto subiu de 11_800 para 12_600 com as 4 ferramentas do vigia local
-    assert sum(len(d) for d in descricoes.values()) <= 12_600
+    # teto subiu de 12_600 para 13_000 com o calendário do dinheiro federal
+    assert sum(len(d) for d in descricoes.values()) <= 13_000
 
 
 def test_listar_contratos_converte_datas(cliente, gravador):

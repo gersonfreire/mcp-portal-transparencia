@@ -317,7 +317,10 @@ function fonteHtml(dados) {
     "API de Dados do Portal da Transparência (CGU)")];
   if (dados.consultado_em) partes.push("consultado em " + escapar(dados.consultado_em));
   if (fonte.consultas) {
-    partes.push(escapar(fonte.consultas.length) + " consulta(s) à API oficial");
+    var totalConsultas = fonte.consultas.reduce(function (soma, consulta) {
+      return soma + (consulta.consultas_agrupadas || 1);
+    }, 0);
+    partes.push(escapar(totalConsultas) + " consulta(s) à API oficial");
   }
   if (fonte.falhas) {
     partes.push(escapar(fonte.falhas) + " consulta(s) com falha, declarada(s) nas seções");
