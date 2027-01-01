@@ -21,7 +21,7 @@ def test_cobertura_sem_chave_nem_consulta(cliente, gravador):
     assert res["cobertura"]["consultas_restritas_180_por_minuto"] == 8
     assert res["cobertura"]["municipios_na_lista_do_pacote"] == 5571
     assert "cobertura_e_metodologia" in res["ferramentas"]
-    # 46 ferramentas na main; a 0.27.0 publicada tem 45 (calendário aguardando release)
+    # 46 ferramentas (calendário do dinheiro federal é a 46ª, lançado na 0.28.0)
     assert res["quantidade_ferramentas"] == len(res["ferramentas"]) == 46
     assert res["projetos_irmaos"] == [
         "preco-na-bomba-mcp", "escola-da-minha-cidade-mcp", "siconfi-mcp"]
@@ -133,4 +133,4 @@ def test_panorama_municipio_traz_cruzamento(cliente, gravador):
 def test_ferramentas_contam_cobertura():
     nomes = {t.name for t in rodar(server.mcp.list_tools())}
     assert "cobertura_e_metodologia" in nomes
-    assert len(nomes) == 46  # 45 publicadas na 0.27.0 + calendário na main
+    assert len(nomes) == 46  # calendário do dinheiro federal é a 46ª (0.28.0)
