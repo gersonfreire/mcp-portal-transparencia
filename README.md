@@ -11,7 +11,7 @@
 > **Projeto independente e não oficial.** Não tem vínculo com a Controladoria-Geral da União (CGU)
 > nem com o Portal da Transparência. Usa apenas a API pública de dados que a CGU disponibiliza.
 >
-> **Versão 0.27.0 (31/12/2026).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
+> **Versão 0.28.0 (01/01/2027).** Projeto jovem e em evolução rápida: já tem chave de API por usuário,
 > roteiros prontos e uma rodada de validação contra a API real publicada, mas ainda não há
 > validação em uso contínuo nem auditoria de segurança independente. Veja [Estado do projeto e validação](#estado-do-projeto-e-validação)
 > e relate problemas nas issues.
@@ -22,16 +22,17 @@ do Governo Federal (CGU). Com ele, o Claude (ou outro cliente MCP) consulta desp
 licitações, convênios, servidores, sanções, emendas parlamentares, viagens, cartões de pagamento,
 benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
 
-- 45 ferramentas na versão publicada 0.27.0, sendo 42 dedicadas e 3 genéricas que cobrem as 133
+- 46 ferramentas na versão publicada 0.28.0, sendo 43 dedicadas e 3 genéricas que cobrem as 133
   consultas GET do catálogo (a 37ª é `dossie_convenio`, lançada na 0.19.0; `trilha_do_recurso` e
   `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0;
   `o_que_mudou_na_cidade`, a 41ª, saiu na 0.25.0; e as 4 ferramentas do vigia local de
   novidades da cidade saíram na 0.26.0; e o painel visual da cidade saiu na 0.27.0, sem
-  ferramenta nova). Na main, aguardando release, o calendário do dinheiro federal na
-  cidade (`calendario_dinheiro_federal_cidade`) é a 46ª ferramenta: as de consulta seguem somente leitura, e
-  criar/conferir/remover vigia gravam só o arquivo local de vigias. No modo HTTP com a chave
+  ferramenta nova; e o calendário do dinheiro federal na cidade
+  (`calendario_dinheiro_federal_cidade`), a 46ª ferramenta, saiu na 0.28.0): as de
+  consulta seguem somente leitura, e criar/conferir/remover vigia gravam só o arquivo
+  local de vigias. No modo HTTP com a chave
   por usuário ligada, somam-se 2 ferramentas de configuração (`configurar_chave` e
-  `esquecer_chave`), totalizando até 47 ferramentas expostas.
+  `esquecer_chave`), totalizando até 48 ferramentas expostas.
 - 9 roteiros prontos (prompts MCP) no menu do cliente: primeira pergunta guiada, investigar
   fornecedor, gastos de um órgão, dinheiro federal no município, emendas parlamentares, investigar
   licitação, conferir convênio, obter a chave da API e comparar períodos.
@@ -65,7 +66,7 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   e seção vazia ou indisponível vem declarada, nunca como zero nem como estabilidade.
   Variação mensal não prova irregularidade, causa nem tendência.
 - Calendário do dinheiro federal na minha cidade (`calendario_dinheiro_federal_cidade`,
-  46ª ferramenta, na main aguardando release; issue #148): em quais meses do ano as
+  46ª ferramenta, lançado na 0.28.0; issue #148): em quais meses do ano as
   transferências da União ao município se concentram, mês a mês, com participação de
   cada mês no total dos meses fechados comparáveis (fórmula declarada), maior mês, três
   maiores meses, último trimestre, composição do maior mês por grupo e comparação com o
@@ -169,7 +170,7 @@ sendo a forma imediata de ajudar.
 
 ## Estado do projeto e validação
 
-A versão atual é a **0.27.0**, de 31/12/2026 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
+A versão atual é a **0.28.0**, de 01/01/2027 (histórico completo no [CHANGELOG.md](CHANGELOG.md)).
 Desde a primeira versão, o projeto ganhou proteção do modo HTTP, pacote no PyPI, dossiê de
 fornecedor, conferência semanal do catálogo, chave de API por usuário e roteiros prontos.
 
@@ -224,7 +225,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `comparar_gastos_orgao` | Compara empenhado, liquidado e pago de um órgão entre dois anos, com variação absoluta e percentual |
 | `comparar_periodos_municipio` | Compara transferências e totais de benefícios de um município entre dois meses, com variação absoluta e percentual |
 | `o_que_mudou_na_cidade` | Resumo mensal de mudanças do município (mês anterior e mesmo mês do ano anterior): maiores mudanças, o que não mudou, cartão compartilhável e roteiro de acompanhamento; painel visual da cidade em clientes MCP Apps |
-| `calendario_dinheiro_federal_cidade` | Calendário do ano do município (padrão: último ano fechado): transferências e benefícios mês a mês em séries separadas, participação de cada mês, concentração (maior mês, três maiores, último trimestre), comparação com o ano anterior, cartão e roteiro de perguntas; na main, aguardando release |
+| `calendario_dinheiro_federal_cidade` | Calendário do ano do município (padrão: último ano fechado): transferências e benefícios mês a mês em séries separadas, participação de cada mês, concentração (maior mês, três maiores, último trimestre), comparação com o ano anterior, cartão e roteiro de perguntas; lançado na 0.28.0 |
 | `criar_vigia_cidade` / `listar_vigias_cidade` / `conferir_vigias_cidade` / `remover_vigia_cidade` | Vigia local de novidades da cidade (lançado na 0.26.0): criar, listar, conferir e remover vigias por município e recorte num arquivo JSON local, sem conta nem alerta automático; a conferência diz só o que mudou desde a última leitura |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |

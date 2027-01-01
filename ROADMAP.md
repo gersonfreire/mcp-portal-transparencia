@@ -141,8 +141,8 @@ sociedade civil organizada, sem linguagem acusatória.
 - Pronto quando: testes offline de ano completo, ano parcial, mês ausente, base vazia,
   cartão e exportação passam, sem prova contra a API real nesta rodada.
 
-*(Implementado na ferramenta `calendario_dinheiro_federal_cidade`, 46ª ferramenta, na
-main aguardando release; a medição honesta — visitas únicas, estrelas e vitrine nas 4
+*(Implementado na ferramenta `calendario_dinheiro_federal_cidade`, 46ª ferramenta,
+lançado na 0.28.0; a medição honesta — visitas únicas, estrelas e vitrine nas 4
 semanas após a release contra a média anterior, com downloads tratados como automação —
 só existe depois de publicado.)*
 
@@ -737,6 +737,7 @@ de começar, se o cliente dela é compatível e com quais limitações.
 | 0.4.0 | Chave de API de cada usuário, informada fora da conversa (`configurar_chave`) |
 | 0.4.1 | `buscar_orgao` acha órgãos na API real e guarda a lista de órgãos por um dia |
 | 0.5.0 | Roteiros prontos no menu do cliente MCP: investigar fornecedor, gastos de um órgão e dinheiro federal no município |
+| 0.28.0 | Calendário do dinheiro federal na minha cidade (`calendario_dinheiro_federal_cidade`, 46ª ferramenta): ano (padrão: último ano fechado) e ano anterior mês a mês, transferências da União e benefícios sociais em séries separadas nunca somadas, participação de cada mês no total dos meses fechados comparáveis com fórmula declarada, concentração (maior mês, três maiores, último trimestre e composição do maior mês por grupo), comparação com o ano anterior só nos meses comparáveis dos dois anos, cartão compartilhável, roteiro de perguntas e exportação Markdown/CSV; mês vazio, com falha, aberto, futuro ou parcial nunca vira zero, percentual omitido com base zero, negativa ou parcial; sem previsão de repasse futuro, score de risco nem ranking de municípios (issue #148) |
 | 0.27.0 | Painel visual da cidade (MCP App) em `panorama_municipio` e `o_que_mudou_na_cidade`: painel interativo em clientes MCP Apps com seletores de município, UF e mês, seções separadas nunca somadas, meses comparados com denominador, indisponível declarado e copiar o cartão exatamente como veio, com fallback textual completo; testado sem internet, ainda não num cliente MCP Apps real; nenhuma ferramenta nova, segue com 45 (issue #145) |
 | 0.26.0 | Vigia local de novidades da minha cidade (`criar_vigia_cidade`, `listar_vigias_cidade`, `conferir_vigias_cidade` e `remover_vigia_cidade`, 42ª a 45ª ferramentas): acompanhamento de um município sem conta nem alerta automático, com recorte e última leitura num arquivo JSON local, conferência explícita com estado declarado, cartão só com novidade e roteiro de acompanhamento mensal (issue #139) |
 | 0.25.0 | O que mudou na minha cidade (`o_que_mudou_na_cidade`, 41ª ferramenta): resumo mensal de mudanças com comparação mensal e interanual, o que não mudou, cartão compartilhável e roteiro de acompanhamento (issue #136) |
