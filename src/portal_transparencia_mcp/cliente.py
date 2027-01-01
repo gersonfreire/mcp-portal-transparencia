@@ -48,7 +48,8 @@ def montar_fonte(trilha: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Monta o bloco "fonte" da resposta a partir das consultas anotadas.
 
     Páginas seguidas da mesma consulta viram uma entrada só, com a página inicial,
-    quantas páginas foram lidas e o total de registros delas.
+    quantas páginas foram lidas e o total de registros delas. Consultas mensais
+    idênticas que só variam o mesAno também são agrupadas (falhas, nunca).
     """
     if not trilha:
         return None
@@ -77,6 +78,7 @@ def montar_fonte(trilha: list[dict[str, Any]]) -> dict[str, Any] | None:
                 anterior.pop("idade_segundos", None)
             continue
         consultas.append(dict(entrada, parametros=dict(entrada["parametros"])))
+    consultas = _agrupar_consultas_mensais(consultas)
     fonte: dict[str, Any] = {
         "api": "API de Dados do Portal da Transparência (CGU)",
         "documentacao": DOCUMENTACAO,
@@ -86,6 +88,66 @@ def montar_fonte(trilha: list[dict[str, Any]]) -> dict[str, Any] | None:
     if falhas:
         fonte["falhas"] = falhas
     return fonte
+
+
+def _agrupar_consultas_mensais(consultas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Agrupa consultas mensais idênticas que só variam o mesAno.
+
+    Ferramentas de série mensal (calendário de um ano, por exemplo) fazem a
+    mesma consulta dezenas de vezes; sem agrupar, o bloco fonte sozinho
+    estoura o limite de tamanho da resposta. A entrada agrupada guarda os
+    meses consultados, o total de registros e a URL com {mesAno} para
+    repetir cada consulta. Falha nunca é agrupada: continua individual.
+    """
+    grupos: dict[tuple[Any, ...], dict[str, Any]] = {}
+    saida: list[dict[str, Any]] = []
+    for entrada in consultas:
+        parametros = entrada.get("parametros") or {}
+        if entrada.get("resultado") != "ok" or "mesAno" not in parametros:
+            saida.append(entrada)
+            continue
+        resto = tuple(sorted((k, str(v)) for k, v in parametros.items()
+                             if k not in ("mesAno", "pagina")))
+        chave = (entrada["consulta"], resto)
+        grupo = grupos.get(chave)
+        if grupo is None:
+            grupo = dict(entrada)
+            grupo["parametros"] = {k: v for k, v in parametros.items()
+                                   if k not in ("mesAno", "pagina")}
+            grupo["meses_consultados"] = []
+            grupo["consultas_agrupadas"] = 0
+            grupo["registros"] = 0
+            grupo["paginas_lidas"] = 0
+            grupo.pop("pagina_inicial", None)
+            grupo.pop("cache", None)
+            grupo.pop("paginas_em_cache", None)
+            grupo["_original"] = entrada
+            grupos[chave] = grupo
+            saida.append(grupo)
+        grupo["meses_consultados"].append(parametros["mesAno"])
+        grupo["consultas_agrupadas"] += 1
+        grupo["registros"] += entrada.get("registros") or 0
+        grupo["paginas_lidas"] += entrada.get("paginas_lidas") or 1
+        grupo["consultado_em"] = min(grupo["consultado_em"], entrada["consultado_em"])
+        if entrada.get("cache"):
+            grupo["cache"] = True
+            grupo["paginas_em_cache"] = (grupo.get("paginas_em_cache") or 0) + (
+                entrada.get("paginas_em_cache") or 1)
+    for grupo in grupos.values():
+        grupo["meses_consultados"] = sorted(set(grupo["meses_consultados"]))
+        if grupo["consultas_agrupadas"] == 1:
+            # Uma consulta só não é grupo: devolve a entrada original.
+            saida[saida.index(grupo)] = grupo.pop("_original")
+            continue
+        grupo.pop("_original")
+        url = grupo.get("url") or ""
+        grupo["url"] = url.replace(f"mesAno={grupo['meses_consultados'][0]}",
+                                   "mesAno={mesAno}")
+        grupo["agrupamento"] = (
+            "Consultas mensais idênticas agrupadas nesta entrada; para "
+            "repetir cada uma, substitua {mesAno} na URL por cada mês de "
+            "meses_consultados.")
+    return saida
 
 
 class ErroPortal(Exception):

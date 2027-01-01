@@ -7,6 +7,32 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Ferramenta `calendario_dinheiro_federal_cidade` (issue #148): calendário do dinheiro
+  federal de um município num ano (padrão: último ano fechado), com o ano anterior para
+  comparação. Transferências da União e benefícios sociais (Novo Bolsa Família, BPC,
+  Pé-de-Meia e Gás do Povo) vêm mês a mês em séries separadas, nunca somadas: o total de
+  benefícios só aparece nos meses em que os quatro programas têm dado, com a série de
+  cada programa ao lado e beneficiários somados dentro de cada programa. Cada mês traz
+  valor, estado (com dados, vazio, erro, aberto ou futuro) e participação no total dos
+  meses fechados comparáveis do mesmo ano e da mesma série, com a fórmula declarada;
+  concentração com maior mês, três maiores meses, último trimestre e composição do maior
+  mês de transferências por grupo. Mês vazio, com falha, aberto, futuro ou com mais
+  páginas por ler fica fora do total comparável e nunca vira zero nem estabilidade;
+  percentual é omitido com base zero, negativa ou parcial. A comparação com o ano
+  anterior usa só os meses comparáveis dos dois anos, e o percentual do período só
+  aparece quando eles cobrem todos os meses fechados do ano pedido. Cartão compartilhável
+  de até 700 caracteres (cidade, ano, maior mês de cada série, último trimestre, fonte e
+  link da vitrine, sem linguagem acusatória nem recomendação), roteiro de perguntas para
+  cidadão, auditor independente e sociedade civil organizada sobre concentração de fim de
+  ano e exportação Markdown/CSV com fonte, período e limites dentro do conteúdo. Sem
+  previsão de repasse futuro, score de risco nem ranking de municípios. Consultas mensais
+  idênticas passam a ser agrupadas numa entrada só do bloco `fonte` (meses consultados,
+  total de registros e URL com `{mesAno}`; falha continua individual), para a trilha das
+  120 consultas do calendário não estourar o limite de tamanho da resposta. O servidor
+  passa a 46 ferramentas na main (45 na versão publicada 0.27.0).
+
 ## [0.27.0] - 2026-12-31
 
 ### Adicionado

@@ -22,7 +22,8 @@ benefits, agencies, and records of individuals and companies.
   supplier, agency spending, federal money in a municipality, parliamentary amendments,
   investigate a bid, check an agreement, get the API key, and period comparison. The 4 local
   city-watch tools released in 0.26.0 bring the total to 45, and the city visual panel
-  released in 0.27.0 adds no new tool:
+  released in 0.27.0 adds no new tool. On main, awaiting release, the federal-money
+  calendar for my city (`calendario_dinheiro_federal_cidade`) is the 46th tool:
   query tools stay read-only, and creating/checking/removing a watch writes only the local
   watch file.
 - Supplier dossier: registration, sanctions, contracts, and funds received for a CNPJ in one answer.
@@ -71,6 +72,21 @@ benefits, agencies, and records of individuals and companies.
   within each program (one person may be in more than one), and an empty or unavailable
   section is declared as such, never as zero or stability. A monthly change does not prove
   wrongdoing, cause, or trend. Example: "What changed in Vitória-ES in October 2026?"
+- Federal-money calendar for my city (`calendario_dinheiro_federal_cidade`, 46th tool,
+  on main awaiting release; issue #148): in which months of the year federal transfers
+  to the municipality concentrate, month by month, with each month's share of the total
+  of comparable closed months (declared formula), largest month, three largest months,
+  last quarter, composition of the largest month by group, and comparison with the
+  previous year only over months comparable in both years. Social benefits (Novo Bolsa
+  Família, BPC, Pé-de-Meia, Gás do Povo) come as a separate series, with the total only
+  in months where all four programs have data and each program's series beside it;
+  transfers and benefits are never added together. An empty, failed, open, future, or
+  more-pages-to-read month stays out of the total and never becomes zero; percentages
+  are omitted on a zero, negative, or partial base. Shareable card of up to 700
+  characters and a question guide for citizens, independent auditors, and organized
+  civil society about year-end concentration, without claiming wrongdoing: a calendar
+  is a fact to ask about. Markdown/CSV export with source and limits. No forecast of
+  future transfers, risk score, or municipality ranking.
 - City visual panel (MCP App; released in 0.27.0, issue #145): in clients that support
   the MCP Apps extension, `panorama_municipio` and `o_que_mudou_na_cidade` show an
   interactive panel in the conversation — municipality, state (UF), and month

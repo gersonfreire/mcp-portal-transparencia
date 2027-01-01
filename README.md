@@ -27,7 +27,8 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   `dispensas_repetidas` saíram na 0.21.0; `como_obter_chave`, a 40ª, saiu na 0.22.0;
   `o_que_mudou_na_cidade`, a 41ª, saiu na 0.25.0; e as 4 ferramentas do vigia local de
   novidades da cidade saíram na 0.26.0; e o painel visual da cidade saiu na 0.27.0, sem
-  ferramenta nova): as de consulta seguem somente leitura, e
+  ferramenta nova). Na main, aguardando release, o calendário do dinheiro federal na
+  cidade (`calendario_dinheiro_federal_cidade`) é a 46ª ferramenta: as de consulta seguem somente leitura, e
   criar/conferir/remover vigia gravam só o arquivo local de vigias. No modo HTTP com a chave
   por usuário ligada, somam-se 2 ferramentas de configuração (`configurar_chave` e
   `esquecer_chave`), totalizando até 47 ferramentas expostas.
@@ -63,6 +64,21 @@ benefícios sociais, órgãos e dados de pessoas físicas e jurídicas.
   beneficiários são somados dentro de cada programa (uma pessoa pode estar em mais de um)
   e seção vazia ou indisponível vem declarada, nunca como zero nem como estabilidade.
   Variação mensal não prova irregularidade, causa nem tendência.
+- Calendário do dinheiro federal na minha cidade (`calendario_dinheiro_federal_cidade`,
+  46ª ferramenta, na main aguardando release; issue #148): em quais meses do ano as
+  transferências da União ao município se concentram, mês a mês, com participação de
+  cada mês no total dos meses fechados comparáveis (fórmula declarada), maior mês, três
+  maiores meses, último trimestre, composição do maior mês por grupo e comparação com o
+  ano anterior só nos meses comparáveis dos dois anos. Benefícios sociais (Novo Bolsa
+  Família, BPC, Pé-de-Meia e Gás do Povo) vêm em série separada, com o total só nos meses
+  em que os quatro programas têm dado e a série de cada programa ao lado; transferências
+  e benefícios nunca são somados. Mês vazio, com falha, aberto, futuro ou com mais
+  páginas por ler fica fora do total e nunca vira zero; percentual é omitido com base
+  zero, negativa ou parcial. Cartão compartilhável de até 700 caracteres e roteiro de
+  perguntas para cidadão, auditor independente e sociedade civil organizada sobre a
+  concentração de fim de ano, sem afirmar irregularidade: calendário é fato a perguntar.
+  Exportação Markdown/CSV com fonte e limites. Sem previsão de repasse futuro, score de
+  risco nem ranking de municípios.
 - Painel visual da cidade (MCP App; lançado na 0.27.0, issue #145): em clientes com
   suporte à extensão MCP Apps, `panorama_municipio` e `o_que_mudou_na_cidade` mostram
   um painel interativo na conversa — seletores de município, UF e mês, transferências
@@ -208,6 +224,7 @@ parâmetros (sem a chave) e o erro recebido.
 | `comparar_gastos_orgao` | Compara empenhado, liquidado e pago de um órgão entre dois anos, com variação absoluta e percentual |
 | `comparar_periodos_municipio` | Compara transferências e totais de benefícios de um município entre dois meses, com variação absoluta e percentual |
 | `o_que_mudou_na_cidade` | Resumo mensal de mudanças do município (mês anterior e mesmo mês do ano anterior): maiores mudanças, o que não mudou, cartão compartilhável e roteiro de acompanhamento; painel visual da cidade em clientes MCP Apps |
+| `calendario_dinheiro_federal_cidade` | Calendário do ano do município (padrão: último ano fechado): transferências e benefícios mês a mês em séries separadas, participação de cada mês, concentração (maior mês, três maiores, último trimestre), comparação com o ano anterior, cartão e roteiro de perguntas; na main, aguardando release |
 | `criar_vigia_cidade` / `listar_vigias_cidade` / `conferir_vigias_cidade` / `remover_vigia_cidade` | Vigia local de novidades da cidade (lançado na 0.26.0): criar, listar, conferir e remover vigias por município e recorte num arquivo JSON local, sem conta nem alerta automático; a conferência diz só o que mudou desde a última leitura |
 | `verificar_sancoes` | Procura um CPF/CNPJ em CEIS, CNEP e, conforme o tipo, CEPIM, CEAF e acordos de leniência |
 | `listar_sancoes` | Consulta um cadastro de sanções com filtros |
@@ -284,6 +301,9 @@ pronto — troque pelos seus dados; nenhum exemplo usa dado pessoal:
   *Comparar períodos*.
 - **O que mudou:** "O que mudou em Vitória-ES em outubro de 2026?" — usa
   `o_que_mudou_na_cidade`, com cartão compartilhável e o que não mudou.
+- **Calendário do dinheiro federal:** "Em quais meses Vitória-ES recebeu mais
+  transferências da União em 2026? E os benefícios se concentram no fim do ano?" — usa
+  `calendario_dinheiro_federal_cidade`, com as séries separadas e o cartão.
 - **Vigia da cidade:** "Acompanhe Vitória-ES, só o FPM e o Novo Bolsa Família, e me
   avise quando eu conferir se variar mais de 10%" — usa `criar_vigia_cidade`; depois,
   uma vez por mês, "Tem novidade nas cidades que acompanho?" usa
@@ -337,7 +357,7 @@ Exportação: as ferramentas de lista e as combinadas (`dossie_fornecedor`, `ver
 `resumir_consulta`, `panorama_municipio`, `panorama_emendas`, `dossie_licitacao`,
 `dossie_convenio`, `trilha_do_recurso`, `dispensas_repetidas`,
 `comparar_gastos_orgao`, `comparar_periodos_municipio`, `o_que_mudou_na_cidade`,
-`conferir_vigias_cidade`, `execucao_orcamentaria` e
+`calendario_dinheiro_federal_cidade`, `conferir_vigias_cidade`, `execucao_orcamentaria` e
 `cobertura_e_metodologia`) aceitam `formato="markdown"` ou `formato="csv"` (o padrão é
 `"json"`, sem mudança). O texto exportável vai no campo `conteudo`, pronto para salvar como
 arquivo, e o bloco `fonte` continua na resposta. O Markdown é um relatório com título, parâmetros
@@ -369,6 +389,19 @@ caracteres, traz cidade, meses comparados, as três maiores mudanças, fonte e l
 sem linguagem acusatória e sem recomendação. Limite honesto: a comparação mensal descreve os
 registros lidos e não prova irregularidade, causa nem tendência — pode refletir calendário de
 pagamento, revisão de valores ou mudança de metodologia que a API não sinaliza.
+Calendário do dinheiro federal: `calendario_dinheiro_federal_cidade` consulta dois anos
+mês a mês (meses futuros não são consultados), por mês uma consulta de transferências (até
+`paginas` páginas) e uma por programa — no máximo 216 requisições com o padrão de 5 páginas;
+o limitador do servidor respeita o limite por minuto da chave. A participação de cada mês é
+o valor do mês dividido pelo total dos meses fechados comparáveis do mesmo ano e da mesma
+série; se algum mês fechado veio vazio, com falha ou com mais páginas por ler, a base é
+parcial e todo percentual da série é omitido, mantidos os valores absolutos lidos. A
+comparação com o ano anterior usa só os meses comparáveis dos dois anos e o percentual do
+período só aparece quando eles cobrem todos os meses fechados do ano pedido. Consultas
+mensais idênticas são agrupadas numa entrada só do bloco `fonte` (meses consultados e URL
+com `{mesAno}`), para a trilha de 120 consultas não estourar o limite de tamanho da
+resposta; falha continua individual. Limite honesto: concentração mensal descreve os
+registros lidos e não prova irregularidade, causa nem tendência, nem prevê repasse futuro.
 Painel visual da cidade (MCP App, lançado na 0.27.0, issue #145): em clientes com
 suporte à extensão MCP Apps (`io.modelcontextprotocol/ui`), `panorama_municipio` e
 `o_que_mudou_na_cidade` declaram `_meta.ui.resourceUri` para o recurso

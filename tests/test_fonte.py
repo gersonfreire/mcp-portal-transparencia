@@ -90,3 +90,19 @@ def test_chave_nunca_aparece_na_fonte_nem_no_erro(cliente, gravador):
 def test_sem_consulta_a_api_sem_fonte(cliente):
     res = chamar("listar_endpoints", termo="contrato")
     assert "fonte" not in res
+
+
+def test_fonte_agrupa_consultas_mensais_identicas(cliente, gravador):
+    gravador.respostas["/api-de-dados/novo-bolsa-familia-por-municipio"] = (
+        lambda r: httpx.Response(200, json=[{"valor": 100.0}]))
+    res = chamar("calendario_dinheiro_federal_cidade", municipio="3205309", ano=2025)
+    consultas = res["fonte"]["consultas"]
+    # 24 meses x (transferências + 4 programas) viram 5 entradas agrupadas
+    assert len(consultas) == 5
+    assert sum(c["consultas_agrupadas"] for c in consultas) == 120
+    bolsa = next(c for c in consultas
+                 if c["consulta"] == "/api-de-dados/novo-bolsa-familia-por-municipio")
+    assert bolsa["meses_consultados"][0] == 202401
+    assert bolsa["meses_consultados"][-1] == 202512
+    assert "{mesAno}" in bolsa["url"] and "mesAno" not in bolsa["parametros"]
+    assert len(json.dumps(res, ensure_ascii=False)) < 60_000

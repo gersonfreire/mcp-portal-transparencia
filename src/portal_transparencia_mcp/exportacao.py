@@ -66,6 +66,11 @@ def _linhas_fonte(fonte: dict[str, Any] | None) -> list[str]:
         parametros = consulta.get("parametros") or {}
         if parametros:
             partes.append("parâmetros: " + ", ".join(f"{k}={v}" for k, v in parametros.items()))
+        if consulta.get("meses_consultados"):
+            partes.append("meses consultados: " + ", ".join(
+                str(mes) for mes in consulta["meses_consultados"]))
+        if consulta.get("consultas_agrupadas"):
+            partes.append(f"consultas mensais agrupadas: {consulta['consultas_agrupadas']}")
         if consulta.get("pagina_inicial") is not None:
             partes.append(f"página inicial: {consulta['pagina_inicial']}")
         if consulta.get("paginas_lidas"):

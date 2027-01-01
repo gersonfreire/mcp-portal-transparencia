@@ -58,7 +58,7 @@ Como usar:
   trilha_do_recurso, dispensas_repetidas,
   dossie_convenio, verificar_sancoes, resumir_consulta, panorama_municipio, panorama_emendas,
   comparar_gastos_orgao, comparar_periodos_municipio, o_que_mudou_na_cidade,
-  conferir_vigias_cidade, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
+  calendario_dinheiro_federal_cidade, conferir_vigias_cidade, execucao_orcamentaria), formato="markdown" ou "csv" devolve o resultado
   exportável no campo "conteudo": relatório com título, parâmetros, fonte e tabelas por seção,
   ou planilha com
   números crus (coluna "secao" nas combinadas).
@@ -602,6 +602,57 @@ def _secoes_combinadas(res: dict[str, Any]) -> tuple[str, dict[str, Any], list[t
                       "defasagem_fonte": res.get("defasagem_fonte")}
         return ("Portal da Transparência — vigia local de novidades da cidade",
                 parametros, secoes, motivos)
+    if "calendario" in res and "comparacao_ano_anterior" in res:  # calendario_dinheiro_federal_cidade
+        secoes = []
+        if res.get("alertas"):
+            secoes.append(("Alertas", [{"alerta": a} for a in res["alertas"]]))
+        secoes.append(("Período e cobertura",
+                       _linhas_escalares(res.get("periodo") or {}, ("meses_consultados",))))
+        for chave, rotulo in (("transferencias", "Transferências da União — mês a mês"),
+                              ("beneficios", "Benefícios sociais (total dos programas) — mês a mês")):
+            serie = res.get(chave) or {}
+            secoes.append((rotulo, list(serie.get("meses") or [])))
+            concentracao = serie.get("concentracao") or {}
+            linhas_conc = _linhas_escalares(concentracao, ("mes_maior", "tres_maiores_meses",
+                                                           "ultimo_trimestre",
+                                                           "composicao_mes_maior"))
+            if concentracao.get("mes_maior"):
+                linhas_conc.append({"campo": "mes_maior", **concentracao["mes_maior"]})
+            for item in concentracao.get("tres_maiores_meses") or []:
+                linhas_conc.append({"campo": "tres_maiores_meses", **item})
+            if concentracao.get("ultimo_trimestre"):
+                linhas_conc.append({"campo": "ultimo_trimestre",
+                                    **concentracao["ultimo_trimestre"]})
+            for item in concentracao.get("composicao_mes_maior") or []:
+                linhas_conc.append({"campo": "composicao_mes_maior", **item})
+            secoes.append((f"{rotulo.split(' — ')[0]} — concentração", linhas_conc))
+        linhas_programas = []
+        for programa, serie in ((res.get("beneficios") or {}).get("programas") or {}).items():
+            for linha in serie.get("meses") or []:
+                linhas_programas.append({"programa": programa, **linha})
+        secoes.append(("Benefícios sociais por programa — mês a mês", linhas_programas))
+        comparacao = res.get("comparacao_ano_anterior") or {}
+        for chave, rotulo in (("transferencias", "transferências da União"),
+                              ("beneficios", "benefícios sociais")):
+            parte = comparacao.get(chave) or {}
+            secoes.append((f"Comparação com o ano anterior — {rotulo}",
+                           list(parte.get("meses") or [])))
+            secoes.append((f"Comparação com o ano anterior — {rotulo} (resumo)",
+                           _linhas_escalares(parte, ("meses", "meses_comparados"))))
+        secoes.append(("Cartão compartilhável", [{"cartao": res.get("cartao_compartilhavel")}]))
+        roteiro = res.get("roteiro_perguntas") or {}
+        secoes.append(("Roteiro de perguntas",
+                       [{"publico": publico, "pergunta": pergunta}
+                        for publico, perguntas in roteiro.items() for pergunta in perguntas]))
+        secoes.append(("Limitações", [{"limitacao": item}
+                                      for item in res.get("limitacoes") or []]))
+        motivos.extend(res.get("parcial_motivos") or [])
+        mun = res.get("municipio") or {}
+        parametros = {"municipio": f"{mun.get('nome')}-{mun.get('uf')} ({mun.get('codigo_ibge')})",
+                      "ano": res.get("ano"), "ano_anterior": res.get("ano_anterior"),
+                      "consultado_em": res.get("consultado_em")}
+        return ("Portal da Transparência — calendário do dinheiro federal na minha cidade",
+                parametros, secoes, motivos)
     if "cartao_compartilhavel" in res and "comparacoes" in res:  # o_que_mudou_na_cidade
         secoes = []
         if res.get("alertas"):
@@ -699,6 +750,7 @@ def _exportar(res: dict[str, Any], formato: str) -> dict[str, Any]:
                     "resumir_consulta, panorama_municipio, panorama_emendas, "
                     "comparar_gastos_orgao, "
                     "comparar_periodos_municipio, o_que_mudou_na_cidade, "
+                    "calendario_dinheiro_federal_cidade, "
                     "conferir_vigias_cidade, execucao_orcamentaria e "
                     "cobertura_e_metodologia. "
                     "Use formato='json' nesta consulta."
@@ -1083,11 +1135,16 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "(dossie_convenio, 37ª ferramenta) saiu na 0.19.0. A trilha do recurso "
             "(trilha_do_recurso) e as dispensas repetidas (dispensas_repetidas) "
             "saíram na 0.21.0; como_obter_chave, a 40ª, na 0.22.0; e "
-            "o_que_mudou_na_cidade, a 41ª, na 0.25.0; e o vigia local de "
+            "o_que_mudou_na_cidade, a 41ª, na 0.25.0; o vigia local de "
             "novidades da cidade, lançado na 0.26.0, "
             "(criar_vigia_cidade, listar_vigias_cidade, conferir_vigias_cidade "
             "e remover_vigia_cidade) acompanha um município sem conta, com as "
-            "vigias e a última leitura num arquivo JSON local. "
+            "vigias e a última leitura num arquivo JSON local. Aguardando "
+            "release, o calendário do dinheiro federal na cidade "
+            "(calendario_dinheiro_federal_cidade, a 46ª ferramenta) mostra "
+            "transferências e benefícios mês a mês de um ano, separados e "
+            "nunca somados, com participação, concentração e comparação com "
+            "o ano anterior. "
             "O OAuth 2.1 "
             "do modo HTTP (resource server de provedor externo, sem "
             "cobrança) saiu na 0.20.0. Apoio pelo Patreon (gersonamorim) "
@@ -1183,6 +1240,15 @@ async def cobertura_e_metodologia(formato: Formato = "json") -> dict[str, Any]:
             "recente disponível com a última leitura guardada e declara o estado "
             "(linha de base, novidade, sem novidade relevante ou "
             "indisponível/parcial), com a defasagem mensal da fonte em toda resposta.",
+            "Calendário do dinheiro federal na cidade: transferências e "
+            "benefícios mês a mês de um ano (padrão: último ano fechado), "
+            "em séries separadas e nunca somadas, com participação de cada "
+            "mês sobre o total dos meses fechados comparáveis, concentração "
+            "(maior mês, três maiores e último trimestre) e comparação com "
+            "o ano anterior só nos meses comparáveis dos dois anos; mês "
+            "vazio, com falha, aberto, futuro ou com mais páginas por ler "
+            "fica fora do total e percentual é omitido com base zero, "
+            "negativa ou parcial.",
             "Cache de respostas só em memória e separado por chave de API: "
             "órgãos por um dia, consultas restritas, de sanções, de "
             "servidores ou com documento de pessoa por 2 minutos, demais "
@@ -4525,6 +4591,551 @@ async def o_que_mudou_na_cidade(
                       "Confira na fonte oficial antes de publicar um número.",
     }
 
+
+
+# ---------------------------------------------------------------- calendário do dinheiro federal
+
+_FORMULA_PARTICIPACAO = (
+    "Participação do mês = valor do mês ÷ total dos meses fechados comparáveis "
+    "do mesmo ano e da mesma série × 100. O percentual é omitido quando o total "
+    "é zero ou negativo, quando algum mês fechado do período veio vazio, com "
+    "falha ou com mais páginas por ler (base parcial) ou quando o mês está "
+    "aberto ou ainda não chegou; mês vazio ou indisponível nunca vira zero.")
+
+
+def _linha_calendario(mes: int, estado: str, valor: float | None,
+                      motivo: str | None = None, **extra: Any) -> dict[str, Any]:
+    linha: dict[str, Any] = {
+        "mes_ano": mes, "rotulo": _rotulo_mes(mes), "estado": estado,
+        "valor": valor, "participacao_percentual": None,
+        "observacao_participacao": motivo,
+    }
+    linha.update(extra)
+    return linha
+
+
+def _serie_calendario(rotulo: str, ano: int, linhas: list[dict[str, Any]],
+                      meses_fechados: list[int]) -> dict[str, Any]:
+    """Série mensal de um ano com participação e concentração declaradas.
+
+    Só mês fechado, com registros e sem página faltante é comparável e entra
+    no total do período. Se algum mês fechado falta, a base é parcial e todo
+    percentual da série é omitido, mantidos os valores absolutos lidos.
+    """
+    comparaveis = [linha for linha in linhas
+                   if linha["estado"] == "com_dados" and not linha.get("pode_haver_mais")]
+    meses_comparaveis = [linha["mes_ano"] for linha in comparaveis]
+    faltantes = [mes for mes in meses_fechados if mes not in meses_comparaveis]
+    total = round(sum(linha["valor"] for linha in comparaveis), 2) if comparaveis else None
+    base_parcial = bool(faltantes)
+    percentual_ok = bool(comparaveis) and not base_parcial and total is not None and total > 0
+    ids_comparaveis = {id(linha) for linha in comparaveis}
+    for linha in linhas:
+        if id(linha) in ids_comparaveis and percentual_ok:
+            linha["participacao_percentual"] = round(linha["valor"] / total * 100, 2)
+            linha["observacao_participacao"] = None
+        elif id(linha) in ids_comparaveis and base_parcial:
+            linha["observacao_participacao"] = (
+                "Percentual omitido: a base do período é parcial (mês fechado "
+                "vazio, com falha ou com mais páginas por ler).")
+        elif id(linha) in ids_comparaveis:
+            linha["observacao_participacao"] = (
+                "Percentual omitido: o total do período é zero ou negativo, e "
+                "participação sobre essa base não faz sentido.")
+
+    ordenados = sorted(comparaveis, key=lambda linha: linha["valor"], reverse=True)
+    def resumo_mes(linha: dict[str, Any]) -> dict[str, Any]:
+        return {"mes_ano": linha["mes_ano"], "rotulo": linha["rotulo"],
+                "valor": linha["valor"],
+                "participacao_percentual": linha["participacao_percentual"]}
+
+    tres = ordenados[:3]
+    trimestre = [linha for linha in comparaveis if linha["mes_ano"] % 100 in (10, 11, 12)]
+    trimestre_completo = len(trimestre) == 3
+    concentracao: dict[str, Any] = {
+        "mes_maior": resumo_mes(ordenados[0]) if ordenados else None,
+        "tres_maiores_meses": [resumo_mes(linha) for linha in tres],
+        "participacao_tres_maiores_percentual": (
+            round(sum(linha["valor"] for linha in tres) / total * 100, 2)
+            if percentual_ok and tres else None),
+        "ultimo_trimestre": {
+            "meses": [ano * 100 + mes for mes in (10, 11, 12)],
+            "completo": trimestre_completo,
+            "valor": (round(sum(linha["valor"] for linha in trimestre), 2)
+                      if trimestre_completo else None),
+            "participacao_percentual": (
+                round(sum(linha["valor"] for linha in trimestre) / total * 100, 2)
+                if percentual_ok and trimestre_completo else None),
+            "observacao": (None if trimestre_completo else
+                           "Último trimestre incompleto nos meses comparáveis: "
+                           "valor e participação omitidos, nunca estimados."),
+        },
+        "observacao": (
+            "Concentração descreve em quais meses os registros lidos se "
+            "concentram; não prova irregularidade, causa nem tendência e pode "
+            "refletir calendário de pagamento, convênio ou revisão de valores."),
+    }
+    motivos: list[str] = []
+    if faltantes:
+        motivos.append(
+            f"{rotulo}: mês fechado sem dado comparável em "
+            + ", ".join(str(mes) for mes in faltantes))
+    if comparaveis and total is not None and total <= 0:
+        motivos.append(f"{rotulo}: total do período zero ou negativo")
+    return {
+        "rotulo": rotulo, "ano": ano,
+        "total_meses_comparaveis": total,
+        "meses_comparaveis": meses_comparaveis,
+        "meses_fechados_sem_dado_comparavel": faltantes,
+        "base_parcial": base_parcial,
+        "parcial_motivos": motivos,
+        "meses": linhas,
+        "concentracao": concentracao,
+    }
+
+
+def _comparacao_calendario(serie_ano: dict[str, Any], serie_anterior: dict[str, Any],
+                           meses_fechados_ano: list[int]) -> dict[str, Any]:
+    """Comparação mês a mês com o ano anterior, só nos meses comparáveis dos dois.
+
+    O percentual do período só aparece quando os meses comparados cobrem todos
+    os meses fechados do ano pedido e a base do ano anterior é positiva;
+    fora disso vem a variação absoluta dos meses comuns, com o motivo.
+    """
+    def por_mes(serie: dict[str, Any]) -> dict[int, dict[str, Any]]:
+        return {linha["mes_ano"] % 100: linha for linha in serie["meses"]}
+
+    atual, anterior = por_mes(serie_ano), por_mes(serie_anterior)
+    comparaveis_ano = {mes % 100 for mes in serie_ano["meses_comparaveis"]}
+    comparaveis_ant = {mes % 100 for mes in serie_anterior["meses_comparaveis"]}
+    comuns = sorted(comparaveis_ano & comparaveis_ant)
+    fechados = sorted(mes % 100 for mes in meses_fechados_ano)
+    linhas: list[dict[str, Any]] = []
+    for mes in range(1, 13):
+        linha_atual, linha_ant = atual[mes], anterior[mes]
+        linha: dict[str, Any] = {
+            "mes": mes, "rotulo": _MESES_PT[mes - 1],
+            "mes_ano": linha_atual["mes_ano"], "valor": linha_atual["valor"],
+            "estado": linha_atual["estado"],
+            "mes_ano_anterior": linha_ant["mes_ano"],
+            "valor_ano_anterior": linha_ant["valor"],
+            "estado_ano_anterior": linha_ant["estado"],
+            "variacao_absoluta": None, "variacao_percentual": None,
+            "observacao": None,
+        }
+        if mes in comuns:
+            variacao = round(linha_atual["valor"] - linha_ant["valor"], 2)
+            linha["variacao_absoluta"] = variacao
+            if linha_ant["valor"] > 0:
+                linha["variacao_percentual"] = round(
+                    variacao / linha_ant["valor"] * 100, 2)
+            else:
+                linha["observacao"] = (
+                    "Percentual não calculado: o mesmo mês do ano anterior é "
+                    "zero ou negativo.")
+        else:
+            linha["observacao"] = (
+                "Sem comparação neste mês: ele não é comparável nos dois anos "
+                "(vazio, com falha, aberto, futuro ou com mais páginas por "
+                "ler em um deles); ausência não é zero.")
+        linhas.append(linha)
+    total_ano = (round(sum(atual[mes]["valor"] for mes in comuns), 2) if comuns else None)
+    total_ant = (round(sum(anterior[mes]["valor"] for mes in comuns), 2) if comuns else None)
+    variacao = (round(total_ano - total_ant, 2)
+                if total_ano is not None and total_ant is not None else None)
+    cobre_fechados = bool(fechados) and comuns == fechados
+    percentual = None
+    if not comuns:
+        motivo = ("Sem mês comparável nos dois anos: comparação com o ano "
+                  "anterior indisponível, nunca tratada como estabilidade.")
+    elif not cobre_fechados:
+        motivo = ("Comparação parcial: os meses comparáveis dos dois anos não "
+                  "cobrem todos os meses fechados do ano pedido; percentual "
+                  "do período omitido e variação absoluta só dos meses comuns "
+                  f"({', '.join(_MESES_PT[mes - 1] for mes in comuns)}).")
+    elif total_ant is None or total_ant <= 0:
+        motivo = ("Percentual não calculado: o total do ano anterior nos "
+                  "meses comparados é zero ou negativo.")
+    else:
+        percentual = round(variacao / total_ant * 100, 2)
+        motivo = None
+    trim_ano = serie_ano["concentracao"]["ultimo_trimestre"]["participacao_percentual"]
+    trim_ant = serie_anterior["concentracao"]["ultimo_trimestre"]["participacao_percentual"]
+    return {
+        "comparavel": percentual is not None,
+        "meses_comparados": [serie_ano["ano"] * 100 + mes for mes in comuns],
+        "total_ano_meses_comparados": total_ano,
+        "total_ano_anterior_meses_comparados": total_ant,
+        "variacao_absoluta": variacao,
+        "variacao_percentual": percentual,
+        "observacao": motivo or (
+            "Percentual sobre o total dos mesmos meses fechados comparáveis "
+            "do ano anterior, que é o denominador."),
+        "participacao_ultimo_trimestre_percentual": trim_ano,
+        "participacao_ultimo_trimestre_ano_anterior_percentual": trim_ant,
+        "meses": linhas,
+    }
+
+
+def _cartao_calendario(mun: dict[str, Any], ano: int, transferencias: dict[str, Any],
+                       beneficios: dict[str, Any], comparacao: dict[str, Any],
+                       parcial: bool) -> str:
+    linhas = [f"Calendário do dinheiro federal em {mun['nome']}-{mun['uf']} — {ano}"]
+    maior = transferencias["concentracao"]["mes_maior"]
+    if maior:
+        detalhe = f"• Transferências da União: maior mês {maior['rotulo']}, {_reais(maior['valor'])}"
+        if maior["participacao_percentual"] is not None:
+            detalhe += f" ({maior['participacao_percentual']:.1f}% do período)".replace(".", ",")
+        linhas.append(detalhe)
+        trimestre = transferencias["concentracao"]["ultimo_trimestre"]
+        if trimestre["participacao_percentual"] is not None:
+            linhas.append(
+                "• Último trimestre concentrou "
+                f"{trimestre['participacao_percentual']:.1f}% das transferências "
+                "do período".replace(".", ","))
+    else:
+        linhas.append("• Transferências da União: nenhum mês comparável no período.")
+    maior_benef = beneficios["concentracao"]["mes_maior"]
+    if maior_benef:
+        detalhe = (f"• Benefícios sociais: maior mês {maior_benef['rotulo']}, "
+                   f"{_reais(maior_benef['valor'])}")
+        if maior_benef["participacao_percentual"] is not None:
+            detalhe += (f" ({maior_benef['participacao_percentual']:.1f}% do período)"
+                        .replace(".", ","))
+        linhas.append(detalhe)
+    comp = comparacao.get("transferencias") or {}
+    if comp.get("variacao_percentual") is not None:
+        sinal = "+" if comp["variacao_percentual"] >= 0 else ""
+        linhas.append(
+            f"• Transferências nos meses comparados: {sinal}"
+            f"{comp['variacao_percentual']:.1f}% em relação a {ano - 1}".replace(".", ","))
+    if parcial:
+        linhas.append("Resumo parcial: algum mês falhou, veio vazio, está aberto "
+                      "ou tem mais páginas; ausência não foi tratada como zero.")
+    linhas.append("Transferências e benefícios não foram somados entre si.")
+    linhas.append("Fonte: API de Dados do Portal da Transparência (CGU). "
+                  "Projetos: https://gersonfreire.github.io/")
+    cartao = "\n".join(linhas)
+    while len(cartao) > _LIMITE_CARTAO and len(linhas) > 3:
+        detalhe = max(range(1, len(linhas) - 2), key=lambda i: len(linhas[i]))
+        if len(linhas[detalhe]) <= 40:
+            break
+        linhas[detalhe] = linhas[detalhe][:len(linhas[detalhe]) - 20].rstrip() + "…"
+        cartao = "\n".join(linhas)
+    return cartao
+
+
+@ferramenta
+async def calendario_dinheiro_federal_cidade(
+    municipio: Annotated[str, Field(description="Código IBGE de 7 dígitos ou nome do município, com a UF no fim se quiser ('Vitória, ES').")],
+    ano: Annotated[int | None, Field(ge=2000, le=2100, description="Ano do calendário. Padrão: último ano fechado. O ano anterior entra para comparação.")] = None,
+    uf: Annotated[str | None, Field(description="Sigla da UF, para desambiguar nomes repetidos.")] = None,
+    paginas: Annotated[int, Field(ge=1, le=20, description="Quantas páginas ler das transferências de cada mês (1 a 20).")] = 5,
+    formato: Formato = "json",
+) -> dict[str, Any]:
+    """Calendário do dinheiro federal na cidade num ano: transferências da União e
+    benefícios sociais mês a mês, separados e nunca somados, com participação de
+    cada mês, concentração, comparação com o ano anterior, cartão e roteiro.
+    Aceita markdown/csv. Ex.: "Em que meses Vitória-ES recebeu mais em 2026?"
+    """
+    mun = _resolver_municipio(municipio, uf)
+    codigo = mun["codigo_ibge"]
+    hoje = dt.datetime.now(FUSO).date()
+    ano = ano or hoje.year - 1
+    ano_anterior = ano - 1
+    mes_atual = hoje.year * 100 + hoje.month
+    meses_ano = [ano * 100 + mes for mes in range(1, 13)]
+    meses_anterior = [ano_anterior * 100 + mes for mes in range(1, 13)]
+    todos = meses_anterior + meses_ano
+    fechados_ano = [mes for mes in meses_ano if mes < mes_atual]
+    fechados_anterior = [mes for mes in meses_anterior if mes < mes_atual]
+    consultaveis = [mes for mes in todos if mes <= mes_atual]
+    c = cliente()
+    semaforo = asyncio.Semaphore(4)
+
+    async def transferencias_parte(mes: int) -> dict[str, Any]:
+        r = await c.get_paginas("/api-de-dados/despesas/transferencias",
+                                {"mesAno": mes, "codigoIbge": codigo, "pagina": 1}, paginas)
+        itens = valores.converter(r.get("itens") or [])
+        return {"registros": len(itens), "pode_haver_mais": r.get("proxima_pagina") is not None,
+                "total": valores.totais(itens).get("valor", 0.0),
+                "por_tipo": {linha["tipoTransferencia"]: linha["valor"]
+                             for linha in _agrupar_rotulo(itens, "tipoTransferencia",
+                                                          limite=10_000)}}
+
+    async def programa_parte(programa: str, mes: int) -> dict[str, Any]:
+        r = await c.get_paginas(_PROGRAMAS[programa],
+                                {"mesAno": mes, "codigoIbge": codigo, "pagina": 1}, 1)
+        itens = valores.converter(r.get("itens") or [])
+        if not itens:
+            return {"sem_registros": True, "valor": None, "quantidade_beneficiados": None}
+        return {
+            "sem_registros": False,
+            "valor": round(sum(i["valor"] for i in itens if isinstance(i, dict)
+                               and isinstance(i.get("valor"), (int, float))), 2),
+            "quantidade_beneficiados": sum(i["quantidadeBeneficiados"] for i in itens
+                                           if isinstance(i, dict)
+                                           and isinstance(i.get("quantidadeBeneficiados"),
+                                                          (int, float))),
+        }
+
+    async def mes_parte(mes: int) -> dict[str, Any]:
+        async with semaforo:
+            transf, *programas = await asyncio.gather(
+                _secao(transferencias_parte(mes)),
+                *(_secao(programa_parte(p, mes)) for p in _PROGRAMAS_PANORAMA))
+        return {"mes_ano": mes, "transferencias": transf,
+                "programas": dict(zip(_PROGRAMAS_PANORAMA, programas))}
+
+    dados = dict(zip(consultaveis,
+                     await asyncio.gather(*(mes_parte(mes) for mes in consultaveis))))
+
+    def estado_mes(mes: int) -> str | None:
+        if mes > mes_atual:
+            return "futuro"
+        if mes == mes_atual:
+            return "aberto"
+        return None
+
+    def linha_transferencias(mes: int) -> dict[str, Any]:
+        estado = estado_mes(mes)
+        if estado == "futuro":
+            return _linha_calendario(
+                mes, estado, None,
+                "Mês futuro: não consultado e fora do total do período.",
+                registros=None, pode_haver_mais=None)
+        transf = dados[mes]["transferencias"]
+        if "erro" in transf:
+            return _linha_calendario(
+                mes, "erro", None,
+                f"Consulta às transferências falhou ({transf['erro']}): mês "
+                "indisponível, nunca zero.", registros=None, pode_haver_mais=None)
+        if transf["registros"] == 0:
+            return _linha_calendario(
+                mes, estado or "vazio", None,
+                "Nenhuma transferência devolvida neste mês: seção vazia, "
+                "declarada como indisponível, nunca como zero; o mês pode "
+                "ainda não estar publicado.",
+                registros=0, pode_haver_mais=False)
+        motivo = None
+        if estado == "aberto":
+            motivo = ("Mês ainda aberto: valor lido até aqui, fora do total "
+                      "comparável e sem participação.")
+        elif transf.get("pode_haver_mais"):
+            motivo = ("Há mais páginas de transferências do que as lidas "
+                      "(aumente paginas): valor cobre só os registros lidos e "
+                      "o mês fica fora do total comparável, sem participação.")
+        return _linha_calendario(
+            mes, estado or "com_dados", transf["total"], motivo,
+            registros=transf["registros"],
+            pode_haver_mais=bool(transf.get("pode_haver_mais")))
+
+    def linha_programa(programa: str, mes: int) -> dict[str, Any]:
+        estado = estado_mes(mes)
+        if estado == "futuro":
+            return _linha_calendario(
+                mes, estado, None,
+                "Mês futuro: não consultado e fora do total do período.",
+                quantidade_beneficiados=None)
+        prog = dados[mes]["programas"][programa]
+        if "erro" in prog:
+            return _linha_calendario(
+                mes, "erro", None,
+                f"Consulta ao programa {programa} falhou ({prog['erro']}): mês "
+                "indisponível, nunca zero.", quantidade_beneficiados=None)
+        if prog.get("sem_registros"):
+            return _linha_calendario(
+                mes, estado or "vazio", None,
+                f"Programa {programa} sem registros neste mês: seção vazia, "
+                "declarada como indisponível, nunca como zero.",
+                quantidade_beneficiados=None)
+        motivo = ("Mês ainda aberto: valor lido até aqui, fora do total "
+                  "comparável e sem participação." if estado == "aberto" else None)
+        return _linha_calendario(
+            mes, estado or "com_dados", prog["valor"], motivo,
+            quantidade_beneficiados=prog["quantidade_beneficiados"])
+
+    def linha_beneficios(mes: int) -> dict[str, Any]:
+        linhas = {programa: linha_programa(programa, mes)
+                  for programa in _PROGRAMAS_PANORAMA}
+        estado = estado_mes(mes)
+        if estado == "futuro":
+            return _linha_calendario(
+                mes, estado, None,
+                "Mês futuro: não consultado e fora do total do período.",
+                quantidade_beneficiados=None)
+        indisponiveis = [programa for programa, linha in linhas.items()
+                         if linha["estado"] in ("erro", "vazio")]
+        if indisponiveis:
+            return _linha_calendario(
+                mes, "erro" if any(linhas[p]["estado"] == "erro" for p in indisponiveis)
+                else "vazio", None,
+                "Total de benefícios do mês indisponível: programa(s) sem dado "
+                "comparável (" + ", ".join(indisponiveis) + "); o total não é "
+                "montado com programa faltando e ausência nunca vira zero. "
+                "Veja a série de cada programa.",
+                quantidade_beneficiados=None)
+        motivo = ("Mês ainda aberto: valor lido até aqui, fora do total "
+                  "comparável e sem participação." if estado == "aberto" else None)
+        return _linha_calendario(
+            mes, estado or "com_dados",
+            round(sum(linha["valor"] for linha in linhas.values()), 2), motivo,
+            quantidade_beneficiados=sum(linha["quantidade_beneficiados"]
+                                        for linha in linhas.values()))
+
+    series: dict[str, dict[int, dict[str, Any]]] = {}
+    for chave, rotulo, construtor in (
+            ("transferencias", "transferências da União", linha_transferencias),
+            ("beneficios", "benefícios sociais (total dos programas)", linha_beneficios)):
+        series[chave] = {
+            ano: _serie_calendario(rotulo, ano, [construtor(mes) for mes in meses_ano],
+                                   fechados_ano),
+            ano_anterior: _serie_calendario(
+                rotulo, ano_anterior, [construtor(mes) for mes in meses_anterior],
+                fechados_anterior),
+        }
+    # Composição do maior mês de transferências, dos registros já lidos.
+    maior = series["transferencias"][ano]["concentracao"]["mes_maior"]
+    composicao: list[dict[str, Any]] = []
+    if maior:
+        por_tipo = dados[maior["mes_ano"]]["transferencias"].get("por_tipo") or {}
+        for grupo, valor in sorted(por_tipo.items(), key=lambda item: item[1],
+                                   reverse=True)[:5]:
+            composicao.append({
+                "grupo": grupo, "valor": valor,
+                "participacao_no_mes_percentual": (
+                    round(valor / maior["valor"] * 100, 2) if maior["valor"] > 0 else None)})
+    series["transferencias"][ano]["concentracao"]["composicao_mes_maior"] = composicao
+    programas_serie = {
+        programa: _serie_calendario(
+            f"benefícios — {_NOMES_PROGRAMAS.get(programa, programa)}", ano,
+            [linha_programa(programa, mes) for mes in meses_ano], fechados_ano)
+        for programa in _PROGRAMAS_PANORAMA
+    }
+    comparacao = {
+        chave: _comparacao_calendario(series[chave][ano], series[chave][ano_anterior],
+                                      fechados_ano)
+        for chave in ("transferencias", "beneficios")
+    }
+
+    alertas: list[str] = []
+    parcial_motivos: list[str] = []
+    if ano == hoje.year:
+        alertas.append(f"O ano {ano} ainda está aberto: o calendário cobre os meses "
+                       "fechados comparáveis e o mês aberto fica fora do total.")
+        parcial_motivos.append(f"o ano {ano} ainda está aberto")
+    elif ano > hoje.year:
+        alertas.append(f"O ano {ano} ainda não começou: nenhum mês foi consultado e "
+                       "não há calendário comparável.")
+        parcial_motivos.append(f"o ano {ano} ainda não começou")
+    for chave in ("transferencias", "beneficios"):
+        for ano_serie in (ano, ano_anterior):
+            serie = series[chave][ano_serie]
+            parcial_motivos.extend(serie["parcial_motivos"])
+            faltantes = serie["meses_fechados_sem_dado_comparavel"]
+            if faltantes:
+                alertas.append(
+                    f"{serie['rotulo'].capitalize()} sem dado comparável em "
+                    + ", ".join(str(mes) for mes in faltantes)
+                    + ": mês vazio, com falha ou com mais páginas por ler é "
+                      "declarado como indisponível, nunca como zero, e o "
+                      "percentual da série é omitido (base parcial).")
+    parcial_motivos = sorted(set(parcial_motivos))
+    parcial = bool(parcial_motivos)
+    beneficios = dict(series["beneficios"][ano])
+    beneficios["programas"] = programas_serie
+    beneficios["observacao"] = (
+        "Total só dos quatro programas do panorama (Novo Bolsa Família, BPC, "
+        "Pé-de-Meia e Gás do Povo), mês a mês e só quando os quatro têm dado; "
+        "a série de cada programa vem ao lado. Beneficiários são somados "
+        "dentro de cada programa e uma mesma pessoa pode estar em mais de um: "
+        "as quantidades não somam pessoas únicas.")
+    return {
+        "municipio": {"nome": mun["nome"], "uf": mun["uf"], "codigo_ibge": codigo},
+        "ano": ano, "ano_anterior": ano_anterior,
+        "calendario": True,
+        "periodo": {
+            "inicio_mes": meses_ano[0], "fim_mes": meses_ano[-1],
+            "meses_fechados": fechados_ano,
+            "meses_consultados": consultaveis,
+            "ano_aberto": ano == hoje.year,
+            "cobertura": (
+                f"Calendário de {ano} mês a mês, com {ano_anterior} para "
+                "comparação. Mês fechado é o anterior ao mês atual; mês "
+                "aberto e mês futuro ficam fora do total comparável e sem "
+                "participação. Transferências e benefícios são séries "
+                "separadas e nunca são somadas entre si."),
+        },
+        "consultado_em": hoje.isoformat(),
+        "alertas": alertas,
+        "parcial": parcial,
+        "parcial_motivos": parcial_motivos,
+        "formula_participacao": _FORMULA_PARTICIPACAO,
+        "transferencias": series["transferencias"][ano],
+        "beneficios": beneficios,
+        "comparacao_ano_anterior": comparacao,
+        "cartao_compartilhavel": _cartao_calendario(
+            mun, ano, series["transferencias"][ano], series["beneficios"][ano],
+            comparacao, parcial),
+        "limite_caracteres_cartao": _LIMITE_CARTAO,
+        "roteiro_perguntas": {
+            "cidadao": [
+                "Em quais meses o dinheiro federal se concentrou na cidade, e "
+                "isso se repetiu no ano anterior?",
+                "A concentração no fim do ano aparece também nos benefícios, "
+                "ou só nas transferências? As séries são separadas de propósito.",
+                "Guarde o cartão com ano, fonte e parcialidade antes de compartilhar.",
+            ],
+            "auditor_independente": [
+                "Para o maior mês, abra panorama_municipio e "
+                "o_que_mudou_na_cidade naquele mês e confira os grupos de "
+                "transferência que formam o valor.",
+                "Pergunte ao órgão responsável qual calendário de pagamento, "
+                "convênio ou repasse explica a concentração de fim de ano, e "
+                "registre a resposta ao lado do número.",
+                "Confira páginas lidas, meses indisponíveis e denominador de "
+                "cada percentual antes de publicar; concentração é fato a "
+                "perguntar, não conclusão.",
+            ],
+            "sociedade_civil_organizada": [
+                "Leve o calendário ao conselho municipal: a prefeitura "
+                "planejou o caixa para os meses de menor repasse?",
+                "Publique a série dos dois anos com fonte, período, meses "
+                "indisponíveis e limites, sem somar transferências com benefícios.",
+                "Cruze pelo código IBGE com os projetos irmãos (preço de "
+                "combustível e GLP, escolas e IDEB, finanças da prefeitura) "
+                "usando cruzamento_sugerido.",
+            ],
+        },
+        "requisicoes": {"meses_consultados": len(consultaveis),
+                        "consultas_por_mes": 1 + len(_PROGRAMAS_PANORAMA),
+                        "paginas_transferencias": paginas,
+                        "maximo": len(consultaveis) * (paginas + len(_PROGRAMAS_PANORAMA)),
+                        "observacao": "Dois anos mês a mês (meses futuros não são "
+                                      "consultados); por mês, uma consulta de "
+                                      "transferências (até paginas páginas) e uma "
+                                      "por programa. O limitador do servidor "
+                                      "respeita o limite por minuto da chave."},
+        "limitacoes": [
+            "Calendário descreve em quais meses os registros lidos se "
+            "concentram; não prova irregularidade, causa nem tendência, não "
+            "prevê repasse futuro e pode refletir calendário de pagamento, "
+            "convênio, revisão de valores ou mudança de metodologia que a "
+            "API não sinaliza.",
+            "Transferências e benefícios podem se sobrepor e nunca são "
+            "somados entre si; o total de benefícios cobre só os quatro "
+            "programas do panorama e só nos meses em que os quatro têm dado.",
+            "Mês vazio, com falha, aberto, futuro ou com mais páginas por "
+            "ler é declarado como tal, nunca como zero nem como estabilidade; "
+            "percentual é omitido com base zero, negativa ou parcial.",
+            "Totais mensais de transferências cobrem os registros lidos das "
+            "páginas pedidas; com mais páginas por ler, o mês sai do total "
+            "comparável e a série vem parcial e declarada.",
+        ],
+        "observacao": "Só totais mensais por série e por programa, sem listar "
+                      "beneficiários. Confira na fonte oficial antes de "
+                      "publicar um número.",
+    }
 
 
 # ---------------------------------------------------------------- vigia local da cidade
